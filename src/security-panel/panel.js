@@ -10,6 +10,7 @@ import { hcCamera } from "./camera/frigate.js";
 import { secSceneSvg } from "./scene.js";
 import { SECURITY_PANEL_STYLE } from "./styles.js";
 import { securityPanelFold } from "./fold.js";
+import { SECURITY_PHONE_CSS, secPhoneWatch } from "./phone.js";
 
 const SEC_TAB_ICONS = {
   overview: "mdi:view-dashboard-outline",
@@ -310,7 +311,8 @@ export class SecurityPanel extends HTMLElement {
       const wall = this.shadowRoot.querySelector("sp-camera-wall");
       if (wall) wall.quality = arg;
       this._render();
-    } else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
+    } else if (act === "phone") this._setting("phone_header", arg);
+    else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
     else if (act === "integrations") this._navigate("/config/integrations/dashboard");
   }
 
@@ -363,10 +365,11 @@ export class SecurityPanel extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._strings) return;
+    this._phone?.();
     const root = this.shadowRoot;
     const model = this._model();
     this._planStep(model);
-    if (!root.querySelector(".body")) root.innerHTML = `<style>${SECURITY_PANEL_STYLE}</style><div class="banner"></div><nav class="tabs" role="tablist"></nav><div class="body"></div><div class="dlg"></div>`;
+    if (!root.querySelector(".body")) root.innerHTML = `<style>${SECURITY_PANEL_STYLE}${SECURITY_PHONE_CSS}</style><div class="banner"></div><nav class="tabs" role="tablist"></nav><div class="body"></div><div class="dlg"></div>`;
     const box = root.querySelector(".body");
     if (!box) return;
     const hadDialog = !!root.querySelector(".ask");
@@ -722,6 +725,8 @@ export class SecurityPanel extends HTMLElement {
   _tab_settings(model) {
     const settings = this._inv.settings || {};
     const set = (key) => `<label class="set"><input type="checkbox" data-set="${key}"${settings[key] ? " checked" : ""}>${this._e(`set_${key}`)}</label>`;
+    const size = settings.phone_header || "normal";
+    const phone = `<div class="phone">${this._e("phone_header")}<span>${["normal", "tall"].map((k) => `<button class="b" data-act="phone" data-arg="${k}" aria-pressed="${k === size}">${this._e(`phone_${k}`)}</button>`).join("")}</span></div>`;
     const found = [
       ["tab_openings", model.openings.length],
       ["k_locks", model.locks.length],
@@ -732,7 +737,7 @@ export class SecurityPanel extends HTMLElement {
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}</div></div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}</div></div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
     );
@@ -762,4 +767,5 @@ export class SecurityPanel extends HTMLElement {
     return `<div class="ask" data-act="veil"><div class="c" role="dialog" aria-modal="true">${html}</div></div>`;
   }
 }
+secPhoneWatch(SecurityPanel, (panel) => panel._inv?.settings?.phone_header);
 if (!customElements.get("security-panel")) customElements.define("security-panel", SecurityPanel);

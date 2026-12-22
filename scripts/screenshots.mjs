@@ -92,6 +92,7 @@ const open = async (s) => {
   await page.addScriptTag({ url: "/panel.js", type: "module" });
   await page.evaluate(
     async ({ s, states, inventory, logbook }) => {
+      if (s.phone) inventory.settings.phone_header = s.phone;
       const answers = { "security_panel/inventory": inventory, "logbook/get_events": logbook, "camera/capabilities": { frontend_stream_types: ["hls"] } };
       await customElements.whenDefined("security-panel");
       const el = document.createElement("security-panel");

@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "1.0.2";
+export const SECURITY_PANEL_VERSION = "1.1.0";
 export const SECURITY_TABS = ["overview", "openings", "cameras", "detectors", "activity", "settings"];
 
 export const SECURITY_PANEL_EN = {
@@ -163,6 +163,9 @@ export const SECURITY_PANEL_EN = {
   set_show_people: "Show who is home",
   set_sidebar_badge: "Count of open things in the sidebar",
   set_admin_only: "Administrators only",
+  phone_header: "Header on phones",
+  phone_normal: "Normal",
+  phone_tall: "Tall",
   found: "Found in Home Assistant",
   found_hint: "The main alarm, the roller shutters and the entities to leave out are chosen in the integration's options.",
   options: "Options",

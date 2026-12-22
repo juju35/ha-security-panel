@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -48,11 +48,15 @@ SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: [
 
 # Settings (also options of the entry), changed in the panel's Settings tab
 CONF_ADMIN_ONLY: Final = "admin_only"
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER: Final = "phone_header"
+PHONE_HEADERS: Final = ("normal", "tall")
 DEFAULTS: Final = {
     "show_cameras": True,
     "show_people": True,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,
+    CONF_PHONE_HEADER: "normal",
 }
 
 # Device classes read, and the kind each one is in the panel
