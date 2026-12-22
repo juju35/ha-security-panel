@@ -1,0 +1,146 @@
+"""Setup, the config flow, the sidebar panel, the WebSocket commands and the diagnostics."""
+
+import pytest
+from homeassistant.auth.permissions import PolicyPermissions
+from homeassistant.auth.permissions.models import PermissionLookup
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.security_panel.const import (
+    BADGE_URL,
+    CONF_ADMIN_ONLY,
+    CONF_ALARM,
+    CONF_EXCLUDED,
+    CONF_SHUTTERS,
+    DEFAULTS,
+    DOMAIN,
+    PANEL_ICON,
+    PANEL_PATH,
+    PANEL_URL,
+    SOURCE_DEFAULTS,
+    VERSION,
+)
+from custom_components.security_panel.diagnostics import async_get_config_entry_diagnostics
+
+
+@pytest.fixture
+async def entry(hass: HomeAssistant) -> MockConfigEntry:
+    """The integration, set up in a home with a window and a lock."""
+    assert await async_setup_component(hass, "http", {})
+    hass.states.async_set("binary_sensor.window", "on", {"device_class": "window", "friendly_name": "Window"})
+    hass.states.async_set("lock.door", "locked", {"friendly_name": "Door"})
+    entry = MockConfigEntry(domain=DOMAIN, title="Security Panel", data={}, options={**DEFAULTS, **SOURCE_DEFAULTS})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_config_flow_single_entry(hass: HomeAssistant):
+    assert await async_setup_component(hass, "http", {})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "form"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ALARM: "alarm_control_panel.home", CONF_SHUTTERS: True}
+    )
+    assert result["type"] == "create_entry"
+    assert result["options"] == {
+        **DEFAULTS,
+        CONF_ALARM: "alarm_control_panel.home",
+        CONF_SHUTTERS: True,
+        CONF_EXCLUDED: [],
+    }
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "abort"
+    assert result["reason"] == "single_instance_allowed"
+
+
+async def test_options_flow_keeps_the_settings_and_clears_the_alarm(hass: HomeAssistant, entry: MockConfigEntry):
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "show_people": False, CONF_ALARM: "alarm_control_panel.home"}
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SHUTTERS: False, CONF_EXCLUDED: ["lock.door"]}
+    )
+    assert result["type"] == "create_entry"
+    assert entry.options["show_people"] is False
+    assert entry.options[CONF_ALARM] == ""
+    assert entry.options[CONF_EXCLUDED] == ["lock.door"]
+
+
+async def test_panel_in_the_sidebar(hass: HomeAssistant, entry: MockConfigEntry, stub_frontend):
+    panel = hass.data["frontend_panels"][PANEL_PATH]
+    assert panel.sidebar_icon == PANEL_ICON
+    assert panel.sidebar_title == "Security"
+    assert panel.require_admin is False
+    assert panel.config["_panel_custom"]["module_url"] == f"{PANEL_URL}?v={VERSION}"
+    # The badge's script: once per run, also after a reload
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    stub_frontend.assert_called_once_with(hass, f"{BADGE_URL}?v={VERSION}")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert PANEL_PATH not in hass.data["frontend_panels"]
+
+
+async def test_sidebar_title_in_the_language_of_the_server(hass: HomeAssistant):
+    hass.config.language = "fr"
+    assert await async_setup_component(hass, "http", {})
+    entry = MockConfigEntry(domain=DOMAIN, options={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert hass.data["frontend_panels"][PANEL_PATH].sidebar_title == "Sécurité"
+
+
+async def test_inventory_and_settings(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    result = (await client.receive_json())["result"]
+    assert [i["entity"] for i in result["openings"]] == ["binary_sensor.window"]
+    assert [i["entity"] for i in result["locks"]] == ["lock.door"]
+    assert result["settings"] == DEFAULTS
+
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_ADMIN_ONLY: True})
+    result = (await client.receive_json())["result"]
+    assert result["settings"] == {**DEFAULTS, CONF_ADMIN_ONLY: True}
+    assert hass.data["frontend_panels"][PANEL_PATH].require_admin is True
+
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "nope": True})
+    assert not (await client.receive_json())["success"]
+
+
+async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client, hass_admin_user):
+    """They see the entities they may see and change no setting; nothing at all when the panel is for administrators."""
+    hass_admin_user.groups = []
+    hass_admin_user.is_owner = False
+    hass_admin_user._permissions = PolicyPermissions(
+        {"entities": {"entity_ids": {"lock.door": True}}}, PermissionLookup(None, None)
+    )
+    hass_admin_user.__dict__["permissions"] = hass_admin_user._permissions
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    result = (await client.receive_json())["result"]
+    assert [i["entity"] for i in result["locks"]] == ["lock.door"]
+    assert result["openings"] == []
+
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_ADMIN_ONLY: True})
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"
+
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_ADMIN_ONLY: True})
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_commands_once_the_entry_is_removed(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await hass.config_entries.async_remove(entry.entry_id)
+    for command in ("inventory", "update_settings"):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/{command}"})
+        assert (await client.receive_json())["error"]["code"] == "not_found"
+
+
+async def test_diagnostics_carry_no_name(hass: HomeAssistant, entry: MockConfigEntry):
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["found"]["openings"] == {"window": 1}
+    assert data["found"]["locks"] == {"all": 1}
+    assert "Window" not in str(data) and "lock.door" not in str(data)

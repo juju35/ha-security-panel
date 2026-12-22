@@ -1,0 +1,195 @@
+"""What the panel finds: roles, kinds, names, areas, batteries, and what it leaves out."""
+
+import pytest
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.security_panel.const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS
+from custom_components.security_panel.discovery import async_inventory
+
+
+@pytest.fixture
+def add(hass: HomeAssistant):
+    """Adds an entity: ``add("binary_sensor.x", device_class="door", device="Sensor", area="Kitchen")``."""
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+
+    def _add(
+        entity_id: str, state: str = "off", *, device=None, area=None, platform="test", name=None, attrs=None, **kw
+    ):
+        domain, object_id = entity_id.split(".")
+        device_id = None
+        if device:
+            dev = dr.async_get(hass).async_get_or_create(
+                config_entry_id=entry.entry_id, identifiers={("test", device)}, name=device
+            )
+            if area:
+                area_id = ar.async_get(hass).async_get_or_create(area).id
+                dr.async_get(hass).async_update_device(dev.id, area_id=area_id)
+            device_id = dev.id
+        device_class = kw.pop("device_class", None)
+        found = er.async_get(hass).async_get_or_create(
+            domain,
+            platform,
+            object_id,
+            suggested_object_id=object_id,
+            config_entry=entry,
+            device_id=device_id,
+            original_device_class=device_class,
+            **kw,
+        )
+        assert found.entity_id == entity_id
+        attributes = {"friendly_name": name or object_id.replace("_", " ").capitalize(), **(attrs or {})}
+        if device_class:
+            attributes["device_class"] = device_class
+        hass.states.async_set(entity_id, state, attributes)
+        return found
+
+    return _add
+
+
+def _ids(items):
+    return [i.get("entity") or i["camera"] for i in items]
+
+
+async def test_roles_and_kinds(hass: HomeAssistant, add):
+    add("alarm_control_panel.home", "disarmed")
+    add("lock.front", "locked")
+    add("person.alex", "home")
+    add("camera.drive", "streaming")
+    add("event.bell", "2026-01-01T00:00:00+00:00", device_class="doorbell")
+    add("event.button", "2026-01-01T00:00:00+00:00", device_class="button")
+    for cls in ["door", "window", "garage_door", "opening", "smoke", "carbon_monoxide", "gas", "moisture", "motion"]:
+        add(f"binary_sensor.{cls}", device_class=cls)
+    add("binary_sensor.plug", device_class="plug")
+    add("cover.gate", "closed", device_class="gate")
+    add("cover.blind", "open", device_class="blind")
+    found = async_inventory(hass, {})
+    assert {i["entity"]: i["kind"] for i in found["openings"]} == {
+        "binary_sensor.door": "door",
+        "binary_sensor.window": "window",
+        "binary_sensor.garage_door": "garage",
+        "binary_sensor.opening": "opening",
+        "cover.gate": "gate",
+    }
+    assert {i["entity"]: i["kind"] for i in found["detectors"]} == {
+        "binary_sensor.smoke": "smoke",
+        "binary_sensor.carbon_monoxide": "co",
+        "binary_sensor.gas": "gas",
+        "binary_sensor.moisture": "leak",
+        "binary_sensor.motion": "motion",
+    }
+    assert _ids(found["alarms"]) == ["alarm_control_panel.home"]
+    assert _ids(found["locks"]) == ["lock.front"]
+    assert _ids(found["people"]) == ["person.alex"]
+    assert _ids(found["cameras"]) == ["camera.drive"]
+    assert _ids(found["doorbells"]) == ["event.bell"]
+
+
+async def test_name_area_and_battery_of_the_device(hass: HomeAssistant, add):
+    add(
+        "binary_sensor.kitchen_contact",
+        device_class="window",
+        device="Kitchen window",
+        area="Kitchen",
+        name="Kitchen window Door",
+    )
+    add(
+        "sensor.kitchen_battery",
+        "80",
+        device_class="battery",
+        device="Kitchen window",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    [item] = async_inventory(hass, {})["openings"]
+    assert item == {
+        "entity": "binary_sensor.kitchen_contact",
+        "name": "Kitchen window",
+        "area": "Kitchen",
+        "kind": "window",
+        "battery": "sensor.kitchen_battery",
+    }
+
+
+async def test_two_openings_of_one_device_keep_their_names(hass: HomeAssistant, add):
+    add("binary_sensor.left", device_class="window", device="Bay", name="Bay left")
+    add("binary_sensor.right", device_class="window", device="Bay", name="Bay right")
+    assert [i["name"] for i in async_inventory(hass, {})["openings"]] == ["Bay left", "Bay right"]
+
+
+async def test_left_out(hass: HomeAssistant, add):
+    add("binary_sensor.hidden", device_class="door", hidden_by=er.RegistryEntryHider.USER)
+    add("binary_sensor.diagnostic", device_class="opening", entity_category=EntityCategory.DIAGNOSTIC)
+    add("binary_sensor.all_doors", device_class="door", attrs={"entity_id": ["binary_sensor.a"]})
+    add("binary_sensor.chosen", device_class="door")
+    add("binary_sensor.tamper", device_class="tamper", entity_category=EntityCategory.DIAGNOSTIC)
+    found = async_inventory(hass, {CONF_EXCLUDED: ["binary_sensor.chosen"]})
+    assert found["openings"] == []
+    assert _ids(found["detectors"]) == ["binary_sensor.tamper"]
+
+
+async def test_garage_opener_with_its_own_contact_is_one_opening(hass: HomeAssistant, add):
+    add("cover.garage", "closed", device_class="garage", device="Opener")
+    add("binary_sensor.garage_contact", device_class="garage_door", device="Opener")
+    assert _ids(async_inventory(hass, {})["openings"]) == ["cover.garage"]
+
+
+async def test_motion_of_a_camera_stays_on_its_image(hass: HomeAssistant, add):
+    add("camera.garden", "streaming", device="Garden")
+    add("binary_sensor.garden_motion", device_class="motion", device="Garden")
+    add("binary_sensor.zone", device_class="occupancy", device="Zone", platform="frigate")
+    add("binary_sensor.hall", device_class="motion", device="Hall")
+    found = async_inventory(hass, {})
+    assert _ids(found["detectors"]) == ["binary_sensor.hall"]
+    assert found["cameras"][0]["motion"] == ["binary_sensor.garden_motion"]
+
+
+async def test_options_shutters_and_main_alarm(hass: HomeAssistant, add):
+    add("cover.shutter", "open", device_class="shutter")
+    add("alarm_control_panel.a", "disarmed")
+    add("alarm_control_panel.b", "disarmed")
+    assert async_inventory(hass, {})["openings"] == []
+    found = async_inventory(hass, {CONF_SHUTTERS: True, CONF_ALARM: "alarm_control_panel.b"})
+    assert [i["kind"] for i in found["openings"]] == ["shutter"]
+    assert _ids(found["alarms"]) == ["alarm_control_panel.b", "alarm_control_panel.a"]
+
+
+async def test_unavailable_entity_keeps_its_place(hass: HomeAssistant, add):
+    add("binary_sensor.door", device_class="door")
+    hass.states.async_set("binary_sensor.door", "unavailable", {})
+    assert _ids(async_inventory(hass, {})["openings"]) == ["binary_sensor.door"]
+
+
+async def test_camera_streams_and_privacy(hass: HomeAssistant, add):
+    """One entry per camera: its SD stream with it, its privacy switch and its pan and tilt buttons."""
+    add("camera.salon_hd_stream", "streaming", device="Living room")
+    add("camera.salon_sd_stream", "streaming", device="Living room")
+    add("switch.salon_privacy", device="Living room", translation_key="privacy_mode")
+    add("button.salon_gauche", "unknown", device="Living room", translation_key="move_left")
+    [cam] = async_inventory(hass, {})["cameras"]
+    assert cam["camera"] == "camera.salon_hd_stream"
+    assert cam["sd"] == "camera.salon_sd_stream"
+    assert cam["privacy"] == "switch.salon_privacy"
+    assert cam["ptz"] == {"left": "button.salon_gauche"}
+
+
+async def test_camera_of_two_integrations_is_one(hass: HomeAssistant, add):
+    """A camera also read by the recorder of the home is listed once, with the native camera's controls."""
+    add("camera.garden", "streaming", device="Garden recorder", area="Garden", platform="frigate")
+    add("camera.garden_native", "streaming", device="Garden camera", area="Garden")
+    add("switch.garden_privacy", device="Garden camera", translation_key="privacy")
+    [cam] = async_inventory(hass, {})["cameras"]
+    assert cam["camera"] == "camera.garden"
+    assert cam["controls_from"] == "camera.garden_native"
+    assert cam["privacy"] == "switch.garden_privacy"
+
+
+async def test_streams_of_one_device(hass: HomeAssistant, add):
+    for stream in ("clear", "balanced", "fluent", "snapshots_clear"):
+        add(f"camera.yard_{stream}", "idle", device="Yard")
+    [cam] = async_inventory(hass, {})["cameras"]
+    assert (cam["camera"], cam["sd"]) == ("camera.yard_clear", "camera.yard_fluent")

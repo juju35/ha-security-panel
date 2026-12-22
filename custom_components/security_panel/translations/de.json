@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Das Panel findet Alarmanlage, Schlösser, Öffnungen, Kameras, Melder und Personen von selbst. Alles hier ist optional.",
+        "data": {
+          "alarm": "Hauptalarmanlage",
+          "shutters": "Rollläden als Öffnungen zählen",
+          "excluded": "Auszulassende Entitäten"
+        },
+        "data_description": {
+          "alarm": "Die Alarmanlage, die das Panel anzeigt und scharf schaltet, wenn es mehrere gibt. Leer: die erste gefundene.",
+          "shutters": "Ein offener Rollladen zählt dann als noch offen.",
+          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Hauptalarmanlage",
+          "shutters": "Rollläden als Öffnungen zählen",
+          "excluded": "Auszulassende Entitäten"
+        },
+        "data_description": {
+          "alarm": "Die Alarmanlage, die das Panel anzeigt und scharf schaltet, wenn es mehrere gibt. Leer: die erste gefundene.",
+          "shutters": "Ein offener Rollladen zählt dann als noch offen.",
+          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster."
+        }
+      }
+    }
+  }
+}

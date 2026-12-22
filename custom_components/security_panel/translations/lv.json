@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panelis pats atrod signalizāciju, slēdzenes, atveres, kameras, detektorus un cilvēkus. Viss šeit nav obligāts.",
+        "data": {
+          "alarm": "Galvenā signalizācija",
+          "shutters": "Skaitīt slēģus kā atveres",
+          "excluded": "Izlaižamās entītijas"
+        },
+        "data_description": {
+          "alarm": "Signalizācija, ko panelis rāda un ieslēdz, ja to ir vairākas. Tukšs: pirmā atrastā.",
+          "shutters": "Atvērts slēģis tad skaitās kā vēl kaut kas atvērts.",
+          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel jau ir iestatīts."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Galvenā signalizācija",
+          "shutters": "Skaitīt slēģus kā atveres",
+          "excluded": "Izlaižamās entītijas"
+        },
+        "data_description": {
+          "alarm": "Signalizācija, ko panelis rāda un ieslēdz, ja to ir vairākas. Tukšs: pirmā atrastā.",
+          "shutters": "Atvērts slēģis tad skaitās kā vēl kaut kas atvērts.",
+          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs."
+        }
+      }
+    }
+  }
+}

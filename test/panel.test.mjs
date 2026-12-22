@@ -1,0 +1,253 @@
+// The sidebar panel: languages, what the states say, the plan, the activity, what each tab shows and what it does.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { inventory, logbook, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { defined_elements, lib } from "./load.mjs";
+
+const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
+const placeholders = (s) => (String(s).match(/\{\w+\}/g) || []).sort();
+Date.now = () => NOW;
+
+/** A panel fed with a home, ready to be read. */
+const panel = async ({ st = states, inv = inventory, user = { is_admin: true }, answers = {} } = {}) => {
+  const calls = [];
+  const el = new lib.SecurityPanel();
+  el.hass = {
+    states: st,
+    language: "en",
+    locale: { language: "en", time_format: "24" },
+    user,
+    callWS: async (msg) => {
+      calls.push(msg);
+      if (answers[msg.type]) return answers[msg.type](msg);
+      return msg.type === "security_panel/inventory" ? inv : msg.type === "logbook/get_events" ? logbook : {};
+    },
+    callService: async (domain, service, data) => calls.push({ service: `${domain}.${service}`, ...data }),
+  };
+  await new Promise((r) => setTimeout(r, 5));
+  calls.length = 0;
+  const body = (tab) => {
+    el._tab = tab;
+    return el._bodyHtml(el._model());
+  };
+  return { el, calls, body };
+};
+const services = (calls) => calls.filter((c) => c.service);
+const click = (el, act, arg) => el._onClick({ composedPath: () => [{ dataset: { act, arg } }] });
+
+test("every language file has one string per English key, with its placeholders", () => {
+  const files = readdirSync(i18n).map((f) => f.replace(/\.json$/, ""));
+  assert.deepEqual([...files].sort(), [...lib.SECURITY_LANGS].sort());
+  for (const lang of files) {
+    const strings = JSON.parse(readFileSync(new URL(`${lang}.json`, i18n), "utf8"));
+    assert.deepEqual(Object.keys(strings).sort(), Object.keys(lib.SECURITY_PANEL_EN).sort(), lang);
+    for (const [k, v] of Object.entries(strings)) {
+      assert.ok(v.trim(), `${lang}.${k} is empty`);
+      // The singular form may write its "one" in letters
+      if (k !== "hero_open_one") assert.deepEqual(placeholders(v), placeholders(lib.SECURITY_PANEL_EN[k]), `${lang}.${k}`);
+    }
+  }
+});
+
+test("the panel and its camera elements are defined under names of their own", () => {
+  for (const name of ["security-panel", "sp-camera-wall", "sp-camera-stream", "sp-camera-still", "sp-frigate-player"]) assert.ok(defined_elements.has(name), name);
+  assert.ok(![...defined_elements.keys()].some((n) => n.startsWith("hc-") || n.startsWith("home-camera")));
+});
+
+test("model: what is open, the latest first, and the status", () => {
+  const m = lib.secModel(inventory, states);
+  assert.equal(m.status, "open");
+  assert.deepEqual(m.open.map((i) => i.entity), ["binary_sensor.bathroom_window", "cover.garage_door"]);
+  assert.equal(lib.secModel(inventory, scenarios.closed).status, "ok");
+  assert.equal(lib.secModel(inventory, scenarios.alert).status, "alert");
+  assert.equal(lib.secModel(inventory, scenarios.alarm).status, "alarm");
+  assert.equal(lib.secModel({ openings: [], locks: [] }, {}).status, "empty");
+});
+
+test("model: a sensor that does not answer is never said closed", () => {
+  const st = { ...scenarios.closed, "binary_sensor.office_window": { ...states["binary_sensor.office_window"], state: "unavailable" } };
+  const m = lib.secModel(inventory, st);
+  assert.equal(m.status, "silent");
+  assert.deepEqual(m.silent.map((i) => i.entity), ["binary_sensor.office_window"]);
+  const missing = { ...scenarios.closed };
+  delete missing["lock.front_door"];
+  assert.equal(lib.secModel(inventory, missing).status, "silent");
+});
+
+test("model: a jammed or unlocked lock is open, a motion is not an alert", () => {
+  const lock = (state) => lib.secModel(inventory, { ...scenarios.closed, "lock.front_door": { ...states["lock.front_door"], state } });
+  for (const state of ["unlocked", "unlocking", "jammed", "open"]) assert.equal(lock(state).status, "open", state);
+  const motion = { ...scenarios.closed, "binary_sensor.hallway_motion": { ...states["binary_sensor.hallway_motion"], state: "on" } };
+  assert.equal(lib.secModel(inventory, motion).status, "ok");
+});
+
+test("modes: those the alarm supports only", () => {
+  assert.deepEqual(lib.secModes(states["alarm_control_panel.home"]).map((m) => m.key), ["disarm", "home", "away", "night"]);
+  assert.deepEqual(lib.secModes({ attributes: { supported_features: 2 } }).map((m) => m.key), ["disarm", "away"]);
+});
+
+test("plan: what closes by itself, what is left by hand, and the alarm", () => {
+  const plan = lib.secPlan(lib.secModel(inventory, states), "away");
+  assert.deepEqual(plan.auto.map((i) => [i.entity, i.act]), [["cover.garage_door", "close"]]);
+  assert.deepEqual(plan.hand.map((i) => i.entity), ["binary_sensor.bathroom_window"]);
+  assert.equal(plan.arm.service, "alarm_arm_away");
+  assert.equal(lib.secPlan(lib.secModel(inventory, states), "night").arm.key, "night");
+  // No night mode: home; already armed: left as it is
+  const alarm = (state, supported_features) => ({ ...states, "alarm_control_panel.home": { ...states["alarm_control_panel.home"], state, attributes: { supported_features } } });
+  assert.equal(lib.secPlan(lib.secModel(inventory, alarm("disarmed", 3)), "night").arm.key, "home");
+  assert.equal(lib.secPlan(lib.secModel(inventory, alarm("armed_home", 7)), "away").arm, null);
+});
+
+test("plan: a lock that asks for a code is left by hand", () => {
+  const st = (attributes) => ({ ...scenarios.closed, "lock.front_door": { ...states["lock.front_door"], state: "unlocked", attributes } });
+  assert.deepEqual(lib.secPlan(lib.secModel(inventory, st({})), "away").auto.map((i) => i.act), ["lock"]);
+  assert.deepEqual(lib.secPlan(lib.secModel(inventory, st({ code_format: "^\\d{4}$" })), "away").hand.map((i) => i.entity), ["lock.front_door"]);
+});
+
+test("badge: the count in amber, red for an alert, nothing when all is closed", () => {
+  assert.deepEqual(lib.secBadge(inventory, states), { text: "2", level: "warn" });
+  assert.equal(lib.secBadge(inventory, scenarios.closed), null);
+  assert.deepEqual(lib.secBadge(inventory, scenarios.alert), { text: "!", level: "alarm" });
+});
+
+test("activity: the latest first, one line per change", () => {
+  const sources = lib.secActivitySources(inventory);
+  const e = (min, entity, state) => ({ t: NOW - min * 60000, entity, state });
+  const rows = lib.secActivity(sources, [e(9, "binary_sensor.front_door", "off"), e(5, "binary_sensor.front_door", "on"), e(4, "binary_sensor.front_door", "on"), e(3, "lock.front_door", "locking"), e(2, "lock.front_door", "locked"), e(1, "light.kitchen", "on")]);
+  assert.deepEqual(rows.map((r) => r.key), ["e_locked", "e_opened", "e_closed"]);
+  // Back from unavailable: not "back to clear"
+  const smoke = lib.secActivity(sources, [e(9, "binary_sensor.kitchen_smoke", "unavailable"), e(5, "binary_sensor.kitchen_smoke", "off")]);
+  assert.deepEqual(smoke.map((r) => r.key), ["e_back", "e_unavailable"]);
+});
+
+test("overview: the answer, what is open with its duration and its button", async () => {
+  const { el, body } = await panel();
+  const html = body("overview");
+  assert.match(html, /2 things still open/);
+  assert.match(html, /Bathroom window<\/b><span>Open for 38 min/);
+  assert.match(html, /data-act="close" data-arg="cover\.garage_door"/);
+  assert.match(html, /Latest activity[\s\S]*Front door<\/b> <span>locked/);
+  assert.match(html, /2 of 3 home/);
+  assert.deepEqual(Object.values(el._walls).map((w) => w.cameras.length), [1, 2]);
+});
+
+test("overview: everything closed says so; without any opening it does not claim it", async () => {
+  const closed = await panel({ st: scenarios.closed });
+  assert.match(closed.body("overview"), /Everything is closed/);
+  const inv = { ...inventory, openings: [], locks: [] };
+  const none = await panel({ inv });
+  assert.doesNotMatch(none.body("overview"), /Everything is closed/);
+  assert.doesNotMatch(none.el._bannerHtml(none.el._model()), /All closed/);
+});
+
+test("overview: a hidden camera is left out, its tab still has it", async () => {
+  const st = { ...states, "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "on" } };
+  const { el, body } = await panel({ st });
+  body("overview");
+  assert.deepEqual(Object.values(el._walls).flatMap((w) => w.cameras.map((c) => c.camera)), ["camera.driveway", "camera.front_door"]);
+  body("cameras");
+  assert.equal(el._walls.all.cameras.length, 3);
+});
+
+test("tabs: the settings for administrators, and only what the home has", async () => {
+  const { el } = await panel({ user: { is_admin: false }, inv: { ...inventory, cameras: [], detectors: [] } });
+  assert.deepEqual(el._tabs(el._model()), ["overview", "openings", "activity"]);
+  el._tab = "settings";
+  assert.equal(el._current(el._model()), "overview");
+});
+
+test("names from Home Assistant are escaped", async () => {
+  const inv = { ...inventory, openings: [{ ...inventory.openings[0], name: '<img src=x onerror="a">' }] };
+  const { body } = await panel({ inv });
+  for (const tab of ["overview", "openings", "activity"]) assert.doesNotMatch(body(tab), /<img src=x/);
+});
+
+test("locks and covers: locking at once, unlocking, opening and closing confirmed", async () => {
+  const { el, calls } = await panel();
+  click(el, "unlock", "lock.front_door");
+  assert.equal(services(calls).length, 0);
+  assert.match(el._dialogHtml(), /Unlock Front door\?/);
+  el._confirm();
+  assert.deepEqual(services(calls), [{ service: "lock.unlock", entity_id: "lock.front_door" }]);
+  click(el, "close", "cover.garage_door");
+  click(el, "cancel");
+  assert.equal(services(calls).length, 1);
+  click(el, "lock", "lock.side_door");
+  assert.equal(services(calls)[1].service, "lock.lock");
+});
+
+test("alarm: the code asked where the alarm wants one, never without it", async () => {
+  const { el, calls } = await panel();
+  click(el, "mode", "away");
+  assert.deepEqual(services(calls), [{ service: "alarm_control_panel.alarm_arm_away", entity_id: "alarm_control_panel.home" }]);
+  // The mode it is already in: nothing to do, nor to ask
+  click(el, "mode", "disarm");
+  assert.equal(el._dlg, null);
+  el._hass = { ...el._hass, states: scenarios.alarm };
+  click(el, "mode", "disarm");
+  assert.match(el._dialogHtml(), /type="password"/);
+  el._confirm();
+  assert.equal(services(calls).length, 1);
+  el.shadowRoot.querySelector = (sel) => (sel.includes("input.code") ? { value: "1234" } : null);
+  el._confirm();
+  assert.deepEqual(services(calls)[1], { service: "alarm_control_panel.alarm_disarm", entity_id: "alarm_control_panel.home", code: "1234" });
+});
+
+test("leaving: closes first, arms once everything asked is closed", async () => {
+  const { el, calls } = await panel();
+  click(el, "plan", "away");
+  assert.match(el._dialogHtml(), /To close by hand[\s\S]*Bathroom window[\s\S]*The panel will do[\s\S]*Garage door[\s\S]*Arm away/);
+  assert.equal(services(calls).length, 0);
+  el._confirm();
+  el._planStep(el._model());
+  assert.deepEqual(services(calls).map((c) => c.service), ["cover.close_cover"]);
+  assert.match(el._dialogHtml(), /Waiting for everything to close/);
+  el._hass = { ...el._hass, states: scenarios.closed };
+  el._planStep(el._model());
+  assert.deepEqual(services(calls).map((c) => c.service), ["cover.close_cover", "alarm_control_panel.alarm_arm_away"]);
+  assert.equal(el._dlg, null);
+});
+
+test("leaving: cancelled while closing, the alarm is not armed", async () => {
+  const { el, calls } = await panel();
+  click(el, "plan", "away");
+  el._confirm();
+  click(el, "cancel");
+  el._hass = { ...el._hass, states: scenarios.closed };
+  el._planStep(el._model());
+  assert.deepEqual(services(calls).map((c) => c.service), ["cover.close_cover"]);
+});
+
+test("an action refused by Home Assistant is said", async () => {
+  const { el } = await panel();
+  el._hass.callService = async () => {
+    throw new Error("no code");
+  };
+  await el._call("lock", "lock", {});
+  assert.equal(el.events.at(-1).detail.message, "Error: no code");
+});
+
+test("a panel for administrators only says so", async () => {
+  const { body } = await panel({
+    answers: {
+      "security_panel/inventory": () => {
+        throw Object.assign(new Error("Unauthorized"), { code: "unauthorized" });
+      },
+    },
+  });
+  assert.match(body("overview"), /for administrators/);
+});
+
+test("scene: each sensor in its tone, and only those of the home", () => {
+  const svg = lib.secSceneSvg({ night: false, tone: "warn", locked: false, nodes: { door: "ok", window: "warn", leak: null }, screen: "2", camera: "ok", doorbell: false, alarm: true });
+  assert.equal((svg.match(/class="node /g) || []).length, 2);
+  assert.match(svg, /class="node warn"/);
+  assert.match(svg, />2<\/text>/);
+});
+
+test("durations in words", () => {
+  assert.equal(lib.secDuration("en", 38 * 60000), "38 min");
+  assert.equal(lib.secDuration("en", 84 * 60000), "1 hr 24 min");
+  assert.equal(lib.secDuration("en", 3 * 86400000), "3 days");
+});

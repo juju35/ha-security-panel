@@ -1,0 +1,21 @@
+{
+  "name": "ha-security-panel",
+  "version": "1.0.0",
+  "description": "Home Assistant sidebar panel for security: alarm, cameras, locks, openings, detectors, doorbell and presence, with an all-closed check.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-frontend.mjs",
+    "check": "node scripts/build-frontend.mjs && node --check custom_components/security_panel/frontend/security-panel.js",
+    "prescreenshots": "node scripts/build-frontend.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "pretest": "node scripts/build-frontend.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@mdi/js": "^7.4.47",
+    "acorn": "^8.19.0",
+    "playwright": "^1.65.1"
+  }
+}

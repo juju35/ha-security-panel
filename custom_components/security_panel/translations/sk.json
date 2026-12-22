@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panel sám nájde alarm, zámky, otvory, kamery, detektory a osoby. Všetko tu je voliteľné.",
+        "data": {
+          "alarm": "Hlavný alarm",
+          "shutters": "Počítať rolety ako otvory",
+          "excluded": "Vynechané entity"
+        },
+        "data_description": {
+          "alarm": "Alarm, ktorý panel zobrazuje a aktivuje, ak ich je viac. Prázdne: prvý nájdený.",
+          "shutters": "Otvorená roleta sa potom počíta ako niečo stále otvorené.",
+          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel je už nastavený."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Hlavný alarm",
+          "shutters": "Počítať rolety ako otvory",
+          "excluded": "Vynechané entity"
+        },
+        "data_description": {
+          "alarm": "Alarm, ktorý panel zobrazuje a aktivuje, ak ich je viac. Prázdne: prvý nájdený.",
+          "shutters": "Otvorená roleta sa potom počíta ako niečo stále otvorené.",
+          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno."
+        }
+      }
+    }
+  }
+}

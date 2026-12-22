@@ -1,0 +1,286 @@
+/*
+ * Security panel for Home Assistant
+ * https://github.com/juju35/ha-security-panel
+ *
+ * A sidebar panel that answers one question, "is everything closed?": the doors, windows, garages, gates and locks
+ * still open, the alarm and its modes, the cameras, the smoke, gas, CO, leak and motion detectors, who is home and
+ * what happened lately. It reads the states of Home Assistant's entities and acts through their own actions; the
+ * integration's command (security_panel/inventory) only says which entity is which.
+ * The illustrated header is the top bar, then the tabs: Overview, Openings, Cameras, Detectors, Activity, Settings.
+ * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
+ */
+
+export const SECURITY_PANEL_VERSION = "1.0.0";
+export const SECURITY_TABS = ["overview", "openings", "cameras", "detectors", "activity", "settings"];
+
+export const SECURITY_PANEL_EN = {
+  title: "Security",
+  tab_overview: "Overview",
+  tab_openings: "Openings",
+  tab_cameras: "Cameras",
+  tab_detectors: "Detectors",
+  tab_activity: "Activity",
+  tab_settings: "Settings",
+  loading: "Loading…",
+  retry: "Retry",
+  denied: "This panel is for administrators.",
+  error: "Error: {error}",
+  nothing: "Nothing to watch yet. Add a lock, a door or window sensor, a camera, a detector or an alarm to Home Assistant: this panel shows them by itself.",
+  open_integrations: "Integrations",
+  // Status pill and line of the top bar
+  st_ok: "All closed",
+  st_open: "Not ready",
+  st_silent: "To check",
+  st_alert: "Alert",
+  st_alarm: "Alarm",
+  no_alarm: "No alarm",
+  sub_open: "{n} open",
+  sub_ok: "all closed",
+  // Alarm states and modes
+  a_disarmed: "Disarmed",
+  a_armed_home: "Armed home",
+  a_armed_away: "Armed away",
+  a_armed_night: "Armed night",
+  a_armed_vacation: "Armed vacation",
+  a_armed_custom_bypass: "Armed custom",
+  a_arming: "Arming…",
+  a_pending: "Entry delay",
+  a_disarming: "Disarming…",
+  a_triggered: "Alarm triggered",
+  m_disarm: "Disarm",
+  m_home: "Arm home",
+  m_away: "Arm away",
+  m_night: "Arm night",
+  m_vacation: "Arm vacation",
+  m_custom_bypass: "Arm custom",
+  // The answer of the overview
+  hero_ok: "Everything is closed",
+  hero_ok_sub: "You can leave or go to bed",
+  hero_none_sub: "No lock, door or window sensor found",
+  hero_silent_sub: "Their state is unknown: check them before leaving",
+  hero_open: "{n} things still open",
+  hero_open_one: "One thing still open",
+  hero_open_sub: "Before leaving or going to bed",
+  hero_alert: "Needs your attention",
+  hero_alert_sub: "A detector has raised an alert",
+  hero_alarm_sub: "The alarm has been triggered",
+  leaving: "Leaving",
+  bed: "Going to bed",
+  // States of the openings, the locks and the detectors
+  open: "Open",
+  closed: "Closed",
+  opening: "Opening…",
+  closing: "Closing…",
+  locked: "Locked",
+  unlocked: "Unlocked",
+  locking: "Locking…",
+  unlocking: "Unlocking…",
+  jammed: "Jammed",
+  detected: "Detected",
+  clear: "Clear",
+  unavailable: "Unavailable",
+  open_for: "Open for {time}",
+  unlocked_for: "Unlocked for {time}",
+  battery: "Battery {n} %",
+  // Actions
+  close: "Close",
+  open_it: "Open",
+  lock: "Lock",
+  unlock: "Unlock",
+  confirm: "Confirm",
+  cancel: "Cancel",
+  ask_close: "Close {name}? Check that nothing is in the way.",
+  ask_open: "Open {name}?",
+  ask_unlock: "Unlock {name}?",
+  code: "Code",
+  plan_do: "The panel will do",
+  plan_hand: "To close by hand",
+  plan_none: "Nothing left to do.",
+  plan_go: "Do it",
+  plan_wait: "Waiting for everything to close…",
+  ok: "OK",
+  // Families of the summary and of the lists
+  k_locks: "Locks",
+  k_door: "Doors",
+  k_window: "Windows",
+  k_garage: "Garages",
+  k_gate: "Gates",
+  k_shutter: "Shutters",
+  k_opening: "Other openings",
+  k_smoke: "Smoke",
+  k_co: "Carbon monoxide",
+  k_gas: "Gas",
+  k_leak: "Water leaks",
+  k_motion: "Motion",
+  k_tamper: "Tampering",
+  all_closed: "All closed",
+  all_locked: "All locked",
+  all_clear: "All clear",
+  all_online: "All online",
+  n_open: "{n} open",
+  n_unlocked: "{n} unlocked",
+  n_alert: "{n} in alert",
+  n_offline: "{n} offline",
+  n_silent: "{n} not responding",
+  n_online: "{n} online",
+  cams_hidden: "All cameras are hidden",
+  // Cameras, people, activity
+  cameras: "Cameras",
+  hd: "HD",
+  sd: "SD",
+  quality: "Image quality",
+  people: "People",
+  n_home: "{n} of {total} home",
+  home: "Home",
+  away: "Away",
+  latest: "Latest activity",
+  see_all: "See all",
+  no_activity: "Nothing happened in this period.",
+  f_all: "All",
+  f_openings: "Openings",
+  f_alarm: "Alarm",
+  f_detectors: "Detectors",
+  f_people: "People",
+  d_24h: "24 hours",
+  d_7d: "7 days",
+  today: "Today",
+  yesterday: "Yesterday",
+  e_opened: "opened",
+  e_closed: "closed",
+  e_locked: "locked",
+  e_unlocked: "unlocked",
+  e_jammed: "jammed",
+  e_detected: "detected",
+  e_clear: "back to clear",
+  e_rang: "rang",
+  e_home: "came home",
+  e_away: "left",
+  e_unavailable: "not responding",
+  e_back: "back online",
+  // Settings
+  display: "Display",
+  set_show_cameras: "Show the cameras on the overview",
+  set_show_people: "Show who is home",
+  set_sidebar_badge: "Count of open things in the sidebar",
+  set_admin_only: "Administrators only",
+  found: "Found in Home Assistant",
+  found_hint: "The main alarm, the roller shutters and the entities to leave out are chosen in the integration's options.",
+  options: "Options",
+  doorbells: "Doorbells",
+  // Camera wall
+  cam_cancel: "Cancel",
+  cam_details: "Details",
+  cam_exit_fullscreen: "Exit fullscreen",
+  cam_hint_all: "Tap a badge to show a camera",
+  cam_kind_still: "Still",
+  cam_motion: "Motion detected",
+  cam_no_cameras: "No camera configured",
+  cam_notify_unavailable: "{c}: notifications unavailable",
+  cam_notify_on: "{c}: notifications on, tap to turn them off",
+  cam_notify_off: "{c}: notifications off, tap to turn them on",
+  cam_open: "Show {c} fullscreen",
+  cam_open_frigate: "Open in Frigate",
+  cam_pending: "Updating…",
+  cam_pip: "Picture in picture",
+  cam_privacy_unavailable: "{c}: unavailable",
+  cam_privacy_on: "{c}: hidden, tap to show it",
+  cam_privacy_off: "{c}: visible, tap to hide it",
+  cam_ptz: "Pan & tilt",
+  cam_ptz_preset: "Preset position",
+  cam_siren_ask: "Sound the alarm of {c}?",
+  cam_siren_yes: "Sound",
+  cam_sound_on: "Unmute",
+  cam_sound_off: "Mute",
+  cam_unavailable: "Unavailable",
+  cam_move_left: "Left",
+  cam_move_right: "Right",
+  cam_move_up: "Up",
+  cam_move_down: "Down",
+  cam_heard_baby_cry: "Baby crying",
+  cam_heard_bark: "Barking",
+  cam_heard_meow: "Meowing",
+  cam_heard_glass_break: "Glass breaking",
+  cam_heard_sound: "Sound detected",
+  cam_detect_on: "Detection on: tap to turn it off",
+  cam_detect_off: "Detection off: tap to turn it on",
+  cam_rec_on: "Recording on: tap to turn it off",
+  cam_rec_off: "Recording off: tap to turn it on",
+  cam_track_on: "Auto tracking on: tap to turn it off",
+  cam_track_off: "Auto tracking off: tap to turn it on",
+  cam_siren_on: "Alarm sounding: tap to stop it",
+  cam_siren_off: "Alarm: tap to sound it",
+  cam_night_light_on: "Night light on: tap to turn it off",
+  cam_night_light_off: "Night light off: tap to turn it on",
+  cam_spotlight_on: "Spotlight on: tap to turn it off",
+  cam_spotlight_off: "Spotlight off: tap to turn it on",
+  cam_floodlight_on: "Floodlight on: tap to turn it off",
+  cam_floodlight_off: "Floodlight off: tap to turn it on",
+  cam_lamp_on: "Light on: tap to turn it off",
+  cam_lamp_off: "Light off: tap to turn it on",
+};
+
+/** Escapes text for HTML (content and attribute values). */
+export const secEsc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Languages with a file in /security_panel/i18n/ (English is built in)
+export const SECURITY_LANGS = ["fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
+
+/** The panel's language: Home Assistant's, when a file exists for it (sr-Latn, else its base language), else English. */
+export const secLang = (hass) => {
+  const raw = hass?.locale?.language || hass?.language || "en";
+  if (SECURITY_LANGS.includes(raw)) return raw;
+  const base = raw.split("-")[0];
+  return SECURITY_LANGS.includes(base) ? base : "en";
+};
+
+const SECURITY_STRINGS = new Map([["en", SECURITY_PANEL_EN]]);
+/** The strings of a language (English underneath, for a key a file misses), loaded once. */
+export const secLoadStrings = async (lang) => {
+  if (SECURITY_STRINGS.has(lang)) return SECURITY_STRINGS.get(lang);
+  let loaded = null;
+  try {
+    const res = await fetch(`/security_panel/i18n/${lang}.json?v=${SECURITY_PANEL_VERSION}`);
+    if (res.ok) loaded = await res.json();
+  } catch (_err) {
+    // offline: English now, the file asked again next time
+  }
+  if (!loaded) return SECURITY_PANEL_EN;
+  const strings = { ...SECURITY_PANEL_EN, ...loaded };
+  SECURITY_STRINGS.set(lang, strings);
+  return strings;
+};
+
+/** A string with its {placeholders} filled in; with a count of one, its `<key>_one` form when there is one. */
+export const secT = (strings, key, vars = {}) => {
+  const all = strings || SECURITY_PANEL_EN;
+  const one = Number(vars.n) === 1 ? all[`${key}_one`] : undefined;
+  return String(one ?? all[key] ?? SECURITY_PANEL_EN[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+};
+
+/** A duration (ms) in words: 38 min, 1 h 24 min, 3 d. */
+export const secDuration = (lang, ms) => {
+  const unit = (n, u) => new Intl.NumberFormat(lang, { style: "unit", unit: u, unitDisplay: "short", maximumFractionDigits: 0 }).format(n);
+  const min = Math.max(0, Math.floor(ms / 60000));
+  if (min < 60) return unit(min, "minute");
+  if (min < 1440) return [unit(Math.floor(min / 60), "hour"), min % 60 ? unit(min % 60, "minute") : ""].filter(Boolean).join(" ");
+  return unit(Math.floor(min / 1440), "day");
+};
+
+/** How long ago a date (ms) was, in words. */
+export const secAgo = (lang, t, now) => {
+  const s = Math.round((t - now) / 1000);
+  const fmt = new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" });
+  if (s > -3600) return fmt.format(Math.min(0, Math.round(s / 60)), "minute");
+  if (s > -86400) return fmt.format(Math.round(s / 3600), "hour");
+  return fmt.format(Math.round(s / 86400), "day");
+};
+
+/** The clock of a date, in Home Assistant's own 12 or 24 hour format and time zone. */
+export const secClock = (hass, t) => {
+  const f = hass?.locale?.time_format;
+  const opt = { hour: "2-digit", minute: "2-digit" };
+  if (f === "12") opt.hour12 = true;
+  else if (f === "24") opt.hourCycle = "h23";
+  if (hass?.locale?.time_zone === "server" && hass?.config?.time_zone) opt.timeZone = hass.config.time_zone;
+  return new Intl.DateTimeFormat(f === "system" ? undefined : secLang(hass), opt).format(t);
+};

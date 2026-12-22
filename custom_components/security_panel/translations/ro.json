@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panoul găsește singur alarma, încuietorile, deschiderile, camerele, detectoarele și persoanele. Totul aici este opțional.",
+        "data": {
+          "alarm": "Alarma principală",
+          "shutters": "Numără rulourile ca deschideri",
+          "excluded": "Entități de ignorat"
+        },
+        "data_description": {
+          "alarm": "Alarma pe care panoul o afișează și o armează, dacă sunt mai multe. Gol: prima găsită.",
+          "shutters": "Un rulou deschis contează atunci ca ceva încă deschis.",
+          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel este deja configurat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Alarma principală",
+          "shutters": "Numără rulourile ca deschideri",
+          "excluded": "Entități de ignorat"
+        },
+        "data_description": {
+          "alarm": "Alarma pe care panoul o afișează și o armează, dacă sunt mai multe. Gol: prima găsită.",
+          "shutters": "Un rulou deschis contează atunci ca ceva încă deschis.",
+          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă."
+        }
+      }
+    }
+  }
+}

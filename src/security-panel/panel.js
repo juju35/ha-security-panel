@@ -1,0 +1,705 @@
+// The <security-panel> element: the banner, the tabs and the tab shown, each drawn as an HTML string and patched in
+// place (hcMorph), so that a new state never restarts a camera, an animation or a form. Clicks are handled once on the
+// shadow root through data-act attributes.
+import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./model.js";
+import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
+import { secActivity, secActivitySources, secFetchActivity, secKindIcon } from "./activity.js";
+import { hcMorph } from "./camera/helpers.js";
+import { hcHidden } from "./camera/entity-discovery.js";
+import { hcCamera } from "./camera/frigate.js";
+import { secSceneSvg } from "./scene.js";
+import { SECURITY_PANEL_STYLE } from "./styles.js";
+import { securityPanelFold } from "./fold.js";
+
+const SEC_TAB_ICONS = {
+  overview: "mdi:view-dashboard-outline",
+  openings: "mdi:door-open",
+  cameras: "mdi:cctv",
+  detectors: "mdi:smoke-detector-variant",
+  activity: "mdi:history",
+  settings: "mdi:cog",
+};
+const SEC_TONES = { ok: "ok", empty: "idle", open: "warn", silent: "warn", alert: "bad", alarm: "bad" };
+const SEC_OPENING_KINDS = ["door", "window", "garage", "gate", "shutter", "opening"];
+const SEC_DETECTOR_KINDS = ["smoke", "co", "gas", "leak", "tamper", "motion"];
+// The logbook is read again this long after a change (it writes with a delay), and at most this often
+const SEC_ACTIVITY_WAIT_MS = 4000;
+const SEC_ACTIVITY_EVERY_MS = 20000;
+const SEC_TICK_MS = 30000;
+const SEC_LATEST = 5;
+
+const secIcon = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
+
+export class SecurityPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._tab = "overview";
+    this._inv = null;
+    this._err = null;
+    this._dlg = null;
+    this._activity = null;
+    this._hours = 24;
+    this._filter = "all";
+    this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+    this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+    this.shadowRoot.addEventListener("keydown", (ev) => this._onKey(ev));
+  }
+
+  set panel(p) {
+    this._panel = p;
+  }
+
+  set narrow(n) {
+    this._narrow = n;
+    this._render();
+  }
+
+  set route(r) {
+    const tab = (r?.path || "").split("/").filter(Boolean)[0];
+    if (SECURITY_TABS.includes(tab)) this._tab = tab;
+    this._render();
+  }
+
+  set hass(h) {
+    const first = !this._hass;
+    const before = this._hass?.states;
+    this._hass = h;
+    const lang = secLang(h);
+    if (lang !== this._lang) {
+      this._lang = lang;
+      secLoadStrings(lang).then((s) => {
+        if (lang !== this._lang) return;
+        this._strings = s;
+        this._render();
+      });
+    }
+    if (first) this._load();
+    this.classList.toggle("night", !!h?.themes?.darkMode);
+    if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
+    this._render();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  connectedCallback() {
+    this._timer ??= setInterval(() => document.visibilityState !== "hidden" && this._render(), SEC_TICK_MS);
+    this._render();
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._timer);
+    clearTimeout(this._actTimer);
+    this._timer = this._actTimer = null;
+    this._fold?.detach();
+    this._fold = null;
+    // A code typed or a plan under way does not outlive the page
+    this._dlg = null;
+  }
+
+  _t(key, vars) {
+    return secT(this._strings, key, vars);
+  }
+
+  /** A translated string, escaped. */
+  _e(key, vars) {
+    return secEsc(this._t(key, vars));
+  }
+
+  async _load() {
+    this._err = null;
+    try {
+      this._inv = await this._hass.callWS({ type: "security_panel/inventory" });
+      this._sources = secActivitySources(this._inv);
+      this._watched = [...this._sources.keys()];
+      this._fetchActivity();
+    } catch (err) {
+      this._err = err?.code === "unauthorized" ? "denied" : err?.message || String(err);
+    }
+    this._render();
+  }
+
+  // ----- activity -----
+
+  _activitySoon() {
+    if (this._actTimer) return;
+    const wait = Math.max(SEC_ACTIVITY_WAIT_MS, SEC_ACTIVITY_EVERY_MS - (Date.now() - (this._actAt || 0)));
+    this._actTimer = setTimeout(() => {
+      this._actTimer = null;
+      this._fetchActivity();
+    }, wait);
+  }
+
+  async _fetchActivity() {
+    this._actAt = Date.now();
+    const hours = this._hours;
+    let rows = this._activity;
+    try {
+      rows = secActivity(this._sources, await secFetchActivity(this._hass, this._sources, hours));
+    } catch (_err) {
+      rows ||= [];
+    }
+    if (hours !== this._hours) return;
+    this._activity = rows;
+    this._render();
+  }
+
+  // ----- actions -----
+
+  _go(tab) {
+    this._tab = tab;
+    history.replaceState(null, "", `/${this._panel?.url_path || "security-panel"}/${tab}`);
+    this._render();
+  }
+
+  _navigate(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  _fire(type, detail) {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+  }
+
+  /** An action of Home Assistant; what it refuses is said in its own notification. */
+  async _call(domain, service, data) {
+    try {
+      await this._hass.callService(domain, service, data);
+      return true;
+    } catch (err) {
+      this._fire("hass-notification", { message: this._t("error", { error: err?.message || String(err) }) });
+      return false;
+    }
+  }
+
+  /** Whether an alarm action asks for a code: the alarm has one, and wants it to arm (always, to disarm). */
+  _needsCode(st, mode) {
+    return !!st?.attributes?.code_format && (mode.key === "disarm" || st.attributes.code_arm_required !== false);
+  }
+
+  _mode(key) {
+    const alarm = this._model().alarm;
+    const mode = secModes(alarm?.st).find((m) => m.key === key);
+    if (!mode || mode.state === alarm.st.state) return;
+    if (this._needsCode(alarm.st, mode)) this._dlg = { kind: "code", title: this._t(`m_${key}`), number: alarm.st.attributes.code_format === "number", run: (code) => this._arm(mode, code) };
+    else this._arm(mode);
+    this._render();
+  }
+
+  _arm(mode, code) {
+    return this._call("alarm_control_panel", mode.service, { entity_id: this._model().alarm.entity, ...(code ? { code } : {}) });
+  }
+
+  /** A button of a lock or a cover: what opens or moves is confirmed first. */
+  _act(act, id) {
+    const m = this._model();
+    const item = [...m.locks, ...m.openings].find((i) => i.entity === id);
+    if (!item) return;
+    const lock = act === "lock" || act === "unlock";
+    const run = (code) => this._call(lock ? "lock" : "cover", lock ? act : `${act}_cover`, { entity_id: id, ...(code ? { code } : {}) });
+    if (act === "lock" && !item.code) run();
+    else this._dlg = { kind: item.code ? "code" : "confirm", title: act === "lock" ? `${this._t("lock")} · ${item.name}` : this._t(`ask_${act}`, { name: item.name }), number: /^\^?\\d/.test(item.code || ""), run };
+    this._render();
+  }
+
+  /** The plan accepted: everything the panel can close and lock, then the alarm once they are (see _planStep). */
+  _planRun(code) {
+    const { auto, arm } = this._planOf(this._dlg);
+    this._dlg = { ...this._dlg, running: true, auto, arm, code };
+    for (const i of auto) this._call(i.act === "lock" ? "lock" : "cover", i.act === "lock" ? "lock" : "close_cover", { entity_id: i.entity });
+    this._render();
+  }
+
+  _planOf(dlg) {
+    return dlg.running ? { ...secPlan(this._model(), dlg.mode), auto: dlg.auto, arm: dlg.arm } : secPlan(this._model(), dlg.mode);
+  }
+
+  /** The alarm is armed when what was asked to close is closed: an alarm armed too early would refuse, or ring. */
+  _planStep(model) {
+    const d = this._dlg;
+    if (d?.kind !== "plan" || !d.running) return;
+    const open = new Set(model.open.map((i) => i.entity));
+    if (d.auto.some((i) => open.has(i.entity))) return;
+    this._dlg = null;
+    if (d.arm) this._arm(d.arm, d.code);
+  }
+
+  async _setting(key, value) {
+    try {
+      const res = await this._hass.callWS({ type: "security_panel/update_settings", [key]: value });
+      this._inv = { ...this._inv, settings: res.settings };
+      window.dispatchEvent(new CustomEvent("security-panel-settings"));
+    } catch (err) {
+      this._fire("hass-notification", { message: this._t("error", { error: err?.message || String(err) }) });
+    }
+    this._render();
+  }
+
+  _onClick(ev) {
+    const el = ev.composedPath().find((n) => n?.dataset?.act);
+    if (!el) return;
+    const { act, arg } = el.dataset;
+    if (act === "tab") this._go(arg);
+    else if (act === "menu") this._fire("hass-toggle-menu");
+    else if (act === "retry") this._load();
+    else if (act === "more") this._fire("hass-more-info", { entityId: arg });
+    else if (act === "mode") {
+      // A phone shows the active mode alone: a first tap opens the others
+      if (this._narrowModes() && !this._modesOpen) this._modesOpen = true;
+      else {
+        this._modesOpen = false;
+        this._mode(arg);
+      }
+      this._render();
+    } else if (["lock", "unlock", "open", "close"].includes(act)) this._act(act, arg);
+    else if (act === "plan") {
+      this._dlg = { kind: "plan", mode: arg };
+      this._render();
+    } else if (act === "cancel" || (act === "veil" && ev.composedPath()[0] === el)) {
+      this._dlg = null;
+      this._render();
+    } else if (act === "confirm") this._confirm();
+    else if (act === "filter" || act === "hours") {
+      if (act === "filter") this._filter = arg;
+      else if (this._hours !== Number(arg)) {
+        this._hours = Number(arg);
+        this._activity = null;
+        this._fetchActivity();
+      }
+      this._render();
+    } else if (act === "quality") {
+      const wall = this.shadowRoot.querySelector("sp-camera-wall");
+      if (wall) wall.quality = arg;
+      this._render();
+    } else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
+    else if (act === "integrations") this._navigate("/config/integrations/dashboard");
+  }
+
+  _confirm() {
+    const d = this._dlg;
+    if (!d) return;
+    const code = this.shadowRoot.querySelector(".ask input.code")?.value || "";
+    if (d.kind === "plan") {
+      const { arm } = this._planOf(d);
+      if (arm && !code && this._needsCode(this._model().alarm.st, arm)) return;
+      this._planRun(code);
+      return;
+    }
+    if (d.kind === "code" && !code) return;
+    this._dlg = null;
+    d.run(code);
+    this._render();
+  }
+
+  _narrowModes() {
+    return typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches && !this.hasAttribute("pf-folded");
+  }
+
+  _onChange(ev) {
+    const el = ev.composedPath()[0];
+    if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
+  }
+
+  _onKey(ev) {
+    if (!this._dlg) return;
+    if (ev.key === "Escape") {
+      this._dlg = null;
+      this._render();
+    } else if (ev.key === "Enter" && ev.composedPath()[0]?.localName === "input" && !this._dlg.running) this._confirm();
+  }
+
+  // ----- rendering -----
+
+  _model() {
+    return secModel(this._inv, this._hass?.states);
+  }
+
+  _render() {
+    if (!this._hass || !this._strings) return;
+    const root = this.shadowRoot;
+    const model = this._model();
+    this._planStep(model);
+    if (!root.querySelector(".body")) root.innerHTML = `<style>${SECURITY_PANEL_STYLE}</style><div class="banner"></div><nav class="tabs" role="tablist"></nav><div class="body"></div><div class="dlg"></div>`;
+    const box = root.querySelector(".body");
+    if (!box) return;
+    const hadDialog = !!root.querySelector(".ask");
+    hcMorph(root.querySelector(".banner"), this._bannerHtml(model));
+    hcMorph(root.querySelector(".tabs"), this._tabsHtml(model));
+    hcMorph(box, this._bodyHtml(model));
+    hcMorph(root.querySelector(".dlg"), this._dialogHtml());
+    // A box follows its setting, also when saving it failed
+    for (const el of root.querySelectorAll("input[data-set]")) el.checked = !!this._inv.settings?.[el.dataset.set];
+    if (this._dlg && !hadDialog) root.querySelector(".ask input.code, .ask .end .b")?.focus();
+    this._feedWalls();
+    if (!this._fold && this.isConnected) this._attachFold();
+  }
+
+  /** The camera walls of the page: their cameras when they change, and every new state. */
+  _feedWalls() {
+    for (const wall of this.shadowRoot.querySelectorAll("sp-camera-wall")) {
+      const config = this._walls?.[wall.dataset.keep];
+      if (!config || !wall.setConfig) continue;
+      const sig = JSON.stringify(config);
+      wall.strings = this._strings;
+      wall.hass = this._hass;
+      if (sig === wall._panelSig) continue;
+      wall._panelSig = sig;
+      wall.setConfig(config);
+    }
+  }
+
+  _attachFold() {
+    this._fold = securityPanelFold(this, {
+      top: ".banner",
+      tabs: ".tabs",
+      tab: ".tab",
+      key: (b) => b.dataset.arg,
+      icons: SEC_TAB_ICONS,
+      name: ".banner .ttl .tn",
+      sub: ".banner .sub",
+      icon: ".banner .ico",
+      status: ".banner .ttl .pill",
+      acts: ".banner .hbtn",
+      actsMenu: true,
+      badgeColors: true,
+      accent: "var(--sp-accent)",
+      menu: () => ({ hass: this._hass, narrow: this._narrow, show: true }),
+    });
+  }
+
+  _tone(model) {
+    return SEC_TONES[model.status];
+  }
+
+  _bannerHtml(model) {
+    const { alarm, status } = model;
+    const tone = this._tone(model);
+    const watched = model.openings.length + model.locks.length;
+    const pill = status === "empty" ? "" : `<span class="pill ${tone}">${this._e(status === "ok" && !watched ? "all_clear" : `st_${status}`)}</span>`;
+    const state = alarm ? (secDead(alarm.st) ? this._t("unavailable") : this._t(`a_${alarm.st.state}`)) : this._t("no_alarm");
+    const what = model.open.length ? this._t("sub_open", { n: model.open.length }) : model.silent.length ? this._t("n_silent", { n: model.silent.length }) : watched ? this._t("sub_ok") : "";
+    const modes = alarm && !secDead(alarm.st) ? secModes(alarm.st) : [];
+    const current = modes.find((m) => m.state === alarm.st.state) || (["arming", "pending", "triggered"].includes(alarm?.st?.state) ? modes[0] : null);
+    const button = (m) => {
+      const on = m === current;
+      const busy = on && m.state !== alarm.st.state;
+      return `<button class="hbtn${on ? ` on ${busy ? (alarm.st.state === "triggered" ? "bad" : "warn") : "ok"}` : ""}${busy ? " busy" : ""}" data-act="mode" data-arg="${m.key}" title="${this._e(`m_${m.key}`)}" aria-label="${this._e(`m_${m.key}`)}" aria-pressed="${on}">${secIcon(m.icon)}</button>`;
+    };
+    const any = (list, test) => (list.length ? (list.some(test) ? "warn" : "ok") : null);
+    const kinds = (...k) => model.openings.filter((o) => k.includes(o.kind));
+    const alertOf = (kind) => {
+      const l = model.detectors.filter((d) => d.kind === kind);
+      return l.length ? (l.some((d) => d.on) ? "bad" : "ok") : null;
+    };
+    const scene = secSceneSvg({
+      night: !!this._hass?.themes?.darkMode,
+      tone: tone === "idle" ? "ok" : tone,
+      locked: status === "ok",
+      nodes: {
+        door: any([...kinds("door", "garage", "gate"), ...model.locks], (o) => o.open !== false),
+        window: any(kinds("window", "shutter", "opening"), (o) => o.open !== false),
+        motion: model.detectors.some((d) => d.kind === "motion") ? "ok" : null,
+        smoke: alertOf("smoke"),
+        leak: alertOf("leak"),
+      },
+      screen: tone === "bad" ? "!" : model.open.length ? String(model.open.length) : "OK",
+      camera: model.cameras.length ? (model.cameras.every((c) => c.online) ? "ok" : "idle") : null,
+      doorbell: !!this._inv?.doorbells?.length,
+      alarm: !!alarm,
+    });
+    return (
+      scene +
+      `<div class="head">${this._narrow ? `<button class="menu" data-act="menu" aria-label="Menu">${secIcon("mdi:menu")}</button>` : ""}` +
+      `<div class="ico ${tone}">${secIcon("mdi:shield-home")}</div>` +
+      `<div class="htext"><div class="ttl"><span class="tn">${this._e("title")}</span>${pill}</div><div class="sub">${secEsc([state, what].filter(Boolean).join(" · "))}</div></div>` +
+      `<div class="modes${this._modesOpen ? " open" : ""}">${modes.map(button).join("")}</div></div>`
+    );
+  }
+
+  /** The tabs with something to show; the settings are for administrators. */
+  _tabs(model) {
+    const has = {
+      overview: true,
+      openings: model.openings.length + model.locks.length,
+      cameras: model.cameras.length,
+      detectors: model.detectors.length,
+      activity: this._watched?.length,
+      settings: this._hass?.user?.is_admin,
+    };
+    return SECURITY_TABS.filter((t) => has[t]);
+  }
+
+  _tabsHtml(model) {
+    const counts = { openings: [model.open.length, "warn"], detectors: [model.alerts.length, "bad"] };
+    const shown = this._current(model);
+    return this._tabs(model)
+      .map((t) => {
+        const [n, tone] = counts[t] || [];
+        return `<button class="tab${t === shown ? " on" : ""}" role="tab" aria-selected="${t === shown}" data-act="tab" data-arg="${t}">${this._e(`tab_${t}`)}${n ? `<span class="badge ${tone}">${n}</span>` : ""}</button>`;
+      })
+      .join("");
+  }
+
+  _current(model) {
+    return this._tabs(model).includes(this._tab) ? this._tab : "overview";
+  }
+
+  _bodyHtml(model) {
+    if (this._err) {
+      const denied = this._err === "denied";
+      return `<div class="c empty">${denied ? this._e("denied") : this._e("error", { error: this._err })}${denied ? "" : `<br><button class="b" data-act="retry">${this._e("retry")}</button>`}</div>`;
+    }
+    if (!this._inv) return `<div class="c empty">${this._e("loading")}</div>`;
+    const tab = this._current(model);
+    if (model.status === "empty" && tab === "overview") return `<div class="c empty">${this._e("nothing")}${this._hass.user?.is_admin ? `<br><button class="b" data-act="integrations">${this._e("open_integrations")}</button>` : ""}</div>`;
+    return this[`_tab_${tab}`](model);
+  }
+
+  _tab_overview(model) {
+    const settings = this._inv.settings || {};
+    const cameras = settings.show_cameras !== false ? this._overviewCameras(model) : "";
+    const detectors = this._detectorSummary(model);
+    const left = this._hero(model) + (settings.show_people !== false ? this._people(model) : "") + this._latest();
+    const right = cameras + detectors;
+    return right ? `<div class="cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="col">${left}</div>`;
+  }
+
+  // The answer: what is still open, with the button that closes it, and the families all in order.
+  _hero(model) {
+    const { status, open, silent } = model;
+    const tone = this._tone(model);
+    const watched = model.openings.length + model.locks.length;
+    const [title, sub, icon] = {
+      ok: watched ? [this._t("hero_ok"), this._t("hero_ok_sub"), "mdi:shield-check"] : [this._t("all_clear"), this._t("hero_none_sub"), "mdi:shield-check"],
+      silent: [this._t("n_silent", { n: silent.length }), this._t("hero_silent_sub"), "mdi:lan-disconnect"],
+      open: [this._t("hero_open", { n: open.length }), this._t("hero_open_sub"), "mdi:door-open"],
+      alert: [this._t("hero_alert"), this._t("hero_alert_sub"), "mdi:alert"],
+      alarm: [this._t("a_triggered"), this._t("hero_alarm_sub"), "mdi:shield-alert"],
+    }[status];
+    const plan = watched || model.alarm ? `<div class="acts"><button class="b on" data-act="plan" data-arg="away">${secIcon("mdi:exit-run")}${this._e("leaving")}</button><button class="b" data-act="plan" data-arg="night">${secIcon("mdi:weather-night")}${this._e("bed")}</button></div>` : "";
+    const rows = [...model.alerts.map((d) => this._detectorRow(d)), ...open.map((i) => this._openRow(i)), ...silent.map((i) => this._openRow(i))].join("");
+    const families = [
+      ["locks", "mdi:lock", model.locks, "locked"],
+      ...["door", "window", "garage", "gate", "shutter", "opening"].map((k) => [k, secKindIcon(k), model.openings.filter((o) => o.kind === k), "closed"]),
+    ]
+      .filter(([, , list]) => list.length)
+      .map(([k, ic, list, word]) => {
+        const n = list.filter((i) => i.open).length;
+        const off = list.filter((i) => i.open === null).length;
+        const text = n ? this._t(k === "locks" ? "n_unlocked" : "n_open", { n }) : off ? this._t("n_silent", { n: off }) : this._t(`all_${word}`);
+        return this._tile({ tone: n || off ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "tab", arg: "openings" });
+      });
+    if (model.cameras.length) {
+      const off = model.cameras.filter((c) => !c.online).length;
+      families.push(this._tile({ tone: off ? "warn" : "ok", icon: "mdi:cctv", name: `${this._t("cameras")} · ${model.cameras.length}`, text: off ? this._t("n_offline", { n: off }) : this._t("all_online"), end: off ? "" : secIcon("mdi:check"), act: "tab", arg: "cameras" }));
+    }
+    return `<div class="c o1"><div class="hero"><div class="big ${tone}">${secIcon(icon)}</div><div><b>${secEsc(title)}</b><span>${secEsc(sub)}</span></div></div>${plan}<div class="list">${rows}</div><div class="tiles">${families.join("")}</div></div>`;
+  }
+
+  /** A tile: icon, name, state; a button when `act` is given, else a plain box whose `end` can hold a button. */
+  _tile({ tone, icon, img, name, text, note, end = "", act, arg }) {
+    const tag = act ? "button" : "div";
+    return (
+      `<${tag} class="t ${tone}"${act ? ` data-act="${act}" data-arg="${secEsc(arg)}"` : ""}>` +
+      `<span class="i">${img ? `<img src="${secEsc(img)}" alt="">` : secIcon(icon)}</span>` +
+      `<span class="x"><b>${secEsc(name)}</b><span>${secEsc(text)}${note ? ` <i>· ${secEsc(note)}</i>` : ""}</span></span>${end}</${tag}>`
+    );
+  }
+
+  /** The low battery of an entity's device, as a note. */
+  _battery(item) {
+    const n = Number.parseFloat(this._hass?.states?.[item.battery]?.state);
+    return n < 20 ? this._t("battery", { n: Math.round(n) }) : "";
+  }
+
+  _openRow(i) {
+    const now = Date.now();
+    const lock = i.kind === "lock";
+    const tone = i.open === null ? "idle" : i.word === "jammed" ? "bad" : i.open ? "warn" : "ok";
+    const resting = i.word === "open" || i.word === "unlocked";
+    const text = i.open && resting && i.since ? this._t(i.word === "open" ? "open_for" : "unlocked_for", { time: secDuration(this._lang, now - i.since) }) : this._t(i.word);
+    const button = (act, label) => `<button class="b" data-act="${act}" data-arg="${secEsc(i.entity)}">${this._e(label)}</button>`;
+    // What has no button: a check when closed, its state in a chip when its line says since when
+    let end = i.open === false ? secIcon("mdi:check") : text === this._t(i.word) ? "" : `<span class="chip">${this._e(i.word)}</span>`;
+    if (lock && i.open !== null && !["locking", "unlocking", "opening"].includes(i.word)) end = i.open ? button("lock", "lock") : button("unlock", "unlock");
+    else if (i.canClose) end = button("close", "close");
+    else if (i.canOpen) end = button("open", "open_it");
+    const note = [i.area && !i.name.toLowerCase().includes(i.area.toLowerCase()) ? i.area : "", this._battery(i)].filter(Boolean).join(" · ");
+    return this._tile({ tone, icon: secKindIcon(i.kind, !!i.open), name: i.name, text, note, end });
+  }
+
+  _overviewCameras(model) {
+    if (!model.cameras.length) return "";
+    const entry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
+    // The ones that film, online first; the others are in their tab
+    const shown = model.cameras.filter((c) => !hcHidden(this._hass, hcCamera(this._hass, entry(c), 0)));
+    const list = [...shown.filter((c) => c.online), ...shown.filter((c) => !c.online)].slice(0, 3).map(entry);
+    this._walls = {};
+    let walls = "";
+    const wall = (key, cameras, columns) => {
+      this._walls[key] = { cameras, columns };
+      walls += `<sp-camera-wall data-keep="${key}"></sp-camera-wall>`;
+    };
+    if (list.length === 2) wall("pair", list, 2);
+    else if (list.length) {
+      wall("main", list.slice(0, 1), 1);
+      if (list.length > 1) wall("more", list.slice(1), 2);
+    }
+    const online = model.cameras.filter((c) => c.online).length;
+    return `<div class="c o2"><div class="h">${this._e("cameras")}<small>${this._e("n_online", { n: online })}</small></div><div class="walls">${walls || `<div class="empty">${this._e("cams_hidden")}</div>`}</div></div>`;
+  }
+
+  _detectorKinds(model) {
+    return SEC_DETECTOR_KINDS.map((kind) => [kind, model.detectors.filter((d) => d.kind === kind)]).filter(([, l]) => l.length);
+  }
+
+  _detectorSummary(model) {
+    const kinds = this._detectorKinds(model);
+    if (!kinds.length) return "";
+    const tiles = kinds.map(([kind, list]) => {
+      const on = list.filter((d) => d.on);
+      const off = list.filter((d) => d.on === null).length;
+      if (kind === "motion") {
+        const latest = on[0] || [...list].filter((d) => d.since && d.on !== null).sort((a, b) => b.since - a.since)[0];
+        const text = !latest ? this._t("unavailable") : `${latest.area || latest.name} · ${on.length ? this._t("detected") : secAgo(this._lang, latest.since, Date.now())}`;
+        return this._tile({ tone: latest ? (on.length ? "info" : "ok") : "idle", icon: secKindIcon(kind, true), name: this._t("k_motion"), text, act: "tab", arg: "detectors" });
+      }
+      const text = on.length ? this._t("n_alert", { n: on.length }) : off ? this._t("n_offline", { n: off }) : this._t(list.length > 1 ? "all_clear" : "clear");
+      return this._tile({ tone: on.length ? "bad" : off ? "warn" : "ok", icon: secKindIcon(kind, on.length > 0), name: `${this._t(`k_${kind}`)} · ${list.length}`, text, act: "tab", arg: "detectors" });
+    });
+    const off = model.detectors.filter((d) => d.on === null).length;
+    const [tone, text] = model.alerts.length ? ["bad", this._t("n_alert", { n: model.alerts.length })] : off ? ["warn", this._t("n_offline", { n: off })] : ["ok", this._t("all_clear")];
+    return `<div class="c o4"><div class="h">${this._e("tab_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
+  }
+
+  _people(model) {
+    if (!model.people.length) return "";
+    const home = model.people.filter((p) => p.st.state === "home").length;
+    const tiles = model.people.map((p) => {
+      const s = p.st.state;
+      const text = s === "home" ? this._t("home") : s === "not_home" ? this._t("away") : secDead(p.st) ? this._t("unavailable") : s;
+      return this._tile({ tone: s === "home" ? "ok" : "idle", icon: s === "home" ? "mdi:account" : "mdi:account-off", img: p.st.attributes?.entity_picture, name: p.name, text, act: "more", arg: p.entity });
+    });
+    return `<div class="c o3"><div class="h">${this._e("people")}<small>${this._e("n_home", { n: home, total: model.people.length })}</small></div><div class="tiles p">${tiles.join("")}</div></div>`;
+  }
+
+  _eventRow(e) {
+    return `<div class="ev ${e.tone}"><time>${secEsc(secClock(this._hass, e.t))}</time>${secIcon(e.icon)}<p><b>${secEsc(e.item.name)}</b> <span>${e.key ? this._e(e.key) : secEsc(e.text)}</span></p></div>`;
+  }
+
+  _latest() {
+    if (!this._watched?.length) return "";
+    const rows = (this._activity || []).slice(0, SEC_LATEST).map((e) => this._eventRow(e)).join("");
+    return `<div class="c o5"><div class="h">${this._e("latest")}<button class="b" data-act="tab" data-arg="activity">${this._e("see_all")}</button></div>${rows || `<div class="empty">${this._e(this._activity ? "no_activity" : "loading")}</div>`}</div>`;
+  }
+
+  _tab_openings(model) {
+    const group = (key, list) => {
+      if (!list.length) return "";
+      const n = list.filter((i) => i.open).length;
+      const off = list.filter((i) => i.open === null).length;
+      const text = n ? this._t(key === "locks" ? "n_unlocked" : "n_open", { n }) : off ? this._t("n_silent", { n: off }) : this._t(key === "locks" ? "all_locked" : "all_closed");
+      const order = [...list].sort((a, b) => (a.open === false) - (b.open === false) || a.name.localeCompare(b.name));
+      return `<div class="c group"><div class="h">${this._e(`k_${key}`)}<small class="${n || off ? "warn" : "ok"}">${secEsc(text)}</small></div><div class="tiles w">${order.map((i) => this._openRow(i)).join("")}</div></div>`;
+    };
+    return group("locks", model.locks) + SEC_OPENING_KINDS.map((k) => group(k, model.openings.filter((o) => o.kind === k))).join("");
+  }
+
+  _tab_cameras(model) {
+    const cameras = model.cameras.map((c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from }));
+    this._walls = { all: { cameras, badges: true } };
+    // HD / SD only when a camera has a lighter stream
+    const light = cameras.some((c, i) => {
+      const cam = hcCamera(this._hass, c, i);
+      return cam.sd || cam.sdStream || cam.quality;
+    });
+    const quality = this.shadowRoot.querySelector('sp-camera-wall[data-keep="all"]')?.quality || "hd";
+    const opt = (q) => `<button class="b${q === quality ? " on" : ""}" role="radio" aria-checked="${q === quality}" data-act="quality" data-arg="${q}">${this._e(q)}</button>`;
+    const bar = light ? `<div class="bar" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</div>` : "";
+    return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
+  }
+
+  _detectorRow(d) {
+    const alerting = SECURITY_ALERT_KINDS.includes(d.kind);
+    const tone = d.on === null ? "idle" : d.on ? (alerting ? "bad" : "info") : "ok";
+    const word = this._t(d.on === null ? "unavailable" : d.on ? "detected" : "clear");
+    const text = d.kind === "motion" && d.on === false && d.since ? secAgo(this._lang, d.since, Date.now()) : word;
+    const note = [d.area && !d.name.toLowerCase().includes(d.area.toLowerCase()) ? d.area : "", this._battery(d)].filter(Boolean).join(" · ");
+    return this._tile({ tone, icon: secKindIcon(d.kind, !!d.on), name: d.name, text, note, act: "more", arg: d.entity });
+  }
+
+  _tab_detectors(model) {
+    return this._detectorKinds(model)
+      .map(([kind, list]) => {
+        const order = [...list].sort((a, b) => (b.on === true) - (a.on === true) || (a.on !== null) - (b.on !== null) || a.name.localeCompare(b.name));
+        return `<div class="c group"><div class="h">${this._e(`k_${kind}`)}<small>${list.length}</small></div><div class="tiles w">${order.map((d) => this._detectorRow(d)).join("")}</div></div>`;
+      })
+      .join("");
+  }
+
+  _tab_activity() {
+    const rows = this._activity || [];
+    const groups = ["all", ...["openings", "alarm", "detectors", "people"].filter((g) => rows.some((e) => e.group === g))];
+    const filter = groups.includes(this._filter) ? this._filter : "all";
+    const chip = (act, arg, label, on) => `<button class="b${on ? " on" : ""}" aria-pressed="${on}" data-act="${act}" data-arg="${arg}">${this._e(label)}</button>`;
+    const bar = `<div class="bar">${groups.length > 2 ? groups.map((g) => chip("filter", g, `f_${g}`, g === filter)).join("") : ""}<span class="sp"></span>${chip("hours", 24, "d_24h", this._hours === 24)}${chip("hours", 168, "d_7d", this._hours === 168)}</div>`;
+    const day = (t) => new Date(t).toDateString();
+    const today = Date.now();
+    let last = null;
+    let html = "";
+    for (const e of rows.filter((r) => filter === "all" || r.group === filter)) {
+      const d = day(e.t);
+      if (d !== last) {
+        last = d;
+        const label = d === day(today) ? this._t("today") : d === day(today - 86400000) ? this._t("yesterday") : new Intl.DateTimeFormat(this._lang, { weekday: "long", day: "numeric", month: "long" }).format(e.t);
+        html += `<div class="day">${secEsc(label)}</div>`;
+      }
+      html += this._eventRow(e);
+    }
+    return `<div class="c">${bar}<div>${html || `<div class="empty">${this._e(this._activity ? "no_activity" : "loading")}</div>`}</div></div>`;
+  }
+
+  _tab_settings(model) {
+    const settings = this._inv.settings || {};
+    const set = (key) => `<label class="set"><input type="checkbox" data-set="${key}"${settings[key] ? " checked" : ""}>${this._e(`set_${key}`)}</label>`;
+    const found = [
+      ["tab_openings", model.openings.length],
+      ["k_locks", model.locks.length],
+      ["f_alarm", this._inv.alarms?.length || 0],
+      ["cameras", model.cameras.length],
+      ["tab_detectors", model.detectors.length],
+      ["doorbells", this._inv.doorbells?.length || 0],
+      ["people", model.people.length],
+    ];
+    return (
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}</div></div>` +
+      `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
+      `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
+    );
+  }
+
+  _dialogHtml() {
+    const d = this._dlg;
+    if (!d) return "";
+    const input = (number) => `<input class="code" type="password" ${number ? 'inputmode="numeric" ' : ""}autocomplete="off" placeholder="${this._e("code")}" aria-label="${this._e("code")}">`;
+    const end = (label, cls = "on") => `<div class="end"><button class="b" data-act="cancel">${this._e("cancel")}</button><button class="b ${cls}" data-act="confirm">${this._e(label)}</button></div>`;
+    let html;
+    if (d.kind === "plan") {
+      const { auto, hand, arm } = this._planOf(d);
+      const open = new Set(this._model().open.map((i) => i.entity));
+      const alarm = this._model().alarm;
+      const step = (i) => this._tile({ tone: d.running && !open.has(i.entity) ? "ok" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.act), end: d.running && !open.has(i.entity) ? secIcon("mdi:check") : "" });
+      const doing = auto.map(step).join("") + (arm ? this._tile({ tone: "info", icon: arm.icon, name: alarm.name, text: this._t(`m_${arm.key}`) }) : "");
+      const left = hand.map((i) => this._tile({ tone: i.open === null ? "idle" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.word), note: i.area })).join("");
+      html =
+        `<h2>${this._e(d.mode === "away" ? "leaving" : "bed")}</h2>${left ? `<h3>${this._e("plan_hand")}</h3><div class="list">${left}</div>` : ""}` +
+        (doing ? `<h3>${this._e("plan_do")}</h3><div class="list">${doing}</div>` : "") +
+        (left || doing ? "" : `<p class="note">${this._e("plan_none")}</p>`) +
+        (d.running ? `<p class="note">${this._e("plan_wait")}</p><div class="end"><button class="b" data-act="cancel">${this._e("cancel")}</button></div>` : doing ? (arm && this._needsCode(alarm.st, arm) ? input(alarm.st.attributes.code_format === "number") : "") + end("plan_go") : `<div class="end"><button class="b on" data-act="cancel">${this._e("ok")}</button></div>`);
+    } else html = `<h2>${secEsc(d.title)}</h2>${d.kind === "code" ? input(d.number) : ""}${end("confirm")}`;
+    return `<div class="ask" data-act="veil"><div class="c" role="dialog" aria-modal="true">${html}</div></div>`;
+  }
+}
+if (!customElements.get("security-panel")) customElements.define("security-panel", SecurityPanel);

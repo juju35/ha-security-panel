@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "The panel finds the alarm, locks, openings, cameras, detectors and people by itself. Everything here is optional.",
+        "data": {
+          "alarm": "Main alarm",
+          "shutters": "Count roller shutters as openings",
+          "excluded": "Entities to leave out"
+        },
+        "data_description": {
+          "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
+          "shutters": "An open shutter then counts as something still open.",
+          "excluded": "Never shown nor counted, for example a window that is always open."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Main alarm",
+          "shutters": "Count roller shutters as openings",
+          "excluded": "Entities to leave out"
+        },
+        "data_description": {
+          "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
+          "shutters": "An open shutter then counts as something still open.",
+          "excluded": "Never shown nor counted, for example a window that is always open."
+        }
+      }
+    }
+  }
+}

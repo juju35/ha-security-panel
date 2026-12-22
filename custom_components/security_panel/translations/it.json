@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Il pannello trova da solo allarme, serrature, aperture, telecamere, rilevatori e persone. Tutto qui è facoltativo.",
+        "data": {
+          "alarm": "Allarme principale",
+          "shutters": "Conta le tapparelle come aperture",
+          "excluded": "Entità da escludere"
+        },
+        "data_description": {
+          "alarm": "L'allarme che il pannello mostra e inserisce, se ce ne sono più di uno. Vuoto: il primo trovato.",
+          "shutters": "Una tapparella aperta conta allora come qualcosa di ancora aperto.",
+          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Allarme principale",
+          "shutters": "Conta le tapparelle come aperture",
+          "excluded": "Entità da escludere"
+        },
+        "data_description": {
+          "alarm": "L'allarme che il pannello mostra e inserisce, se ce ne sono più di uno. Vuoto: il primo trovato.",
+          "shutters": "Una tapparella aperta conta allora come qualcosa di ancora aperto.",
+          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta."
+        }
+      }
+    }
+  }
+}

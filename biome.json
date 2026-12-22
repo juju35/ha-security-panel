@@ -1,0 +1,53 @@
+{
+  "files": {
+    "includes": [
+      "**/*.js",
+      "**/*.mjs",
+      "!**/dist",
+      "!**/vendor",
+      "!**/node_modules",
+      "!**/*.min.js",
+      "!custom_components/security_panel/frontend/*.js"
+    ]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "correctness": {
+        "noInnerDeclarations": "off"
+      },
+      "suspicious": {
+        "noAssignInExpressions": "off"
+      },
+      "performance": {
+        "noDynamicNamespaceImportAccess": "off"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "javascript": {
+    "globals": [
+      "customElements",
+      "HTMLElement"
+    ]
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/security-panel/core.js"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off"
+          }
+        }
+      }
+    }
+  ]
+}

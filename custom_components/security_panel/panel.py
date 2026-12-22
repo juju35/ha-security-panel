@@ -1,0 +1,113 @@
+"""Sidebar panel and its WebSocket commands.
+
+The panel (``frontend/security-panel.js``) reads the states of Home Assistant's entities and acts through their own
+actions, so it only needs:
+
+- ``security_panel/inventory``: which entity is what (``discovery.py``) and the settings, for every user — only the
+  entities this user may see — or for administrators only when the panel is (``admin_only``);
+- ``security_panel/update_settings``: the settings (options of the entry), for administrators.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
+
+from .const import (
+    CONF_ADMIN_ONLY,
+    DEFAULTS,
+    DOMAIN,
+    PANEL_ICON,
+    PANEL_PATH,
+    PANEL_URL,
+    SOURCE_DEFAULTS,
+    TITLES,
+    VERSION,
+)
+from .discovery import async_inventory
+
+
+def settings(entry: ConfigEntry) -> dict[str, Any]:
+    """The settings of the panel, defaults filled in."""
+    return {key: entry.options.get(key, default) for key, default in DEFAULTS.items()}
+
+
+def sources(entry: ConfigEntry) -> dict[str, Any]:
+    """The options that say what is watched, defaults filled in."""
+    return {key: entry.options.get(key, default) for key, default in SOURCE_DEFAULTS.items()}
+
+
+def _entry(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> ConfigEntry | None:
+    """The entry; without one (removed, disabled), the command is answered here."""
+    entry = next(iter(hass.config_entries.async_loaded_entries(DOMAIN)), None)
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Security Panel is not set up")
+    return entry
+
+
+def sidebar_title(hass: HomeAssistant) -> str:
+    """ "Security" in the server's language."""
+    language = hass.config.language or "en"
+    return TITLES.get(language) or TITLES.get(language.split("-")[0], TITLES["en"])
+
+
+async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Add Security to the sidebar, for every user unless it is for administrators only."""
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL_PATH,
+        webcomponent_name="security-panel",
+        sidebar_title=sidebar_title(hass),
+        sidebar_icon=PANEL_ICON,
+        module_url=f"{PANEL_URL}?v={VERSION}",
+        require_admin=settings(entry)[CONF_ADMIN_ONLY],
+        config={"version": VERSION},
+    )
+
+
+@callback
+def async_register_commands(hass: HomeAssistant) -> None:
+    """The panel's WebSocket commands, registered once per start."""
+    websocket_api.async_register_command(hass, _ws_inventory)
+    websocket_api.async_register_command(hass, _ws_update_settings)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/inventory"})
+@callback
+def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    current = settings(entry)
+    if current[CONF_ADMIN_ONLY] and not connection.user.is_admin:
+        raise Unauthorized
+    may_read = connection.user.permissions.check_entity
+    inventory = {
+        role: [i for i in items if may_read(i.get("entity") or i["camera"], POLICY_READ)]
+        for role, items in async_inventory(hass, sources(entry)).items()
+    }
+    connection.send_result(msg["id"], {**inventory, "settings": current})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/update_settings", **{vol.Optional(key): bool for key in DEFAULTS}}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    current = settings(entry)
+    updated = {**current, **{key: msg[key] for key in DEFAULTS if key in msg}}
+    if updated != current:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, **updated})
+        if updated[CONF_ADMIN_ONLY] != current[CONF_ADMIN_ONLY]:
+            # Who may open the panel is in its registration: registered again with it
+            frontend.async_remove_panel(hass, PANEL_PATH)
+            await async_register_panel(hass, entry)
+    connection.send_result(msg["id"], {"settings": updated})

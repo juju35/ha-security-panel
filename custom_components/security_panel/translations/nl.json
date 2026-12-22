@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Het paneel vindt zelf het alarm, de sloten, openingen, camera's, melders en personen. Alles hier is optioneel.",
+        "data": {
+          "alarm": "Hoofdalarm",
+          "shutters": "Rolluiken als openingen tellen",
+          "excluded": "Weg te laten entiteiten"
+        },
+        "data_description": {
+          "alarm": "Het alarm dat het paneel toont en inschakelt als er meerdere zijn. Leeg: het eerste dat wordt gevonden.",
+          "shutters": "Een open rolluik telt dan als iets dat nog open is.",
+          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Hoofdalarm",
+          "shutters": "Rolluiken als openingen tellen",
+          "excluded": "Weg te laten entiteiten"
+        },
+        "data_description": {
+          "alarm": "Het alarm dat het paneel toont en inschakelt als er meerdere zijn. Leeg: het eerste dat wordt gevonden.",
+          "shutters": "Een open rolluik telt dan als iets dat nog open is.",
+          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat."
+        }
+      }
+    }
+  }
+}

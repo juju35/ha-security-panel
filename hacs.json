@@ -1,0 +1,7 @@
+{
+  "name": "Security Panel",
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "security_panel.zip",
+  "homeassistant": "2025.8.0"
+}
