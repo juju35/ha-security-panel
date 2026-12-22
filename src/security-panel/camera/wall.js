@@ -1,0 +1,1632 @@
+// ── home-camera-card ─────────────────────────────────────────────────────────
+// A tile's player. Home Assistant's own (ha-camera-stream) starts HLS and WebRTC side by side and keeps the
+// one that loads: two RTSP sessions per camera, while Tapo cameras and many others allow very few and drop
+// one (go2rtc reconnecting, the image lagging, the player falling back to the slow HLS). A camera that
+// offers WebRTC plays it alone here (ha-web-rtc-player: one session in go2rtc, under a second of latency);
+// Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
+// mode: their still) and a WebRTC session that brings no video.
+import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT } from "./helpers.js";
+import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
+import { hcCamera, hcFrigateConf } from "./frigate.js";
+import { HC_WALL_STYLE } from "./styles.js";
+
+// The HD / SD choice of this browser, and the event the walls of the page follow it with
+export const HC_QUALITY_KEY = 'security-panel-quality';
+export const HC_QUALITY_EVENT = 'security-panel-quality';
+
+// The switch buttons of a tile (bottom right): their icon and the word of their on / off labels
+export const HC_SWITCH_ICONS = { fdetect: 'mdi:motion-sensor', frec: 'mdi:record-rec', track: 'mdi:target-account', siren: 'mdi:alarm-light' };
+export const HC_SWITCH_WORDS = { fdetect: 'detect', frec: 'rec', light: 'light', track: 'track', siren: 'siren' };
+// The sound mark of an image's label (shown and given its icon by _syncMotion)
+export const HC_SOUND_MARK = '<span class="snd" role="img"><ha-icon icon="mdi:waveform"></ha-icon></span>';
+// How long the alarm's confirmation waits for an answer
+export const HC_SIREN_ASK_MS = 6000;
+export const HC_STREAM_FEATURE = 2;
+// A camera without a live stream (HomeKit, a Tapo in privacy mode…): Home Assistant's player shows it as
+// MJPEG, a multipart/x-mixed-replace <img> that Safari leaves broken. Its still is refreshed here instead,
+// the next one asked once the previous one has loaded, at most one every HC_STILL_MS.
+export const HC_STILL_MS = 1000;
+export const HC_STILL_RETRY_MS = 5000;
+// The card's own players (still, Frigate): fitted in the tile as Home Assistant's player is (fitMode, aspectRatio).
+export class HcFittedPlayer extends HTMLElement {
+  get fitMode() {
+    return this._fit;
+  }
+  set fitMode(v) {
+    this._fit = v;
+    this._apply();
+  }
+  get aspectRatio() {
+    return this._ratio;
+  }
+  set aspectRatio(v) {
+    this._ratio = v;
+    this._apply();
+  }
+}
+export class HcCameraStill extends HcFittedPlayer {
+  constructor() {
+    super();
+    this._img = document.createElement('img');
+    this._img.alt = '';
+    this._img.style.cssText = 'display: block; width: 100%; height: 100%; max-height: var(--video-max-height, none);';
+    this._timer = null;
+    this._next = null;
+    this._shown = false;
+    this._apply();
+  }
+
+  get stateObj() {
+    return this._obj;
+  }
+  set stateObj(v) {
+    const was = this._obj?.entity_id;
+    this._obj = v;
+    if (v?.entity_id !== was) {
+      this._shown = false;
+      this._img.removeAttribute('src');
+      this._stop();
+    }
+    if (this.isConnected && !this._timer && !this._next) this._fetch();
+  }
+  get updateComplete() {
+    return Promise.resolve(true);
+  }
+
+  // Fullscreen (no ratio): the picture at its own height; in a tile: it fills it.
+  _apply() {
+    this._img.style.objectFit = this._fit || 'contain';
+    this._img.style.height = this._ratio ? '100%' : 'auto';
+  }
+
+  connectedCallback() {
+    if (!this._img.isConnected) this.append(this._img);
+    this._fetch();
+  }
+
+  disconnectedCallback() {
+    this._stop();
+  }
+
+  _stop() {
+    clearTimeout(this._timer);
+    this._timer = null;
+    if (this._next) {
+      this._next.onload = this._next.onerror = null;
+      this._next.src = '';
+      this._next = null;
+    }
+  }
+
+  // Loaded aside, then shown: the tile keeps the last still while the next one comes.
+  _fetch() {
+    this._timer = null;
+    const obj = this._obj;
+    if (!obj || !this.isConnected || this._next) return;
+    const id = obj.entity_id;
+    const pic = obj.attributes?.entity_picture || `/api/camera_proxy/${id}`;
+    const url = `${pic}${pic.includes('?') ? '&' : '?'}_t=${Date.now()}`;
+    const started = Date.now();
+    const next = new Image();
+    this._next = next;
+    next.onload = () => {
+      this._next = null;
+      this._img.src = url;
+      if (!this._shown) {
+        this._shown = true;
+        this.dispatchEvent(new Event('load', { bubbles: true, composed: true }));
+      }
+      this._timer = setTimeout(() => this._fetch(), Math.max(0, HC_STILL_MS - (Date.now() - started)));
+    };
+    next.onerror = () => {
+      this._next = null;
+      this._timer = setTimeout(() => this._fetch(), HC_STILL_RETRY_MS);
+    };
+    next.src = url;
+  }
+}
+if (!customElements.get('sp-camera-still')) customElements.define('sp-camera-still', HcCameraStill);
+
+// A Frigate camera's stream straight from Frigate's go2rtc: WebRTC negotiated over go2rtc's WebSocket
+// (webrtc/offer, webrtc/answer, webrtc/candidate), through the Frigate integration's proxy
+// (/api/frigate[/<instance>]/webrtc/api/ws?src=<stream>), on a path signed by Home Assistant (a browser WebSocket
+// carries no token). Used for Frigate's sub-stream (SD), or for every stream with `player: frigate`. A session that
+// brings no picture within HC_FRIGATE_TIMEOUT_MS says so (sp-frigate-failed): sp-camera-stream falls back to
+// Home Assistant's player.
+export const HC_FRIGATE_TIMEOUT_MS = 15000;
+export class HcFrigatePlayer extends HcFittedPlayer {
+  static elementProperties = new Map([['hass', {}]]);
+
+  constructor() {
+    super();
+    this._video = document.createElement('video');
+    this._video.muted = true;
+    this._video.autoplay = true;
+    this._video.playsInline = true;
+    this._video.setAttribute('playsinline', '');
+    this._video.style.cssText = 'display: block; width: 100%; height: 100%; max-height: var(--video-max-height, none);';
+    this._video.addEventListener('loadeddata', () => this._loaded());
+    this._run = 0;
+    this._apply();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+  set hass(v) {
+    this._hass = v;
+    if (this.isConnected && !this._pc && !this._starting && !this._failed) this._start();
+  }
+  get source() {
+    return this._source;
+  }
+  set source(v) {
+    this._source = v;
+  }
+  get muted() {
+    return this._video.muted;
+  }
+  set muted(v) {
+    this._video.muted = !!v;
+  }
+  set posterUrl(v) {
+    if (v) this._video.poster = v;
+  }
+  get updateComplete() {
+    return Promise.resolve(true);
+  }
+
+  _apply() {
+    this._video.style.objectFit = this._fit || 'contain';
+    this._video.style.height = this._ratio ? '100%' : 'auto';
+  }
+
+  connectedCallback() {
+    if (!this._video.isConnected) this.append(this._video);
+    this._start();
+  }
+
+  disconnectedCallback() {
+    this._close();
+  }
+
+  _close() {
+    this._run++;
+    // A session given up while its path was being signed: the next one may start
+    this._starting = false;
+    clearTimeout(this._timer);
+    this._timer = null;
+    if (this._ws) {
+      this._ws.onopen = this._ws.onmessage = this._ws.onerror = this._ws.onclose = null;
+      try {
+        this._ws.close();
+      } catch (_e) {
+        // already closed
+      }
+    }
+    this._ws = null;
+    this._pc?.close();
+    this._pc = null;
+    this._video.srcObject = null;
+  }
+
+  _fail() {
+    if (this._failed) return;
+    this._failed = true;
+    this._close();
+    this.dispatchEvent(new Event('sp-frigate-failed', { bubbles: true }));
+  }
+
+  _loaded() {
+    if (this._shown) return;
+    this._shown = true;
+    clearTimeout(this._timer);
+    const media = this._video.srcObject;
+    this.dispatchEvent(new Event('load', { bubbles: true, composed: true }));
+    this.dispatchEvent(
+      new CustomEvent('streams', {
+        detail: { hasAudio: !!media?.getAudioTracks?.().length, hasVideo: true },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  async _start() {
+    const src = this._source;
+    if (!this._hass?.callWS || !src || this._pc || this._starting || this._failed || !this.isConnected) return;
+    if (typeof RTCPeerConnection !== 'function' || typeof WebSocket !== 'function') {
+      this._fail();
+      return;
+    }
+    this._starting = true;
+    const run = ++this._run;
+    this._timer = setTimeout(() => this._fail(), HC_FRIGATE_TIMEOUT_MS);
+    try {
+      const { path } = await this._hass.callWS({
+        type: 'auth/sign_path',
+        path: `${src.path}?src=${encodeURIComponent(src.stream)}`,
+        expires: 300,
+      });
+      if (run !== this._run) return;
+      const http = this._hass.hassUrl ? this._hass.hassUrl(path) : new URL(path, location.href).href;
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      this._pc = pc;
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      const media = new MediaStream();
+      pc.ontrack = (ev) => {
+        media.addTrack(ev.track);
+        if (this._video.srcObject !== media) this._video.srcObject = media;
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') this._fail();
+      };
+      const ws = new WebSocket(http.replace(/^http/, 'ws'));
+      this._ws = ws;
+      const send = (type, value) => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, value }));
+      };
+      pc.onicecandidate = (ev) => send('webrtc/candidate', ev.candidate ? ev.candidate.candidate : '');
+      ws.onopen = async () => {
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          send('webrtc/offer', offer.sdp);
+        } catch (_e) {
+          this._fail();
+        }
+      };
+      ws.onmessage = (ev) => {
+        let msg;
+        try {
+          msg = JSON.parse(ev.data);
+        } catch (_e) {
+          return;
+        }
+        if (msg.type === 'webrtc/answer') pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(() => this._fail());
+        else if (msg.type === 'webrtc/candidate' && msg.value) pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(() => {});
+        else if (msg.type === 'error') this._fail();
+      };
+      ws.onerror = () => this._fail();
+      // go2rtc keeps the socket open for the session: closed before the picture, the stream is not there
+      ws.onclose = () => {
+        if (!this._shown) this._fail();
+      };
+    } catch (_e) {
+      if (run === this._run) this._fail();
+    } finally {
+      if (run === this._run) this._starting = false;
+    }
+  }
+}
+if (!customElements.get('sp-frigate-player')) customElements.define('sp-frigate-player', HcFrigatePlayer);
+
+export class HcCameraStream extends HTMLElement {
+  // The card gives hass only to a player that declares it; passed on to the inner one if it asks.
+  static elementProperties = new Map([['hass', {}]]);
+
+  constructor() {
+    super();
+    this._muted = false;
+    this._caps = new Map(); // entity → true (WebRTC), false, or the pending request
+    this._failed = new Set(); // entities whose WebRTC session brought no video
+    this._frigateFailed = new Set(); // Frigate sources that brought no video: Home Assistant's player instead
+    this._frigate = null;
+    this._player = null;
+    this.addEventListener('sp-frigate-failed', (ev) => {
+      ev.stopPropagation();
+      if (ev.target !== this._player || !this._frigate) return;
+      this._frigateFailed.add(this._frigate.key);
+      this._sync();
+    });
+    this.addEventListener('streams', (ev) => {
+      if (ev.target !== this._player || this._player.localName !== 'ha-web-rtc-player' || ev.detail?.hasVideo !== false)
+        return;
+      this._failed.add(this._player.entityid);
+      this._sync();
+    });
+  }
+
+  get stateObj() {
+    return this._obj;
+  }
+  set stateObj(v) {
+    // Emptied (a camera going away, or played again on purpose): its WebRTC gets another chance.
+    if (!v && this._obj) {
+      this._failed.delete(this._obj.entity_id);
+      this._frigateFailed.clear();
+    }
+    this._obj = v;
+    this._sync();
+  }
+  // A Frigate source ({ key, path, stream }, see HcFrigatePlayer), or null: Home Assistant's player.
+  get frigate() {
+    return this._frigate;
+  }
+  set frigate(v) {
+    if ((v?.key || null) === (this._frigate?.key || null)) return;
+    this._frigate = v || null;
+    this._sync();
+  }
+  get hass() {
+    return this._hass;
+  }
+  set hass(v) {
+    this._hass = v;
+    this._pass('hass', v);
+  }
+  get muted() {
+    return this._muted;
+  }
+  set muted(v) {
+    this._muted = !!v;
+    this._pass('muted', this._muted);
+  }
+  get fitMode() {
+    return this._fit;
+  }
+  set fitMode(v) {
+    this._fit = v;
+    this._pass('fitMode', v);
+  }
+  get aspectRatio() {
+    return this._ratio;
+  }
+  set aspectRatio(v) {
+    this._ratio = v;
+    this._pass('aspectRatio', v);
+  }
+  get updateComplete() {
+    return this._player?.updateComplete ?? Promise.resolve(true);
+  }
+
+  _pass(key, v) {
+    const p = this._player;
+    if (!p || (key === 'hass' && !p.constructor.elementProperties?.has?.('hass'))) return;
+    p[key] = v;
+  }
+
+  // WebRTC alone when the camera offers it; asked once per camera.
+  _webRtc(id) {
+    const known = this._caps.get(id);
+    if (typeof known === 'boolean') return known;
+    if (known) return undefined; // asking
+    if (!this._hass?.callWS || !customElements.get('ha-web-rtc-player')) return false;
+    const ask = this._hass
+      .callWS({ type: 'camera/capabilities', entity_id: id })
+      .then(
+        (caps) => {
+          this._caps.set(id, !!caps?.frontend_stream_types?.includes('web_rtc'));
+          // As Home Assistant's player does: the card shows the sound button from it.
+          this.dispatchEvent(
+            new CustomEvent('camera-capabilities-changed', { detail: { capabilities: caps }, bubbles: true, composed: true }),
+          );
+        },
+        () => this._caps.set(id, false),
+      )
+      .then(() => {
+        if (this._obj?.entity_id === id) this._sync();
+      });
+    this._caps.set(id, ask);
+    return undefined;
+  }
+
+  _sync() {
+    const obj = this._obj;
+    const id = obj?.entity_id;
+    const live = !!id && (obj.attributes?.supported_features & HC_STREAM_FEATURE) !== 0;
+    const f = this._frigate;
+    if (live && f && !this._frigateFailed.has(f.key)) {
+      const p = this._player;
+      if (p?.localName !== 'sp-frigate-player' || p.source?.key !== f.key) {
+        const player = document.createElement('sp-frigate-player');
+        player.source = f;
+        const still = obj.attributes?.entity_picture;
+        if (still) player.posterUrl = this._hass?.hassUrl ? this._hass.hassUrl(still) : still;
+        this._use(player);
+      }
+      return;
+    }
+    const rtc = live && !this._failed.has(id) ? this._webRtc(id) : false;
+    if (rtc === undefined) {
+      this._use(null); // nothing until the camera says what it offers: no HLS session for nothing
+      return;
+    }
+    if (rtc) {
+      const p = this._player;
+      if (p?.localName !== 'ha-web-rtc-player' || p.entityid !== id) {
+        const player = document.createElement('ha-web-rtc-player');
+        player.entityid = id;
+        // The camera's last still while the session starts (connection, then the first keyframe):
+        // the tile shows a picture at once instead of a black frame.
+        const still = obj.attributes?.entity_picture;
+        if (still) player.posterUrl = this._hass?.hassUrl ? this._hass.hassUrl(still) : still;
+        player.setAttribute('autoplay', '');
+        player.setAttribute('playsinline', '');
+        player.autoplay = true;
+        player.playsinline = true;
+        this._use(player);
+      }
+      return;
+    }
+    if (!id && ['ha-web-rtc-player', 'sp-camera-still', 'sp-frigate-player'].includes(this._player?.localName)) {
+      this._use(null);
+      return;
+    }
+    if (id && !live) {
+      if (this._player?.localName !== 'sp-camera-still') this._use(document.createElement('sp-camera-still'));
+      this._player.stateObj = obj;
+      return;
+    }
+    if (this._player?.localName !== 'ha-camera-stream') this._use(document.createElement('ha-camera-stream'));
+    this._player.stateObj = obj;
+  }
+
+  // What the tile plays, for the stream badge: webrtc, hls, mjpeg or still (null before the player starts).
+  get kind() {
+    const name = this._player?.localName;
+    if (name === 'ha-web-rtc-player' || name === 'sp-frigate-player') return 'webrtc';
+    if (name === 'sp-camera-still') return 'still';
+    if (name !== 'ha-camera-stream') return null;
+    const inner = hcFindMedia(this._player, 'video') ? 'hls' : hcFindMedia(this._player, 'img') ? 'mjpeg' : null;
+    return this._type === 'web_rtc' ? 'webrtc' : this._type === 'mjpeg' ? 'mjpeg' : this._type === 'hls' ? 'hls' : inner;
+  }
+
+  // The <video> (or, for MJPEG and stills, the <img>) of the player, through its shadow roots.
+  media() {
+    return hcFindMedia(this._player, 'video') || hcFindMedia(this._player, 'img');
+  }
+
+  _use(player) {
+    this._player?.remove();
+    this._player = player;
+    if (!player) return;
+    player.muted = this._muted;
+    player.fitMode = this._fit;
+    player.aspectRatio = this._ratio;
+    this._pass('hass', this._hass);
+    this.append(player);
+  }
+}
+if (!customElements.get('sp-camera-stream')) customElements.define('sp-camera-stream', HcCameraStream);
+
+// The first <video> or <img> under an element, its shadow roots included (Home Assistant's players nest them).
+export function hcFindMedia(root, tag, depth = 0) {
+  if (!root || depth > 6) return null;
+  if (root.localName === tag) return root;
+  const scopes = [root.shadowRoot, root].filter(Boolean);
+  for (const scope of scopes) {
+    const direct = scope.querySelector?.(tag);
+    if (direct) return direct;
+    for (const child of scope.children || []) {
+      const found = hcFindMedia(child, tag, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// Picture in picture: the browser's own (requestPictureInPicture), or Safari's presentation mode.
+export function hcPipSupported() {
+  return !!(document.pictureInPictureEnabled || HTMLVideoElement.prototype.webkitSetPresentationMode);
+}
+
+export class SecurityCameraWall extends HTMLElement {
+
+  // { cameras, columns, badges, aspect_ratio, frigate }: `columns` as many as fit unless set, `badges` the privacy
+  // and notifications badges of the cameras, above the grid.
+  setConfig(config) {
+    if (!Array.isArray(config?.cameras)) throw new Error('cameras must be a list');
+    this._config = Object.assign({}, HC_DEFAULTS, config);
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `<style>${HC_WALL_STYLE}</style><div class="head"></div><div class="view"></div>`;
+      this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
+      this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
+      this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
+      this.shadowRoot.addEventListener('change', (ev) => this._onChange(ev));
+    }
+    this._headSig = null;
+    this._viewSig = null;
+    this._update();
+  }
+
+  connectedCallback() {
+    if (!this._onQuality) {
+      this._onQuality = (ev) => {
+        if (!ev.key || ev.key === HC_QUALITY_KEY) this._update();
+      };
+      // The page hidden while an arrow is held (phone locked, other tab): its release will never come
+      this._onVisibility = () => {
+        if (document.visibilityState === 'hidden') this._stopRepeat();
+        this._syncLive();
+      };
+      // Escape leaves the card's own fullscreen (the browser handles its native one).
+      this._onEscape = (ev) => {
+        if (ev.key === 'Escape' && this._pseudo) this._setPseudo(this._pseudo, false);
+      };
+    }
+    window.addEventListener('storage', this._onQuality);
+    window.addEventListener(HC_QUALITY_EVENT, this._onQuality);
+    document.addEventListener('visibilitychange', this._onVisibility);
+    window.addEventListener('keydown', this._onEscape);
+    // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
+    // the card shows again. Without IntersectionObserver the card counts as always on screen.
+    if (!this._observer && window.IntersectionObserver) {
+      this._observer = new window.IntersectionObserver((entries) => {
+        const off = !entries[entries.length - 1].isIntersecting;
+        if (off === this._offscreen) return;
+        this._offscreen = off;
+        this._syncLive();
+      });
+    }
+    this._observer?.observe(this);
+    this._syncLive();
+    // The HD/SD choice may have changed while detached (listeners removed): catch up. _update() is
+    // a no-op before setConfig/hass, and the signatures skip the render when nothing changed.
+    this._update();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('storage', this._onQuality);
+    window.removeEventListener(HC_QUALITY_EVENT, this._onQuality);
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    window.removeEventListener('keydown', this._onEscape);
+    this._observer?.disconnect();
+    this._stopRepeat();
+    // Privacy badges waiting for their switch: drop their timers so none fires on the detached card.
+    for (const p of this._pending?.values() || []) clearTimeout(p.timer);
+    this._pending?.clear();
+    if (this._pseudo) this._setPseudo(this._pseudo, false);
+    this._keepAwake(false);
+    this._stopPipCanvas();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._viewRendered = false;
+    this._update();
+    // _renderView has just synced the tiles it rendered: no second pass over them.
+    if (!this._viewRendered) {
+      this._syncTiles();
+      // A failed player load is retried on every update until it succeeds, not only when the grid changes.
+      this._loadStream();
+    }
+  }
+
+  // The live parts of the card follow the page and the viewport: players and snapshot refresh.
+  _syncLive() {
+    this._syncTiles();
+  }
+
+  // Nothing live while the page is hidden (other tab, phone locked) or the card is off screen. A tile in
+  // fullscreen keeps playing when the card itself is scrolled away (the browser's fullscreen may report it so).
+  _paused(tile) {
+    // The camera in picture in picture keeps playing in its window: another app, another tab or scrolled away
+    if (tile && tile === this._pipTile) return false;
+    if (document.visibilityState === 'hidden') return true;
+    return !!this._offscreen && !(tile && this._fullscreen(tile));
+  }
+
+  // Home Assistant's player, loaded through the first tile's camera; tiles spin until it is defined.
+  _loadStream() {
+    if (!this._streamEntity || customElements.get('ha-camera-stream')) return;
+    hcLoadStream(this._streamEntity).catch(() => {});
+  }
+
+  // The panel's strings (the camera ones are its `cam_*` keys)
+  set strings(strings) {
+    if (strings === this._strings) return;
+    this._strings = strings;
+    for (const tile of this._tiles?.values() || []) tile._toolsSig = null;
+    this._update();
+  }
+
+  _t(k, vars) {
+    return hcT(this._strings, k, vars);
+  }
+
+  _state(id) {
+    return id ? this._hass.states[id]?.state : undefined;
+  }
+
+  // HD unless the quality selector (or the card's own toggle) says SD.
+  // The local choice is read from storage each time, so every card of the dashboard agrees.
+  _hd() {
+    const c = this._config;
+    if (c.quality_entity) return this._state(c.quality_entity) !== c.sd_option;
+    // Tapo Cameras: what the cameras' own stream quality selects say (the first one; the switch sets them all)
+    const select = this._qualitySelects()[0];
+    if (select && this._usable(select)) return this._state(select) !== 'sd';
+    let quality = this._quality;
+    try {
+      quality = localStorage.getItem(HC_QUALITY_KEY) || quality;
+    } catch (_e) {
+      // storage unavailable: the card's own choice
+    }
+    return quality !== 'sd';
+  }
+
+  // A camera is hidden when its privacy switch is on or its power switch is off.
+  _hidden(cam) {
+    return hcHidden(this._hass, cam);
+  }
+
+  // False for a switch that is unavailable, unknown or missing: toggling it would do nothing (Home Assistant
+  // skips unavailable entities without an error), so its badge is shown disabled instead.
+  _usable(id) {
+    const state = this._state(id);
+    return state !== undefined && state !== 'unavailable' && state !== 'unknown';
+  }
+
+  // The switch a tap on the camera's badge toggles: its power switch while that is off (the privacy
+  // switch cannot bring the camera back then, and is usually unavailable with the power cut), else
+  // its privacy switch, or its power switch when it has no privacy switch.
+  _target(cam) {
+    if (cam.power && this._state(cam.power) === 'off') return cam.power;
+    return cam.privacy || cam.power;
+  }
+
+  // Each camera gets a unique key (the same camera listed twice gets two tiles, not one shared tile).
+  // Computed once per hass and config objects: an update asks for them several times (header, view, events)
+  _cameras() {
+    if (this._camsMemo?.hass === this._hass && this._camsMemo.config === this._config) return this._camsMemo.cams;
+    const seen = new Set();
+    const cams = (this._config.cameras || [])
+      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config)))
+      .filter((cam) => cam.camera)
+      .map((cam, i) => {
+        if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;
+        seen.add(cam.key);
+        return cam;
+      });
+    this._camsMemo = { hass: this._hass, config: this._config, cams };
+    return cams;
+  }
+
+  // Privacy switches toggled from the card, until Home Assistant reports their new state.
+  _setPending(id) {
+    if (!this._pending) this._pending = new Map();
+    clearTimeout(this._pending.get(id)?.timer);
+    // A camera that never answers: the badge stops waiting after a while.
+    const timer = setTimeout(() => {
+      this._pending.delete(id);
+      this._headSig = null;
+      this._update();
+    }, HC_PENDING_MS);
+    this._pending.set(id, { from: this._state(id), timer });
+    this._headSig = null;
+    this._update();
+  }
+
+  _isPending(id) {
+    return !!id && !!this._pending?.has(id);
+  }
+
+  _update() {
+    if (!this._config || !this._hass || !this.shadowRoot) return;
+    for (const [id, p] of this._pending || []) {
+      if (this._state(id) === p.from) continue;
+      clearTimeout(p.timer);
+      this._pending.delete(id);
+    }
+    const cams = this._cameras();
+    const hd = this._hd();
+    const visible = cams.filter((cam) => !this._hidden(cam));
+
+    const headSig = JSON.stringify([
+      this._strings?.cam_unavailable,
+      [...(this._pending?.keys() || [])],
+      cams.map((cam) => [
+        cam.short,
+        cam.privacy,
+        cam.power,
+        this._hidden(cam),
+        this._target(cam),
+        this._usable(this._target(cam)),
+        cam.notify,
+        cam.notify && this._state(cam.notify),
+      ]),
+    ]);
+    if (headSig !== this._headSig) {
+      this._headSig = headSig;
+      this._renderHead(cams);
+    }
+
+    const viewSig = JSON.stringify([
+      this._strings?.cam_unavailable,
+      hd,
+      this._config.columns,
+      this._config.aspect_ratio,
+      cams.length,
+      visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
+    ]);
+    if (viewSig !== this._viewSig) {
+      this._viewSig = viewSig;
+      this._renderView(visible, hd, cams.length);
+    }
+    this._syncMotion();
+  }
+
+  // Motion badge of each tile and snapshot: shown while one of its camera's motion sensors is on.
+  // Toggled in place, so a motion never reloads a snapshot or a player.
+  _syncMotion() {
+        for (const el of this.shadowRoot.querySelectorAll('[data-motion]')) {
+      const ids = el.dataset.motion.split(' ').filter(Boolean);
+      el.classList.toggle('motion', ids.some((id) => this._state(id) === 'on'));
+    }
+    // Sound marks (a baby crying, a dog barking…): the icon of what the first sensor on hears
+    for (const el of this.shadowRoot.querySelectorAll('[data-sound]')) {
+      const on = el.dataset.sound.split(' ').find((id) => id && this._state(id) === 'on');
+      el.classList.toggle('sound', !!on);
+      const mark = el.querySelector(':scope > .label .snd');
+      if (!on || !mark) continue;
+      const kind = hcSoundKind(this._hass, on);
+      if (mark.dataset.kind === kind) continue;
+      mark.dataset.kind = kind;
+      mark.setAttribute('aria-label', this._t(`heard_${kind}`));
+      mark.title = this._t(`heard_${kind}`);
+      mark.querySelector('ha-icon').setAttribute('icon', HC_SOUND_ICONS[kind] || 'mdi:waveform');
+    }
+  }
+
+  // What the cameras on screen hear (the kind of the first sound sensor on of a camera shown and available: baby_cry,
+  // bark…), null when quiet. The header's colour and its pill both read it, so they never disagree.
+  _heard(visible) {
+    for (const cam of visible) {
+      if (this._hidden(cam) || !this._usable(cam.camera)) continue;
+      const on = cam.sound.find((id) => this._state(id) === 'on');
+      if (on) return hcSoundKind(this._hass, on);
+    }
+    return null;
+  }
+
+  // A badge: an icon, or the red live dot when icon is null.
+  _chip(cls, attrs, icon, label, title) {
+    const mark = icon ? `<ha-icon icon="${icon}"></ha-icon>` : '<span class="dot"></span>';
+    // No label: the icon alone (its meaning in the tooltip and the aria-label)
+    return (
+      `<span class="chip ${cls}${label ? '' : ' solo-icon'}" ${attrs} role="button" tabindex="0" title="${hcEsc(title)}">` +
+      `${mark}${label ? `<span>${hcEsc(label)}</span>` : ''}</span>`
+    );
+  }
+
+  // The privacy badges, and the bells of the cameras' notifications switches, above the grid.
+  _renderHead(cams) {
+    // Lock icon by state; a spinning icon while the switch toggled from the card has not answered yet.
+    const lock = (cam) => {
+      const target = this._target(cam);
+      if (this._isPending(target)) return { cls: 'pending', icon: 'mdi:loading', title: this._t('pending') };
+      // Its switch unavailable (camera offline): a tap would do nothing, the badge says so instead of "visible".
+      if (!this._usable(target)) return { cls: 'dis', icon: 'mdi:cancel', title: this._t('privacy_unavailable', { c: cam.name }) };
+      const off = this._hidden(cam);
+      return {
+        cls: off ? 'private' : 'exposed',
+        icon: off ? 'mdi:eye-lock' : 'mdi:eye-lock-open',
+        title: this._t(off ? 'privacy_on' : 'privacy_off', { c: cam.name }),
+      };
+    };
+    // Badges: a live camera shows the red dot, a hidden one its lock.
+    const badgeIcon = (l) => (l.cls === 'exposed' ? null : l.icon);
+    // Its detection notifications switch (`notify`): a bell, struck through while off. It never hides the camera.
+    const bell = (cam) => {
+      if (this._isPending(cam.notify)) return { cls: 'pending', icon: 'mdi:loading', title: this._t('pending') };
+      if (!this._usable(cam.notify)) return { cls: 'dis', icon: 'mdi:bell-cancel', title: this._t('notify_unavailable', { c: cam.name }) };
+      const on = this._state(cam.notify) === 'on';
+      return {
+        cls: on ? 'notify' : 'mute',
+        icon: on ? 'mdi:bell' : 'mdi:bell-off',
+        title: this._t(on ? 'notify_on' : 'notify_off', { c: cam.name }),
+      };
+    };
+    const attrsOf = (id, l, extra = '') => `data-toggle="${hcEsc(id)}"${l.cls === 'dis' ? ' aria-disabled="true"' : ''}${extra}`;
+
+    let badges = '';
+    if (this._config.badges) {
+      badges = cams
+        .filter((cam) => cam.privacy || cam.power || cam.notify)
+        .map((cam) => {
+          let out = '';
+          const lockable = cam.privacy || cam.power;
+          if (lockable) {
+            const l = lock(cam);
+            // The badge of a camera in motion turns amber (toggled in place by _syncMotion)
+            const motion = cam.motion.length ? ` data-motion="${hcEsc(cam.motion.join(' '))}"` : '';
+            out += this._chip(l.cls, attrsOf(this._target(cam), l, motion), badgeIcon(l), cam.short, l.title);
+          }
+          if (cam.notify) {
+            // Right after the camera's privacy badge, the bell alone (its camera named in the tooltip); the
+            // camera's short name when it has no privacy badge to sit by.
+            const b = bell(cam);
+            out += this._chip(`bell ${b.cls}`, `${attrsOf(cam.notify, b)} aria-label="${hcEsc(b.title)}"`, b.icon, lockable ? '' : cam.short, b.title);
+          }
+          // Both: one joined pill that wraps as a whole, so the bell never strays from its camera's badge.
+          return lockable && cam.notify ? `<span class="pair">${out}</span>` : out;
+        })
+        .join('');
+    }
+    hcMorph(this.shadowRoot.querySelector('.head'), badges ? `<div class="chips badges">${badges}</div>` : '');
+  }
+
+  // The grid of tiles, one per visible camera. Tiles are kept across renders and only added or removed
+  // where needed: a tile that stays in place keeps its stream running (moving a player reconnects it).
+  // count: cameras the card shows (entries without a camera entity are skipped), as in the header.
+  _renderView(visible, hd, count) {
+    this._viewRendered = true;
+    const view = this.shadowRoot.querySelector('.view');
+    if (!this._tiles) this._tiles = new Map();
+    if (!visible.length) {
+      this._dropTiles();
+      const n = count;
+      // Every camera hidden: what brings one back, where the grid would be. A lone camera needs no hint:
+      // the header's toggle already says Enable, so nothing shows under it.
+      if (n > 1 && this._config.badges) {
+        view.innerHTML =
+          `<div class="asleep"><ha-icon icon="mdi:eye-lock"></ha-icon>` +
+          `<span>${hcEsc(this._t('hint_all'))}</span></div>`;
+      } else {
+        view.innerHTML = n
+          ? ''
+          : `<div class="empty"><ha-icon icon="mdi:cctv-off"></ha-icon>${hcEsc(this._t('no_cameras'))}</div>`;
+      }
+      return;
+    }
+    this._streamEntity = visible[0].camera;
+    this._loadStream();
+    let grid = view.querySelector('.grid');
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.className = 'grid';
+      view.replaceChildren(grid);
+    }
+    // The wall fits as many tiles of at least 360 px as the width takes (one per row on a phone)
+    grid.style.gridTemplateColumns =
+      !this._config.columns
+        ? 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))'
+        : `repeat(${hcColumns(this._config, visible.length)}, minmax(0, 1fr))`;
+    grid.style.setProperty('--hc-ratio', String(hcRatio(this._config.aspect_ratio)));
+
+    const keys = new Set(visible.map((cam) => cam.key));
+    for (const [key, tile] of this._tiles) {
+      if (keys.has(key)) continue;
+      this._dropTile(tile);
+      tile.remove();
+      this._tiles.delete(key);
+    }
+    visible.forEach((cam, i) => {
+      let tile = this._tiles.get(cam.key);
+      if (!tile) {
+        tile = this._tile();
+        this._tiles.set(cam.key, tile);
+      }
+      this._fillTile(tile, cam, hd);
+      if (grid.children[i] !== tile) grid.insertBefore(tile, grid.children[i] || null);
+    });
+    this._syncTiles();
+  }
+
+  // Every tile goes (all cameras hidden): their players close with them.
+  _dropTiles() {
+    for (const tile of this._tiles?.values() || []) this._dropTile(tile);
+    this._tiles?.clear();
+    this._streamEntity = null;
+  }
+
+  // A tile leaving the grid: it gives back the page scroll if it covered the screen, and stops a held arrow.
+  _dropTile(tile) {
+    if (tile === this._pseudo) this._setPseudo(tile, false);
+    if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
+  }
+
+  _tile() {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    // A group of controls; the image itself is a button (.open) under the other buttons, never around them.
+    tile.setAttribute('role', 'group');
+    tile.innerHTML =
+      '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
+      '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
+      '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
+      '<div class="tools"></div><div class="pad"></div>';
+    const stream = document.createElement('sp-camera-stream');
+    stream.muted = true;
+    stream.fitMode = 'cover';
+    tile.prepend(stream);
+    tile._stream = stream;
+    tile._audio = false;
+    tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
+    tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
+    // The players report their first frame (load) and whether the stream carries sound (streams).
+    tile.addEventListener('load', () => tile.classList.remove('loading'));
+    tile.addEventListener('streams', (ev) => {
+      if (!ev.detail?.hasAudio || tile._audio) return;
+      tile._audio = true;
+      this._renderTools(tile);
+    });
+    // Home Assistant's WebRTC player drops the sound of a muted session (it never adds its audio track), so
+    // a muted WebRTC stream always says it has none: G.711 cameras (Tapo C2xx…), whose sound only WebRTC
+    // plays, never got the button. A camera that can play WebRTC gets it, as soon as its capabilities are
+    // known (whichever player is shown first); unmuting it plays the stream again (_replay) so that the
+    // new session keeps its sound.
+    const webRtc = (on) => {
+      if (!on || tile._webrtc) return;
+      tile._webrtc = true;
+      if (tile._audio) return;
+      tile._audio = true;
+      this._renderTools(tile);
+    };
+    tile.addEventListener('camera-capabilities-changed', (ev) =>
+      webRtc(!!ev.detail?.capabilities?.frontend_stream_types?.includes('web_rtc')),
+    );
+    tile.addEventListener('stream-type-changed', (ev) => {
+      tile._stream._type = ev.detail?.type;
+      webRtc(ev.detail?.type === 'web_rtc');
+      this._renderKind(tile);
+    });
+    tile.addEventListener('load', () => this._renderKind(tile));
+    return tile;
+  }
+
+  // Name and buttons of a tile; the stream element itself is left alone.
+  _fillTile(tile, cam, hd) {
+    tile._cam = cam;
+    tile._entity = hd || !cam.sd ? cam.camera : cam.sd;
+    tile._stream.frigate = this._frigateSource(cam, hd);
+    tile.dataset.cam = cam.key;
+    tile.setAttribute('aria-label', cam.name);
+    tile.querySelector('.open').title = cam.name;
+    tile.querySelector('.label .text').textContent = cam.name;
+    tile.querySelector('.na span').textContent = this._t('unavailable');
+    tile.dataset.motion = cam.motion.join(' ');
+    tile.dataset.sound = cam.sound.join(' ');
+    tile.querySelector('.mot').setAttribute('aria-label', this._t('motion'));
+    if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
+    this._renderTools(tile);
+    this._renderKind(tile);
+  }
+
+  // Buttons of a tile: pan & tilt, sound (when the stream has some), and the camera dialog. In
+  // fullscreen: sound and an exit button; the arrows are always shown there, and the dialog would open
+  // behind the fullscreen tile.
+  _renderTools(tile) {
+    const cam = tile._cam;
+    if (!cam) return;
+    const full = this._fullscreen(tile);
+    const frigateUrl = this._frigateUrl(cam);
+    const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
+    const sig = JSON.stringify([cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets]);
+    if (sig === tile._toolsSig) return;
+    tile._toolsSig = sig;
+
+    tile.querySelector('.open').setAttribute('aria-label', full ? this._t('exit_fullscreen') : this._t('open', { c: cam.name }));
+    const btn = (cls, attrs, icon, label) =>
+      `<span class="btn ${cls}" ${attrs} role="button" tabindex="0" title="${hcEsc(label)}" aria-label="${hcEsc(label)}">` +
+      `<ha-icon icon="${icon}"></ha-icon></span>`;
+    let tools = '';
+    if (cam.ptz && !full) tools += btn('ptz', 'data-action="ptz"', 'mdi:arrow-all', this._t('ptz'));
+    if (tile._audio) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
+    if (hcPipSupported()) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
+    if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
+    if (full) tools += btn('full', 'data-action="fullscreen"', 'mdi:fullscreen-exit', this._t('exit_fullscreen'));
+    else tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
+    tile.querySelector('.tools').innerHTML = tools;
+    tile.querySelector('.pad').innerHTML = cam.ptz
+      ? HC_PTZ_DIRS.filter((d) => cam.ptz[d])
+          .map((d) =>
+            btn(
+              `move ${d}`,
+              `data-action="move" data-dir="${d}" data-entity="${hcEsc(cam.ptz[d])}"` +
+                (cam.ptz.service ? ` data-service="${cam.ptz.service}"` : '') +
+                (cam.ptz.stop ? ` data-stop="${hcEsc(cam.ptz.stop)}"` : '') +
+                (cam.ptz.service === 'frigate' || cam.ptz.stop ? ' data-cont="1"' : ''),
+              HC_PTZ_ICONS[d],
+              this._t(`move_${d}`),
+            ),
+          )
+          .join('')
+      : '';
+    let frs = tile.querySelector('.frs');
+    if (!frs) {
+      frs = document.createElement('div');
+      frs.className = 'frs';
+      tile.querySelector('.pad').before(frs);
+    }
+    // Frigate's switches, then the camera's own: its lamp (a baby camera's night light, a spotlight, a floodlight), its
+    // auto tracking and its alarm
+    const switches = [...cam.switches, ['light', cam.light], ['track', cam.track], ['siren', cam.siren]].filter(([, e]) => e);
+    const icon = (action, entity) =>
+      action === 'light' ? HC_LIGHT_ICONS[hcLightKind(this._hass, entity)] : HC_SWITCH_ICONS[action];
+    frs.innerHTML = switches
+      .map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), ''))
+      .join('');
+    tile.classList.toggle('has-frs', switches.length > 0);
+    // The name stops before as many buttons as there are
+    tile.style.setProperty('--frs-n', String(switches.length));
+    if (!cam.siren) this._sirenAsk(tile, null);
+    // Preset positions with the arrows (Reolink's PTZ preset select)
+    let sel = tile.querySelector('.presetsel');
+    if (presets.length) {
+      if (!sel) {
+        sel = document.createElement('select');
+        sel.className = 'presetsel';
+        tile.querySelector('.pad').before(sel);
+      }
+      sel.dataset.preset = cam.preset;
+      sel.setAttribute('aria-label', this._t('ptz_preset'));
+      sel.innerHTML =
+        `<option value="" disabled selected>${hcEsc(this._t('ptz_preset'))}</option>` +
+        presets.map((o) => `<option value="${hcEsc(o)}">${hcEsc(o)}</option>`).join('');
+    } else sel?.remove();
+    tile.classList.toggle('has-ptz', !!cam.ptz);
+    if (!cam.ptz) tile.classList.remove('ptz-open');
+    this._soundIcon(tile);
+    this._syncPtz(tile);
+    this._syncFrigate(tile);
+  }
+
+  // Live state of every tile: the camera's state object, and which PTZ buttons can be pressed.
+  // While the page is hidden (other tab, phone locked) or the card off screen, the players are emptied,
+  // which closes the streams; they connect again once it shows.
+  _syncTiles() {
+    if (!this._tiles || !this._hass) return;
+    for (const tile of this._tiles.values()) {
+      const paused = this._paused(tile);
+      const st = this._hass.states[tile._entity];
+      const ok = !!st && st.state !== 'unavailable';
+      tile.classList.toggle('off', !ok);
+      const stream = tile._stream;
+      // Older Home Assistant versions take hass; newer ones read it from the page (Lit context) and
+      // do not declare it, so it is only given to a player that asks for it.
+      if (stream.constructor.elementProperties?.has?.('hass')) stream.hass = this._hass;
+      const obj = ok && !paused ? st : undefined;
+      // A new camera (or the same one coming back) loads again: spinner until its first frame, and
+      // its sound is unknown until its player says. A mere state update keeps both.
+      // (Not while a replay has emptied the player on purpose.)
+      if (!tile._replaying && obj?.entity_id !== stream.stateObj?.entity_id) {
+        tile.classList.toggle('loading', !!obj);
+        tile._webrtc = false;
+        if (tile._audio) {
+          tile._audio = false;
+          stream.muted = true;
+          this._renderTools(tile);
+        }
+      }
+      // A camera that switched its stream itself (Tapo Cameras: the stream_quality attribute) plays again,
+      // so the player negotiates the new stream instead of keeping the old one.
+      const q = obj?.attributes?.stream_quality;
+      const replay = obj && stream.stateObj && tile._q !== undefined && q !== tile._q;
+      if (obj) tile._q = q;
+      if (replay) this._replay(tile);
+      else if (stream.stateObj !== obj && !tile._replaying) stream.stateObj = obj;
+      this._syncPtz(tile);
+      this._syncFrigate(tile);
+    }
+  }
+
+  _syncPtz(tile) {
+    if (!tile._cam?.ptz) return;
+    for (const b of tile.querySelectorAll('.move')) {
+      b.classList.toggle('dis', this._state(b.dataset.entity) === 'unavailable');
+    }
+  }
+
+  // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
+  _fullscreen(tile) {
+    const root = this.shadowRoot;
+    return (
+      !!tile &&
+      (root.fullscreenElement === tile || root.webkitFullscreenElement === tile || tile.classList.contains('pseudo'))
+    );
+  }
+
+  // The card's own fullscreen, where pages cannot use the browser's (iPhone): the tile covers the
+  // screen with position: fixed. It stays where it is in the page, so its stream keeps playing.
+  _setPseudo(tile, on) {
+    tile.classList.toggle('pseudo', on);
+    this._pseudo = on ? tile : null;
+    this._topLayer(tile, on);
+    // The tile only covers the page: a drag on the image would still scroll the dashboard behind it.
+    // The page's own overflow is put back on the way out, not cleared.
+    const html = document.documentElement.style;
+    const body = document.body.style;
+    if (on) {
+      if (!this._overflow) this._overflow = [html.overflow, body.overflow];
+      html.overflow = 'hidden';
+      body.overflow = 'hidden';
+    } else if (this._overflow) {
+      [html.overflow, body.overflow] = this._overflow;
+      this._overflow = null;
+    }
+    this._fullscreenChanged(tile);
+  }
+
+  // In a dashboard, an ancestor of the card (a section, a theme's transform, filter or backdrop-filter on
+  // ha-card, containment) holds a position: fixed tile inside the card, as in the Home Assistant app where
+  // the browser's fullscreen is not offered. The tile is raised to the top layer as a popover, which no
+  // ancestor confines; it stays in place in the page, so its stream keeps playing.
+  _topLayer(tile, on) {
+    if (typeof tile.showPopover !== 'function') return;
+    try {
+      if (on) {
+        tile.setAttribute('popover', 'manual');
+        if (!tile.matches(':popover-open')) tile.showPopover();
+      } else if (tile.hasAttribute('popover')) {
+        if (tile.matches(':popover-open')) tile.hidePopover();
+        tile.removeAttribute('popover');
+      }
+    } catch (_e) {
+      tile.removeAttribute('popover');
+    }
+  }
+
+  // The stream badge of a tile: WebRTC, HLS, MJPEG, or the refreshed still of a camera without a live stream.
+  _renderKind(tile) {
+    const el = tile.querySelector('.kind');
+    const kind = tile._stream?.kind;
+    if (!el) return;
+    el.hidden = !kind;
+    el.textContent = kind ? (kind === 'still' ? this._t('kind_still') : { webrtc: 'WebRTC', hls: 'HLS', mjpeg: 'MJPEG' }[kind]) : '';
+  }
+
+  // Picture in picture of a tile: its <video>; MJPEG and stills are drawn into a canvas whose stream plays in
+  // a hidden <video> (a still image cannot go picture in picture). Pressed again, or on another tile, it closes.
+  async _togglePip(tile) {
+    const current = document.pictureInPictureElement;
+    if (current) {
+      const mine = current === this._pipVideo || tile.contains(current) || hcFindMedia(tile, 'video') === current;
+      await document.exitPictureInPicture().catch(() => {});
+      if (mine) return;
+    }
+    const media = tile._stream.media();
+    if (!media) return;
+    const video = media.localName === 'video' ? media : await this._pipCanvas(media);
+    if (!video) return;
+    try {
+      if (video.requestPictureInPicture && document.pictureInPictureEnabled) await video.requestPictureInPicture();
+      else if (video.webkitSetPresentationMode) {
+        video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+      }
+      this._pipTile = tile;
+      const left = () => {
+        if (this._pipTile !== tile) return;
+        this._pipTile = null;
+        this._syncLive();
+      };
+      video.addEventListener('leavepictureinpicture', left, { once: true });
+      video.addEventListener('webkitpresentationmodechanged', () => video.webkitPresentationMode !== 'picture-in-picture' && left());
+    } catch (_err) {
+      this._stopPipCanvas();
+    }
+  }
+
+  // A hidden <video> playing an image redrawn 4 times a second, until picture in picture closes.
+  async _pipCanvas(img) {
+    this._stopPipCanvas();
+    const canvas = document.createElement('canvas');
+    const draw = () => {
+      if (!img.naturalWidth) return;
+      if (canvas.width !== img.naturalWidth) [canvas.width, canvas.height] = [img.naturalWidth, img.naturalHeight];
+      try {
+        canvas.getContext('2d').drawImage(img, 0, 0);
+      } catch (_err) {
+        // A tainted image (another origin): the last frame stays
+      }
+    };
+    draw();
+    if (!canvas.captureStream) return null;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.style.cssText = 'position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;';
+    video.srcObject = canvas.captureStream(4);
+    this.shadowRoot.append(video);
+    this._pipVideo = video;
+    this._pipTimer = setInterval(draw, 250);
+    video.addEventListener('leavepictureinpicture', () => this._stopPipCanvas(), { once: true });
+    await video.play().catch(() => {});
+    return video;
+  }
+
+  _stopPipCanvas() {
+    clearInterval(this._pipTimer);
+    this._pipTimer = null;
+    this._pipVideo?.remove();
+    this._pipVideo = null;
+  }
+
+  // The screen stays awake while a camera is fullscreen (Screen Wake Lock; nothing where it is not offered).
+  _keepAwake(on) {
+    if (!on) {
+      this._wakeLock?.release?.().catch?.(() => {});
+      this._wakeLock = null;
+      return;
+    }
+    if (this._wakeLock || !navigator.wakeLock?.request) return;
+    navigator.wakeLock
+      .request('screen')
+      .then((lock) => {
+        if (this._pseudo || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
+        else lock.release().catch(() => {});
+      })
+      .catch(() => {});
+  }
+
+  _fullscreenChanged(tile) {
+    const on = this._fullscreen(tile);
+    this._keepAwake(on);
+    // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
+    tile.classList.remove('ptz-open');
+    tile._stream.fitMode = on ? 'contain' : 'cover';
+    tile._stream.aspectRatio = on ? undefined : hcRatio(this._config.aspect_ratio);
+    this._renderTools(tile);
+  }
+
+  // The tile goes fullscreen with its buttons and its pan & tilt arrows. Where the browser cannot put
+  // an element fullscreen (iPhone), or refuses, the card covers the screen itself.
+  _toggleFullscreen(tile) {
+    if (this._fullscreen(tile)) {
+      if (tile.classList.contains('pseudo')) this._setPseudo(tile, false);
+      else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+      return;
+    }
+    const fallback = () => this._setPseudo(tile, true);
+    const request = tile.requestFullscreen || tile.webkitRequestFullscreen;
+    if (!request) {
+      fallback();
+      return;
+    }
+    try {
+      Promise.resolve(request.call(tile)).catch(fallback);
+    } catch (_e) {
+      fallback();
+    }
+  }
+
+  // Sound on one camera at a time: unmuting a tile mutes the others.
+  _toggleSound(tile) {
+    const on = tile._stream.muted;
+    for (const t of this._tiles?.values() || []) {
+      if (t === tile || t._stream.muted) continue;
+      t._stream.muted = true;
+      this._soundIcon(t);
+    }
+    tile._stream.muted = !on;
+    this._soundIcon(tile);
+    // A WebRTC session started muted has no sound at all: a new one, unmuted, has.
+    if (on && tile._webrtc) this._replay(tile);
+  }
+
+  // Plays a tile's stream again with a new session. The player only restarts when its camera changes, and
+  // within one update a cleared then restored camera is no change at all: the empty camera is rendered first.
+  async _replay(tile) {
+    const stream = tile._stream;
+    if (!stream.stateObj || tile._replaying) return;
+    tile._replaying = true;
+    tile.classList.add('loading');
+    stream.stateObj = undefined;
+    try {
+      await stream.updateComplete;
+    } finally {
+      tile._replaying = false;
+      const st = this._hass?.states[tile._entity];
+      if (st && st.state !== 'unavailable' && !this._paused(tile)) stream.stateObj = st;
+      else tile.classList.remove('loading');
+    }
+  }
+
+  _soundIcon(tile) {
+    const b = tile.querySelector('.sound');
+    if (!b) return;
+    const on = !tile._stream.muted;
+    const label = this._t(on ? 'sound_off' : 'sound_on');
+    b.classList.toggle('on', on);
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.querySelector('ha-icon').setAttribute('icon', on ? 'mdi:volume-high' : 'mdi:volume-off');
+  }
+
+  _moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  // PTZ: one press per tap, repeated while the arrow is held down.
+  _move(b) {
+    if (b.classList.contains('dis')) return;
+    // Frigate and ONVIF: the camera moves until it is told to stop (_ptzStop)
+    if (b.dataset.service === 'frigate') {
+      this._call('frigate', 'ptz', { entity_id: b.dataset.entity, action: 'move', argument: b.dataset.dir }).catch(() => {});
+      return;
+    }
+    if (b.dataset.service === 'onvif') {
+      const axis = b.dataset.dir === 'left' || b.dataset.dir === 'right' ? 'pan' : 'tilt';
+      // A short continuous move, repeated while the arrow is held: a lost release never leaves the camera turning
+      this._call('onvif', 'ptz', {
+        entity_id: b.dataset.entity,
+        [axis]: b.dataset.dir.toUpperCase(),
+        move_mode: 'ContinuousMove',
+        speed: 0.5,
+        continuous_duration: 0.6,
+      }).catch(() => {});
+      return;
+    }
+    this._call('button', 'press', { entity_id: b.dataset.entity }).catch(() => {});
+  }
+
+  // The end of a continuous move: Frigate's stop, or the stop button (Reolink)
+  _ptzStop(b) {
+    if (b.dataset.service === 'frigate') this._call('frigate', 'ptz', { entity_id: b.dataset.entity, action: 'stop' }).catch(() => {});
+    else if (b.dataset.stop) this._call('button', 'press', { entity_id: b.dataset.stop }).catch(() => {});
+  }
+
+  // The alarm's confirmation, at the top of the tile (entity: shown for that siren; null: closed). It closes by itself
+  // after HC_SIREN_ASK_MS, and with the tile (another camera, the card leaving the page).
+  _sirenAsk(tile, entity) {
+    clearTimeout(tile._sirenTimer);
+    tile.querySelector('.sirenask')?.remove();
+    tile.classList.toggle('asking', !!entity);
+    if (!entity) return;
+    const ask = document.createElement('div');
+    ask.className = 'sirenask';
+    ask.dataset.action = 'sirenask';
+    ask.setAttribute('role', 'alertdialog');
+    const text = this._t('siren_ask', { c: tile._cam?.name || '' });
+    ask.setAttribute('aria-label', text);
+    const b = (action, label) =>
+      `<span class="sbtn ${action}" data-action="${action}" data-entity="${hcEsc(entity)}" role="button" tabindex="0">${hcEsc(label)}</span>`;
+    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
+    tile.append(ask);
+    ask.querySelector('.siren_no').focus({ preventScroll: true });
+    tile._sirenTimer = setTimeout(() => this._sirenAsk(tile, null), HC_SIREN_ASK_MS);
+  }
+
+  // The switch buttons of a tile (Frigate's detection and recording, the lamp, auto tracking, the alarm): lit while on,
+  // dimmed while off, greyed while unavailable.
+  _syncFrigate(tile) {
+    for (const b of tile.querySelectorAll('.frs .btn')) {
+      const state = this._state(b.dataset.entity);
+      const on = state === 'on';
+      b.classList.toggle('off', !on);
+      const action = b.dataset.action;
+      // A siren whose state the camera does not report (unknown) can still be started
+      const usable = action === 'siren' ? !['unavailable', undefined].includes(state) : this._usable(b.dataset.entity);
+      b.classList.toggle('dis', !usable);
+      const word = action === 'light' ? hcLightKind(this._hass, b.dataset.entity) : HC_SWITCH_WORDS[action];
+      const label = this._t(`${word}_${on ? 'on' : 'off'}`);
+      if (b.title !== label) {
+        b.title = label;
+        b.setAttribute('aria-label', label);
+        b.setAttribute('aria-pressed', String(on));
+      }
+    }
+  }
+
+  // A Frigate camera's player source: Frigate's go2rtc through the integration's proxy, for its SD sub-stream (auto),
+  // or for every stream (player: frigate). Null: Home Assistant's own player.
+  _frigateSource(cam, hd) {
+    if (!cam.frigate || cam.player === 'home_assistant') return null;
+    let stream = null;
+    if (!hd && cam.sdStream) stream = cam.sdStream;
+    else if (cam.player === 'frigate') stream = cam.frigate.name;
+    if (!stream) return null;
+    const path = `/api/frigate/${cam.frigate.instance ? `${encodeURIComponent(cam.frigate.instance)}/` : ''}webrtc/api/ws`;
+    return { key: `${path}?src=${stream}`, path: path, stream: stream };
+  }
+
+  // Where "Open in Frigate" goes: the `frigate.url` option, else the sidebar panel of a Frigate app (its slug ends
+  // with frigate, or has frigate in it: Frigate, Frigate Proxy…). Null: no button.
+  _frigateUrl(cam) {
+    const fc = hcFrigateConf(this._config);
+    if (!cam?.frigate || fc.open_in_frigate === false) return null;
+    if (fc.url) return String(fc.url);
+    const panels = Object.keys(this._hass?.panels || {}).filter((k) => /frigate/i.test(k));
+    const panel = panels.find((k) => /proxy/i.test(k)) || panels[0];
+    return panel ? `/${panel}` : null;
+  }
+
+  _openFrigate(url) {
+    if (/^https?:\/\//i.test(url)) {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    history.pushState(null, '', url);
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  }
+
+  // A service call as a promise, whether Home Assistant's callService throws, rejects or returns nothing.
+  _call(domain, service, data) {
+    try {
+      return Promise.resolve(this._hass.callService(domain, service, data));
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  _onPointerDown(ev) {
+    const b = ev.composedPath().find((n) => n.dataset?.action === 'move');
+    if (!b || ev.button > 0) return;
+    this._stopRepeat();
+    this._move(b);
+    this._repeatBtn = b;
+    // Continuous moves (Frigate, a stop button): one move from the press, a stop at the release, no repeat
+    if (!b.dataset.cont) this._repeat = setTimeout(() => {
+      this._repeat = setInterval(() => {
+        // The arrow was re-rendered or its tile removed while held: its pointerup will never come.
+        if (!b.isConnected) this._stopRepeat();
+        else this._move(b);
+      }, HC_PTZ_REPEAT_MS);
+    }, HC_PTZ_HOLD_MS);
+    // The release is heard on the window (it still arrives if the arrow is replaced meanwhile); the
+    // listeners all go away together, so none piles up on the button.
+    this._repeatAbort = new AbortController();
+    const opts = { signal: this._repeatAbort.signal };
+    const stop = () => this._stopRepeat();
+    window.addEventListener('pointerup', stop, opts);
+    window.addEventListener('pointercancel', stop, opts);
+    b.addEventListener('pointerleave', stop, opts);
+  }
+
+  _stopRepeat() {
+    if (this._repeatBtn?.dataset.cont && !this._repeatBtn.classList.contains('dis')) this._ptzStop(this._repeatBtn);
+    clearTimeout(this._repeat);
+    clearInterval(this._repeat);
+    this._repeat = null;
+    this._repeatBtn = null;
+    this._repeatAbort?.abort();
+    this._repeatAbort = null;
+  }
+
+  _onKey(ev) {
+    const path = ev.composedPath();
+    // HD / SD radio group: the arrow keys select the other option and move the focus to it.
+    const radio = path.find((n) => n.dataset?.quality);
+    if (radio && /^Arrow(Left|Right|Up|Down)$/.test(ev.key)) {
+      ev.preventDefault();
+      const other = radio.parentNode.querySelector(`[data-quality="${radio.dataset.quality === 'hd' ? 'sd' : 'hd'}"]`);
+      other?.focus({ preventScroll: true });
+      if ((other?.dataset.quality === 'hd') !== this._hd()) this._toggleQuality();
+      return;
+    }
+    // Arrow keys move the camera whose pan & tilt arrows are shown (always, in fullscreen); not in the preset list.
+    if (ev.key?.startsWith('Arrow') && !path.some((n) => n.localName === 'select')) {
+      const tile = path.find((n) => n.dataset?.cam);
+      const shown = tile && (tile.classList.contains('ptz-open') || this._fullscreen(tile));
+      const b = shown && tile.querySelector(`.move.${ev.key.slice(5).toLowerCase()}`);
+      if (!b) return;
+      ev.preventDefault();
+      this._move(b);
+      if (b.dataset.cont) setTimeout(() => this._ptzStop(b), HC_PTZ_HOLD_MS);
+      return;
+    }
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    // Only the card's own controls: keys bubbling up from elsewhere keep their behaviour.
+    if (!hcOwnControl(path)) return;
+    ev.preventDefault();
+    this._onClick(ev);
+  }
+
+  // A preset chosen: the camera goes there; the list shows its placeholder again
+  _onChange(ev) {
+    const sel = ev.composedPath().find((n) => n.dataset?.preset);
+    if (!sel?.value) return;
+    this._call('select', 'select_option', { entity_id: sel.dataset.preset, option: sel.value }).catch(() => {});
+    sel.selectedIndex = 0;
+  }
+
+  _onClick(ev) {
+    const path = ev.composedPath();
+    // The preset list is a native select: its clicks are its own
+    if (path.some((n) => n.localName === 'select')) return;
+    const toggle = path.find((n) => n.dataset?.toggle);
+    if (toggle) {
+      const id = toggle.dataset.toggle;
+      // One toggle at a time: taps while the switch has not answered are ignored, and so are taps on an
+      // unavailable switch (its badge is disabled).
+      if (this._isPending(id) || !this._usable(id)) return;
+      // A camera as its own privacy control: turned on or off (cameras have no toggle action)
+      const [domain] = id.split('.');
+      const service = domain === 'camera' ? (this._state(id) === 'off' ? 'turn_on' : 'turn_off') : 'toggle';
+      this._call(domain, service, { entity_id: id }).catch(() => {
+        // Refused (not allowed, entity gone): the badge stops waiting at once instead of spinning for 15 s.
+        const p = this._pending?.get(id);
+        if (!p) return;
+        clearTimeout(p.timer);
+        this._pending.delete(id);
+        this._headSig = null;
+        this._update();
+      });
+      this._setPending(id);
+      return;
+    }
+    const tile = path.find((n) => n.dataset?.cam);
+    if (!tile) return;
+    const btn = path.find((n) => n.dataset?.action);
+    const action = btn?.dataset.action;
+    if (action === 'ptz') tile.classList.toggle('ptz-open');
+    else if (action === 'sound') this._toggleSound(tile);
+    else if (action === 'pip') this._togglePip(tile);
+    else if (action === 'fullscreen') this._toggleFullscreen(tile);
+    else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
+    else if (action === 'sirenask') {
+      // A tap on the confirmation's text: nothing (no fullscreen behind it)
+    } else if (action === 'siren_yes' || action === 'siren_no') {
+      // The alarm's confirmation: sounded on yes only
+      if (action === 'siren_yes') this._call('siren', 'turn_on', { entity_id: btn.dataset.entity }).catch(() => {});
+      this._sirenAsk(tile, null);
+    } else if (HC_SWITCH_WORDS[action]) {
+      const entity = btn.dataset.entity;
+      if (btn.classList.contains('dis')) return;
+      // A siren has no toggle, and a stray tap must not sound it: stopped at once while sounding, else asked first
+      if (action === 'siren') {
+        if (this._state(entity) === 'on') this._call('siren', 'turn_off', { entity_id: entity }).catch(() => {});
+        else this._sirenAsk(tile, entity);
+        return;
+      }
+      this._call(action === 'light' ? 'light' : 'switch', 'toggle', { entity_id: entity }).catch(() => {});
+    } else if (action === 'frigate') {
+      const url = this._frigateUrl(tile._cam);
+      if (url) this._openFrigate(url);
+    }
+    else if (action === 'move') {
+      // A pointer press already moved the camera (pointerdown); a click without a pointer did not.
+      if (ev.type !== 'click' || !ev.detail) {
+        this._move(btn);
+        if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
+      }
+    } else if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
+    // A tap on the image: fullscreen, and out of it again (arrows or not).
+    else this._toggleFullscreen(tile);
+  }
+
+  // The stream quality selects of the cameras that switch their stream themselves (Tapo Cameras)
+  _qualitySelects() {
+    if (!this._hass || !this._config) return [];
+    return this._cameras()
+      .map((cam) => cam.quality)
+      .filter(Boolean);
+  }
+
+  /** The quality shown, for the panel's HD / SD switch, and its change. */
+  get quality() {
+    return this._config && this._hass && !this._hd() ? 'sd' : 'hd';
+  }
+
+  set quality(q) {
+    if (q !== this.quality) this._toggleQuality();
+  }
+
+  _toggleQuality() {
+    const c = this._config;
+    const next = !this._hd();
+    // Tapo Cameras: each camera's own select switches its stream (for every viewer: it is the camera's stream)
+    const option = next ? 'hd' : 'sd';
+    for (const select of this._qualitySelects()) {
+      if (this._usable(select) && this._state(select) !== option) {
+        this._call('select', 'select_option', { entity_id: select, option }).catch(() => {});
+      }
+    }
+    if (c.quality_entity) {
+      const domain = c.quality_entity.split('.')[0];
+      this._call(domain, 'select_option', {
+        entity_id: c.quality_entity,
+        option: next ? c.hd_option : c.sd_option,
+      }).catch(() => {});
+      return;
+    }
+    this._quality = next ? 'hd' : 'sd';
+    try {
+      localStorage.setItem(HC_QUALITY_KEY, this._quality);
+    } catch (_e) {
+      // storage unavailable: the choice lasts until the page reloads
+    }
+    this._update();
+    // The other cards of this page follow (the storage event only reaches the other tabs).
+    window.dispatchEvent(new CustomEvent(HC_QUALITY_EVENT));
+  }
+}
+
+// Grid columns, never more than the cameras shown: one camera takes the full width.
+export function hcColumns(config, count) {
+  return Math.max(1, Math.min(Number(config.columns) || 2, count));
+}
+if (!customElements.get('sp-camera-wall')) customElements.define('sp-camera-wall', SecurityCameraWall);

@@ -1,0 +1,27 @@
+{
+  "domain": "security_panel",
+  "name": "Security Panel",
+  "after_dependencies": [
+    "logbook"
+  ],
+  "categories": [
+    "security_safety.alarm_systems",
+    "security_safety.cameras"
+  ],
+  "codeowners": [
+    "@juju35"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/juju35/ha-security-panel",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/juju35/ha-security-panel/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

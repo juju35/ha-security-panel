@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0 - 2026-12-22
+
+### Features
+- **Security panel** in the sidebar: is everything closed? The doors, windows, garage doors, gates and locks still open, for how long, and the button that closes them, found by themselves.
+- **Leaving** and **Going to bed**: what the panel can lock and close, what is left by hand, and the alarm armed once it is done.
+- **Alarm**: its modes in the top bar, on every tab, with its code when it asks for one.
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD and privacy.
+- **Detectors**: smoke, carbon monoxide, gas, leaks, tampering and motion, with low batteries.
+- **Activity** over 24 hours or 7 days, and who is home.
+- **Sidebar badge**: how many things are still open, red during an alert.
+- Illustrated top bar that follows the state of the home and folds while scrolling, night with a dark theme, 22 languages.

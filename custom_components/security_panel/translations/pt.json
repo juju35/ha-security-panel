@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "O painel encontra sozinho o alarme, as fechaduras, as aberturas, as câmaras, os detetores e as pessoas. Tudo aqui é opcional.",
+        "data": {
+          "alarm": "Alarme principal",
+          "shutters": "Contar os estores como aberturas",
+          "excluded": "Entidades a ignorar"
+        },
+        "data_description": {
+          "alarm": "O alarme que o painel mostra e arma, se houver vários. Vazio: o primeiro encontrado.",
+          "shutters": "Um estore aberto conta então como algo ainda aberto.",
+          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "O Security Panel já está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Alarme principal",
+          "shutters": "Contar os estores como aberturas",
+          "excluded": "Entidades a ignorar"
+        },
+        "data_description": {
+          "alarm": "O alarme que o painel mostra e arma, se houver vários. Vazio: o primeiro encontrado.",
+          "shutters": "Um estore aberto conta então como algo ainda aberto.",
+          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta."
+        }
+      }
+    }
+  }
+}

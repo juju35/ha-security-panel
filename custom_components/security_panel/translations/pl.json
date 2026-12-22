@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panel sam znajduje alarm, zamki, otwarcia, kamery, czujniki i osoby. Wszystko tutaj jest opcjonalne.",
+        "data": {
+          "alarm": "Główny alarm",
+          "shutters": "Licz rolety jako otwarcia",
+          "excluded": "Pomijane encje"
+        },
+        "data_description": {
+          "alarm": "Alarm pokazywany i uzbrajany przez panel, gdy jest ich kilka. Puste: pierwszy znaleziony.",
+          "shutters": "Otwarta roleta liczy się wtedy jako coś wciąż otwartego.",
+          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Główny alarm",
+          "shutters": "Licz rolety jako otwarcia",
+          "excluded": "Pomijane encje"
+        },
+        "data_description": {
+          "alarm": "Alarm pokazywany i uzbrajany przez panel, gdy jest ich kilka. Puste: pierwszy znaleziony.",
+          "shutters": "Otwarta roleta liczy się wtedy jako coś wciąż otwartego.",
+          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte."
+        }
+      }
+    }
+  }
+}

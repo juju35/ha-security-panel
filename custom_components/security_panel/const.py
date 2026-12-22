@@ -1,0 +1,72 @@
+"""Constants for the Security Panel integration."""
+
+from typing import Final
+
+DOMAIN: Final = "security_panel"
+VERSION = "1.0.0"
+
+# Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
+# route never shadows the files; nor /security, which is Home Assistant's)
+URL_BASE: Final = f"/{DOMAIN}"
+PANEL_URL: Final = f"{URL_BASE}/security-panel.js"
+BADGE_URL: Final = f"{URL_BASE}/security-badge.js"
+I18N_URL: Final = f"{URL_BASE}/i18n"
+PANEL_PATH: Final = "security-panel"
+PANEL_ICON: Final = "mdi:shield-home"
+# The sidebar title, in the server's language
+TITLES: Final = {
+    "en": "Security",
+    "fr": "Sécurité",
+    "de": "Sicherheit",
+    "es": "Seguridad",
+    "it": "Sicurezza",
+    "nl": "Beveiliging",
+    "pt": "Segurança",
+    "pl": "Bezpieczeństwo",
+    "sr": "Безбедност",
+    "sr-Latn": "Bezbednost",
+    "ro": "Securitate",
+    "da": "Sikkerhed",
+    "sv": "Säkerhet",
+    "bg": "Сигурност",
+    "ru": "Безопасность",
+    "uk": "Безпека",
+    "hu": "Biztonság",
+    "sk": "Bezpečnosť",
+    "cs": "Zabezpečení",
+    "sl": "Varnost",
+    "lv": "Drošība",
+    "el": "Ασφάλεια",
+}
+
+# Options of the entry, in the options flow: the alarm shown first (empty: the first one found), the roller shutters
+# counted as openings, and the entities left out
+CONF_ALARM: Final = "alarm"
+CONF_SHUTTERS: Final = "shutters"
+CONF_EXCLUDED: Final = "excluded"
+SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: []}
+
+# Settings (also options of the entry), changed in the panel's Settings tab
+CONF_ADMIN_ONLY: Final = "admin_only"
+DEFAULTS: Final = {
+    "show_cameras": True,
+    "show_people": True,
+    "sidebar_badge": True,
+    CONF_ADMIN_ONLY: False,
+}
+
+# Device classes read, and the kind each one is in the panel
+OPENING_SENSORS: Final = {"door": "door", "window": "window", "garage_door": "garage", "opening": "opening"}
+OPENING_COVERS: Final = {"door": "door", "window": "window", "garage": "garage", "gate": "gate"}
+DETECTORS: Final = {
+    "smoke": "smoke",
+    "carbon_monoxide": "co",
+    "gas": "gas",
+    "moisture": "leak",
+    "tamper": "tamper",
+    "motion": "motion",
+    "occupancy": "motion",
+}
+
+# Sent when the options change: the open panels read their inventory again
+SIGNAL_CHANGED = f"{DOMAIN}_changed"

@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panel sam pronalazi alarm, brave, otvore, kamere, detektore i osobe. Sve ovde je opciono.",
+        "data": {
+          "alarm": "Glavni alarm",
+          "shutters": "Računaj roletne kao otvore",
+          "excluded": "Entiteti koji se izostavljaju"
+        },
+        "data_description": {
+          "alarm": "Alarm koji panel prikazuje i aktivira ako ih ima više. Prazno: prvi pronađeni.",
+          "shutters": "Otvorena roletna se tada računa kao nešto još otvoreno.",
+          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel je već podešen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Glavni alarm",
+          "shutters": "Računaj roletne kao otvore",
+          "excluded": "Entiteti koji se izostavljaju"
+        },
+        "data_description": {
+          "alarm": "Alarm koji panel prikazuje i aktivira ako ih ima više. Prazno: prvi pronađeni.",
+          "shutters": "Otvorena roletna se tada računa kao nešto još otvoreno.",
+          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor."
+        }
+      }
+    }
+  }
+}

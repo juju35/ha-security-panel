@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Plošča sama najde alarm, ključavnice, odprtine, kamere, detektorje in osebe. Vse tukaj je neobvezno.",
+        "data": {
+          "alarm": "Glavni alarm",
+          "shutters": "Štej rolete kot odprtine",
+          "excluded": "Izpuščene entitete"
+        },
+        "data_description": {
+          "alarm": "Alarm, ki ga plošča prikazuje in vklaplja, če jih je več. Prazno: prvi najdeni.",
+          "shutters": "Odprta roleta potem šteje za nekaj še odprtega.",
+          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel je že nastavljen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Glavni alarm",
+          "shutters": "Štej rolete kot odprtine",
+          "excluded": "Izpuščene entitete"
+        },
+        "data_description": {
+          "alarm": "Alarm, ki ga plošča prikazuje in vklaplja, če jih je več. Prazno: prvi najdeni.",
+          "shutters": "Odprta roleta potem šteje za nekaj še odprtega.",
+          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno."
+        }
+      }
+    }
+  }
+}

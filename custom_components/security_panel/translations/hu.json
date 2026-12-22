@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "A panel magától megtalálja a riasztót, a zárakat, a nyílászárókat, a kamerákat, az érzékelőket és a személyeket. Itt minden választható.",
+        "data": {
+          "alarm": "Fő riasztó",
+          "shutters": "A redőnyök számítsanak nyílásnak",
+          "excluded": "Kihagyandó entitások"
+        },
+        "data_description": {
+          "alarm": "A panel által mutatott és élesített riasztó, ha több is van. Üres: az első találat.",
+          "shutters": "A nyitott redőny ekkor még nyitott dolognak számít.",
+          "excluded": "Soha nem jelennek meg és nem számítanak, például egy mindig nyitott ablak."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "A Security Panel már be van állítva."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Fő riasztó",
+          "shutters": "A redőnyök számítsanak nyílásnak",
+          "excluded": "Kihagyandó entitások"
+        },
+        "data_description": {
+          "alarm": "A panel által mutatott és élesített riasztó, ha több is van. Üres: az első találat.",
+          "shutters": "A nyitott redőny ekkor még nyitott dolognak számít.",
+          "excluded": "Soha nem jelennek meg és nem számítanak, például egy mindig nyitott ablak."
+        }
+      }
+    }
+  }
+}

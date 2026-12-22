@@ -1,0 +1,22 @@
+// The README captures, light and dark (screenshots/<file>.png and <file>-dark.png): every tab of the panel, the phone,
+// the « Leaving » plan and an alert; and one animation per state of the top bar (screenshots/<file>.gif).
+const twins = (shot) => [
+  { ...shot, theme: "light" },
+  { ...shot, file: `${shot.file}-dark`, theme: "dark" },
+];
+export const shots = [
+  { file: "panel-overview", tab: "overview", width: 1200 },
+  { file: "panel-openings", tab: "openings", width: 1200 },
+  { file: "panel-cameras", tab: "cameras", width: 1200 },
+  { file: "panel-detectors", tab: "detectors", width: 1200 },
+  { file: "panel-activity", tab: "activity", width: 1200 },
+  { file: "panel-settings", tab: "settings", width: 1200 },
+  { file: "panel-phone", tab: "overview", width: 390, height: 844 },
+  { file: "panel-leaving", tab: "overview", width: 1200, height: 760, click: '[data-act="plan"][data-arg="away"]' },
+  { file: "panel-alert", tab: "overview", width: 1200, scenario: "alert" },
+].flatMap(twins);
+
+export const gifs = [
+  { file: "banner-open", tab: "overview", width: 1200 },
+  { file: "banner-alarm", tab: "overview", width: 1200, scenario: "alarm" },
+].flatMap(twins);

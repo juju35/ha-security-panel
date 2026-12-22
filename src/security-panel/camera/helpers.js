@@ -1,0 +1,60 @@
+// Helpers of the camera wall, and the in-place update the panel draws its pages with too.
+
+/** A camera string of the panel's strings (its `cam_*` keys), with its {placeholders} filled in. */
+export function hcT(strings, key, vars) {
+  let s = String(strings?.[`cam_${key}`] ?? key);
+  for (const v of Object.keys(vars || {})) s = s.replace(`{${v}}`, vars[v]);
+  return s;
+}
+
+// In-place update of a part of the shadow DOM: the nodes that stay keep their place, so a new state (a
+// motion, a door) never rebuilds the pictures and the icons, and the running animations go on. Nodes are matched by position and tag; attributes and text are patched.
+export const hcPatchAttrs = (cur, next) => {
+  for (const { name } of [...cur.attributes]) if (!next.hasAttribute(name)) cur.removeAttribute(name);
+  for (const { name, value } of next.attributes) if (cur.getAttribute(name) !== value) cur.setAttribute(name, value);
+};
+export const hcPatchChildren = (cur, next) => {
+  const fresh = [...next.childNodes];
+  fresh.forEach((n, i) => {
+    const o = cur.childNodes[i];
+    // An element that draws itself (a camera wall): kept as it is while its key stays the same
+    if (n.dataset?.keep && o?.dataset?.keep === n.dataset.keep) return;
+    if (!o || o.dataset?.keep || n.dataset?.keep || o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) {
+      if (o) cur.replaceChild(n, o);
+      else cur.appendChild(n);
+      return;
+    }
+    if (n.nodeType === 1) {
+      hcPatchAttrs(o, n);
+      hcPatchChildren(o, n);
+    } else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+  });
+  while (cur.childNodes.length > fresh.length) cur.removeChild(cur.lastChild);
+};
+export const hcMorph = (root, html) => {
+  if (typeof document === 'undefined' || !document.createElement('template').content || !root.childNodes) {
+    root.innerHTML = html;
+    return;
+  }
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  hcPatchChildren(root, tpl.content);
+};
+
+export function hcEsc(s) {
+  return String(s == null ? '' : s).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+}
+
+// Defaults of a wall's configuration (the HD / SD options of a `quality_entity`)
+export const HC_DEFAULTS = { hd_option: 'HD', sd_option: 'SD' };
+
+export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
+// PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
+export const HC_PTZ_HOLD_MS = 500;
+export const HC_PTZ_REPEAT_MS = 350;
+// How long a privacy badge waits for its switch to answer before giving up.
+export const HC_PENDING_MS = 15000;
+export const HC_PTZ_ICONS = { left: 'mdi:chevron-left', right: 'mdi:chevron-right', up: 'mdi:chevron-up', down: 'mdi:chevron-down' };

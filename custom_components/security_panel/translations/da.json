@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panelet finder selv alarmen, låsene, åbningerne, kameraerne, detektorerne og personerne. Alt her er valgfrit.",
+        "data": {
+          "alarm": "Hovedalarm",
+          "shutters": "Tæl rulleskodder som åbninger",
+          "excluded": "Enheder, der udelades"
+        },
+        "data_description": {
+          "alarm": "Alarmen, som panelet viser og slår til, hvis der er flere. Tom: den første, der findes.",
+          "shutters": "En åben rulleskodde tæller så som noget, der stadig er åbent.",
+          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel er allerede konfigureret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Hovedalarm",
+          "shutters": "Tæl rulleskodder som åbninger",
+          "excluded": "Enheder, der udelades"
+        },
+        "data_description": {
+          "alarm": "Alarmen, som panelet viser og slår til, hvis der er flere. Tom: den første, der findes.",
+          "shutters": "En åben rulleskodde tæller så som noget, der stadig er åbent.",
+          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent."
+        }
+      }
+    }
+  }
+}

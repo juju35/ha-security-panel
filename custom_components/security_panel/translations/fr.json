@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Le panneau trouve de lui-même l'alarme, les serrures, les ouvertures, les caméras, les détecteurs et les personnes. Tout ce qui suit est facultatif.",
+        "data": {
+          "alarm": "Alarme principale",
+          "shutters": "Compter les volets roulants comme des ouvertures",
+          "excluded": "Entités à ignorer"
+        },
+        "data_description": {
+          "alarm": "L'alarme que le panneau affiche et arme, s'il y en a plusieurs. Vide : la première trouvée.",
+          "shutters": "Un volet ouvert compte alors comme une chose encore ouverte.",
+          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Alarme principale",
+          "shutters": "Compter les volets roulants comme des ouvertures",
+          "excluded": "Entités à ignorer"
+        },
+        "data_description": {
+          "alarm": "L'alarme que le panneau affiche et arme, s'il y en a plusieurs. Vide : la première trouvée.",
+          "shutters": "Un volet ouvert compte alors comme une chose encore ouverte.",
+          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte."
+        }
+      }
+    }
+  }
+}

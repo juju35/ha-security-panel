@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Security Panel",
+        "description": "Panelen hittar själv larmet, låsen, öppningarna, kamerorna, detektorerna och personerna. Allt här är valfritt.",
+        "data": {
+          "alarm": "Huvudlarm",
+          "shutters": "Räkna rulljalusier som öppningar",
+          "excluded": "Entiteter som utelämnas"
+        },
+        "data_description": {
+          "alarm": "Larmet som panelen visar och larmar på, om det finns flera. Tomt: det första som hittas.",
+          "shutters": "En öppen rulljalusi räknas då som något som fortfarande är öppet.",
+          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Security Panel är redan konfigurerad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Security Panel",
+        "data": {
+          "alarm": "Huvudlarm",
+          "shutters": "Räkna rulljalusier som öppningar",
+          "excluded": "Entiteter som utelämnas"
+        },
+        "data_description": {
+          "alarm": "Larmet som panelen visar och larmar på, om det finns flera. Tomt: det första som hittas.",
+          "shutters": "En öppen rulljalusi räknas då som något som fortfarande är öppet.",
+          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,210 @@
+# ha-security-panel
+
+<!-- ha-marketplace:exclude-start -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![HACS Validation](https://github.com/juju35/ha-security-panel/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-security-panel/actions/workflows/hacs.yml)
+[![Validate](https://github.com/juju35/ha-security-panel/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-security-panel/actions/workflows/validate.yml)
+[![Lint](https://github.com/juju35/ha-security-panel/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-security-panel/actions/workflows/lint.yml)
+[![Release](https://img.shields.io/github/v/release/juju35/ha-security-panel)](https://github.com/juju35/ha-security-panel/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-security-panel/blob/main/LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
+
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/custom_components/security_panel/brand/icon.png" alt="Security Panel" width="120"></p>
+
+Home Assistant integration that adds a **Security** panel to the sidebar and answers one question: **is everything closed?**
+The doors, windows, garage doors, gates and locks still open, with the button that closes them; the alarm and its modes;
+the cameras, live; the smoke, gas, carbon monoxide and leak detectors; who is home, and what happened lately. It finds
+them all by itself, whatever their brand.
+
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="700"></p>
+
+## Features
+
+- **Is everything closed?** The answer first, then each thing still open with how long it has been, and its **Close** or **Lock** button
+- **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
+- **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
+- **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD, lamp, siren and privacy when they have them
+- **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
+- **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
+- **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
+- **Illustrated top bar** that follows the home: the shield, its lock and each sensor take the colour of their state; it folds while scrolling and on a phone; night with a dark theme
+- Nothing to list by hand, everything set up from the interface, 22 languages
+
+## Screenshots
+
+### The top bar
+
+A radar turns around the shield; what is open or in alert is ringed (still when the system asks for reduced motion).
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open.gif" alt="Top bar, two things open" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open-dark.gif" alt="Top bar, two things open, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm.gif" alt="Top bar, alarm triggered" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm-dark.gif" alt="Top bar, alarm triggered, dark" width="400"> |
+
+### Overview, leaving and an alert
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving.png" alt="Leaving: what will be closed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving-dark.png" alt="Leaving: what will be closed, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert.png" alt="A water leak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert-dark.png" alt="A water leak, dark" width="400"> |
+
+### Openings, cameras and detectors
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings.png" alt="Openings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings-dark.png" alt="Openings tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
+
+### Activity and settings
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
+
+### On a phone
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
+
+## Supported integrations
+
+The panel reads Home Assistant's own kinds of entities, so any integration that provides them works:
+
+| What | Entities |
+|---|---|
+| Alarm | [`alarm_control_panel`](https://www.home-assistant.io/integrations/alarm_control_panel/): [Alarmo](https://github.com/nielsfaber/alarmo), [Manual](https://www.home-assistant.io/integrations/manual/), [Ring](https://www.home-assistant.io/integrations/ring/), [Verisure](https://www.home-assistant.io/integrations/verisure/)… |
+| Locks | [`lock`](https://www.home-assistant.io/integrations/lock/): [Nuki](https://www.home-assistant.io/integrations/nuki/), [August](https://www.home-assistant.io/integrations/august/), [Matter](https://www.home-assistant.io/integrations/matter/), [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/)… |
+| Openings | [`binary_sensor`](https://www.home-assistant.io/integrations/binary_sensor/) of class `door`, `window`, `garage_door`, `opening`; [`cover`](https://www.home-assistant.io/integrations/cover/) of class `door`, `window`, `garage`, `gate`, and `shutter` when chosen |
+| Cameras | [`camera`](https://www.home-assistant.io/integrations/camera/): [Reolink](https://www.home-assistant.io/integrations/reolink/), [UniFi Protect](https://www.home-assistant.io/integrations/unifiprotect/), [ONVIF](https://www.home-assistant.io/integrations/onvif/), [Frigate](https://github.com/blakeblackshear/frigate-hass-integration), [Tapo Cameras](https://github.com/juju35/ha-tapo)… |
+| Detectors | `binary_sensor` of class `smoke`, `carbon_monoxide`, `gas`, `moisture`, `tamper`, `motion`, `occupancy` |
+| Doorbell | [`event`](https://www.home-assistant.io/integrations/event/) of class `doorbell` |
+| People | [`person`](https://www.home-assistant.io/integrations/person/) |
+
+## Prerequisites
+
+- Home Assistant 2025.8 or later
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Via the Marketplace (recommended)
+
+Click the button below to add the repository directly:
+
+[![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-security-panel&category=integration)
+
+Then click **Install** and restart Home Assistant.
+
+Or manually:
+
+1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
+2. Add `https://github.com/juju35/ha-security-panel` — Type: **Integration**
+3. Open **Security Panel** and click **Install**
+4. Restart Home Assistant
+
+### Manual
+
+Copy `custom_components/security_panel/` to `/config/custom_components/security_panel/`, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+## Configuration
+
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=security_panel)
+
+**Settings → Devices & services → Add integration → Security Panel**. The **Security** panel is then in the sidebar.
+
+### Options
+
+All optional, in the form of the integration and later under **Configure**:
+
+| Option | Default | Description |
+|---|---|---|
+| Main alarm | the first found | The alarm shown and armed, when there are several |
+| Count roller shutters as openings | off | An open shutter then counts as something still open |
+| Entities to leave out | none | Never shown nor counted, for example a window that is always open |
+
+### Settings
+
+In the panel's **Settings** tab, for administrators:
+
+| Setting | Default | Description |
+|---|---|---|
+| Show the cameras on the overview | on | Off, they only play in their tab |
+| Show who is home | on | The people on the overview |
+| Count of open things in the sidebar | on | The badge of the sidebar |
+| Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
+
+## How it works
+
+- Hidden and disabled entities, groups and diagnostic sensors are left out; hide an entity in Home Assistant to take it out of the panel
+- A garage door opener that also has a contact sensor is one opening; the motion of a camera is shown on its image
+- A lock counts as closed only when it is `locked`; a cover, only when it is `closed`
+- **Leaving** arms away, **Going to bed** arms night (home when the alarm has no night mode); an alarm already armed is left as it is. The panel waits, open, for what it closes: closing or cancelling it before the end leaves the alarm as it is
+- A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
+- Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise; they stop when they are off screen
+- The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
+- **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
+
+To report a problem, download the diagnostics from **Settings → Devices & services → Security Panel → ⋮ → Download diagnostics** and attach them to the issue (they only count what was found: no name, no state).
+
+## Development
+
+```bash
+npm ci && npm test              # assembles the panel from src/, then tests it
+pip install -r requirements_test.txt && pytest
+npm run screenshots             # README captures (Playwright + ffmpeg)
+```
+
+The panel is written as modules in `src/`; `npm run build` assembles the files the integration serves (not committed).
+
+### Releasing
+
+1. Bump the version in `custom_components/security_panel/manifest.json`, `const.py`, `src/security-panel/core.js`, `package.json` and `package-lock.json`
+2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-security-panel/blob/main/CHANGELOG.md)
+3. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the GitHub release with the changelog sections as notes
+
+## Translations
+
+The integration and the panel follow the language of Home Assistant. Currently supported:
+
+| Language | Code |
+|---|---|
+| English | `en` |
+| Français | `fr` |
+| Deutsch | `de` |
+| Español | `es` |
+| Српски | `sr` |
+| Srpski (latinica) | `sr-Latn` |
+| Italiano | `it` |
+| Nederlands | `nl` |
+| Português | `pt` |
+| Português (Brasil) | `pt-BR` |
+| Polski | `pl` |
+| Română | `ro` |
+| Dansk | `da` |
+| Svenska | `sv` |
+| Български | `bg` |
+| Русский | `ru` |
+| Українська | `uk` |
+| Magyar | `hu` |
+| Slovenčina | `sk` |
+| Čeština | `cs` |
+| Slovenščina | `sl` |
+| Latviešu | `lv` |
+| Ελληνικά | `el` |
+
+## License
+
+[MIT](https://github.com/juju35/ha-security-panel/blob/main/LICENSE)
+
+## Support
+
+If you find this project useful, you can support its development:
+
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
