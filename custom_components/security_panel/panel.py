@@ -5,6 +5,7 @@ actions, so it only needs:
 
 - ``security_panel/inventory``: which entity is what (``discovery.py``) and the settings, for every user — only the
   entities this user may see — or for administrators only when the panel is (``admin_only``);
+- ``security_panel/subscribe``: an event each time the options change, for an open panel to read its inventory again;
 - ``security_panel/update_settings``: the settings (options of the entry), for administrators.
 """
 
@@ -18,6 +19,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
@@ -26,6 +28,7 @@ from .const import (
     PANEL_ICON,
     PANEL_PATH,
     PANEL_URL,
+    SIGNAL_CHANGED,
     SOURCE_DEFAULTS,
     TITLES,
     VERSION,
@@ -75,6 +78,7 @@ async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
 def async_register_commands(hass: HomeAssistant) -> None:
     """The panel's WebSocket commands, registered once per start."""
     websocket_api.async_register_command(hass, _ws_inventory)
+    websocket_api.async_register_command(hass, _ws_subscribe)
     websocket_api.async_register_command(hass, _ws_update_settings)
 
 
@@ -92,6 +96,19 @@ def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         for role, items in async_inventory(hass, sources(entry)).items()
     }
     connection.send_result(msg["id"], {**inventory, "settings": current})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Nothing but the fact that the options changed: what is in them is for ``inventory`` to say, or refuse."""
+
+    @callback
+    def changed() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CHANGED, changed)
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

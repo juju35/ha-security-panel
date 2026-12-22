@@ -95,6 +95,7 @@ label.set { display:flex; align-items:center; gap:12px; padding:9px 0; font-size
 .ask h2 { margin:0 0 12px; font-size:17px; line-height:1.35; } .ask h3 { margin:14px 0 8px; font-size:13px; color:var(--sp-muted); }
 .ask .end { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 .ask input.code { width:100%; margin-top:14px; font:inherit; font-size:18px; letter-spacing:.2em; padding:10px 12px; border-radius:10px; border:1px solid var(--sp-line); background:var(--sp-tile); color:var(--primary-text-color); }
+@media (max-width:1500px) { .banner.many .scene { -webkit-mask-image:linear-gradient(to right, transparent 40%, #000 46%); mask-image:linear-gradient(to right, transparent 40%, #000 46%); } }
 @media (max-width:1150px) { .banner .scene { opacity:.35; } }
 /* One column: the cameras right after the answer */
 @media (max-width:900px) { .cols { grid-template-columns:minmax(0, 1fr); } .cols > .col:has(.o1), .cols > .col:has(.o2, .o4) { display:contents; } .o1 { order:1; } .o2 { order:2; } .o3 { order:3; } .o4 { order:4; } .o5 { order:5; } }

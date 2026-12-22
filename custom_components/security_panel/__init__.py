@@ -9,9 +9,10 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from .const import BADGE_URL, DOMAIN, I18N_URL, PANEL_PATH, PANEL_URL, VERSION
+from .const import BADGE_URL, DOMAIN, I18N_URL, PANEL_PATH, PANEL_URL, SIGNAL_CHANGED, VERSION
 from .panel import async_register_commands, async_register_panel
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -37,10 +38,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Add the panel to the sidebar, and its count of open things."""
     await async_register_panel(hass, entry)
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
     if not hass.data.get(DATA_BADGE):
         hass.data[DATA_BADGE] = True
         frontend.add_extra_js_url(hass, f"{BADGE_URL}?v={VERSION}")
     return True
+
+
+async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Tell the panels already open to read what they watch again."""
+    async_dispatcher_send(hass, SIGNAL_CHANGED)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

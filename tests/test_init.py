@@ -109,6 +109,16 @@ async def test_inventory_and_settings(hass: HomeAssistant, entry: MockConfigEntr
     assert not (await client.receive_json())["success"]
 
 
+async def test_open_panels_hear_of_the_options(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
+    assert (await client.receive_json())["success"]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_EXCLUDED: ["lock.door"]})
+    assert (await client.receive_json())["event"] == {}
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    assert (await client.receive_json())["result"]["locks"] == []
+
+
 async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client, hass_admin_user):
     """They see the entities they may see and change no setting; nothing at all when the panel is for administrators."""
     hass_admin_user.groups = []

@@ -209,6 +209,17 @@ test("leaving: closes first, arms once everything asked is closed", async () => 
   assert.equal(el._dlg, null);
 });
 
+test("leaving: a lock that jams on the way is said once, and holds the alarm back", async () => {
+  const { el } = await panel();
+  click(el, "plan", "away");
+  const garage = el._planOf(el._dlg).auto[0];
+  el._dlg = { ...el._dlg, running: true, auto: [{ ...garage, entity: "lock.side_door", kind: "lock", name: "Side door", act: "lock" }] };
+  el._hass = { ...el._hass, states: { ...states, "lock.side_door": { ...states["lock.side_door"], state: "jammed" } } };
+  const html = el._dialogHtml();
+  assert.equal(html.match(/Side door/g).length, 1);
+  assert.match(html, /Jammed/);
+});
+
 test("leaving: a door that stops answering on the way holds the alarm back", async () => {
   const { el, calls } = await panel();
   click(el, "plan", "away");
@@ -236,6 +247,27 @@ test("cameras: the HD / SD switch follows what the wall plays, from the first di
   el.shadowRoot.querySelectorAll = (sel) => (sel === "sp-camera-wall" ? [wall] : []);
   el._feedWalls();
   assert.match(body("cameras"), /aria-checked="true" data-act="quality" data-arg="sd"/);
+});
+
+test("the options changed elsewhere: read again while open, no longer once closed", async () => {
+  const { el } = await panel();
+  let changed;
+  let off = 0;
+  let read = 0;
+  el._load = () => read++;
+  const subscribeMessage = async (cb) => {
+    changed = cb;
+    return () => off++;
+  };
+  el._hass = { ...el._hass, connection: { subscribeMessage } };
+  el._subscribe();
+  el._subscribe();
+  await new Promise((r) => setTimeout(r, 0));
+  changed({});
+  assert.equal(read, 1);
+  el.disconnectedCallback();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(off, 1);
 });
 
 test("the page is drawn again for its own entities only", async () => {

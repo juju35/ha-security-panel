@@ -67,3 +67,6 @@ DETECTORS: Final = {
     "motion": "motion",
     "occupancy": "motion",
 }
+
+# Sent when the options change: the open panels read their inventory again
+SIGNAL_CHANGED = f"{DOMAIN}_changed"

@@ -74,7 +74,10 @@ export class SecurityPanel extends HTMLElement {
         this._render();
       });
     }
-    if (first) this._load();
+    if (first) {
+      this._load();
+      if (this.isConnected) this._subscribe();
+    }
     this.classList.toggle("night", !!h?.themes?.darkMode);
     if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
     // Home Assistant sends every state of the home: the page is drawn again only for its own entities. The camera
@@ -90,13 +93,25 @@ export class SecurityPanel extends HTMLElement {
 
   connectedCallback() {
     this._timer ??= setInterval(() => document.visibilityState !== "hidden" && this._render(), SEC_TICK_MS);
+    this._subscribe();
     this._render();
+  }
+
+  /** The options changed (from their page, another window or another user): what is watched is read again. */
+  _subscribe() {
+    if (this._sub || !this._hass?.connection?.subscribeMessage) return;
+    this._sub = this._hass.connection.subscribeMessage(() => this._load(), { type: "security_panel/subscribe" });
+    this._sub.catch(() => {
+      this._sub = null;
+    });
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
     clearTimeout(this._actTimer);
     this._timer = this._actTimer = null;
+    this._sub?.then((off) => off()).catch(() => {});
+    this._sub = null;
     this._fold?.detach();
     this._fold = null;
     // A code typed or a plan under way does not outlive the page
@@ -220,7 +235,11 @@ export class SecurityPanel extends HTMLElement {
   }
 
   _planOf(dlg) {
-    return dlg.running ? { ...secPlan(this._model(), dlg.mode), auto: dlg.auto, arm: dlg.arm } : secPlan(this._model(), dlg.mode);
+    const plan = secPlan(this._model(), dlg.mode);
+    if (!dlg.running) return plan;
+    // What was asked to close stays in its own list, also when it jams or stops answering on the way
+    const asked = new Set(dlg.auto.map((i) => i.entity));
+    return { auto: dlg.auto, hand: plan.hand.filter((i) => !asked.has(i.entity)), arm: dlg.arm };
   }
 
   /** The alarm is armed when what was asked to close is closed: an alarm armed too early would refuse, or ring. */
@@ -315,7 +334,15 @@ export class SecurityPanel extends HTMLElement {
 
   _onKey(ev) {
     if (!this._dlg) return;
-    if (ev.key === "Escape") {
+    if (ev.key === "Tab") {
+      // The keyboard stays in the dialog, from its last control back to its first
+      const all = [...this.shadowRoot.querySelectorAll(".ask input, .ask button")];
+      const at = all.indexOf(this.shadowRoot.activeElement);
+      const to = ev.shiftKey ? (at <= 0 ? all.at(-1) : null) : at < 0 || at === all.length - 1 ? all[0] : null;
+      if (!to) return;
+      ev.preventDefault();
+      to.focus();
+    } else if (ev.key === "Escape") {
       this._dlg = null;
       this._render();
     } else if (ev.key === "Enter" && ev.composedPath()[0]?.localName === "input" && !this._dlg.running) this._confirm();
@@ -336,13 +363,21 @@ export class SecurityPanel extends HTMLElement {
     const box = root.querySelector(".body");
     if (!box) return;
     const hadDialog = !!root.querySelector(".ask");
+    if (this._dlg && !hadDialog) this._focusBack = root.activeElement;
     hcMorph(root.querySelector(".banner"), this._bannerHtml(model));
+    // Many modes reach the doorbell and the keypad of the scene: left out on a page of usual width
+    root.querySelector(".banner").classList.toggle("many", secModes(model.alarm?.st).length > 4);
     hcMorph(root.querySelector(".tabs"), this._tabsHtml(model));
     hcMorph(box, this._bodyHtml(model));
     hcMorph(root.querySelector(".dlg"), this._dialogHtml());
     // A box follows its setting, also when saving it failed
     for (const el of root.querySelectorAll("input[data-set]")) el.checked = !!this._inv.settings?.[el.dataset.set];
     if (this._dlg && !hadDialog) root.querySelector(".ask input.code, .ask .end .b")?.focus();
+    // Closed: the keyboard goes back to the button that opened it
+    if (!this._dlg && hadDialog) {
+      if (this._focusBack?.isConnected) this._focusBack.focus({ preventScroll: true });
+      this._focusBack = null;
+    }
     this._feedWalls();
     if (!this._fold && this.isConnected) this._attachFold();
   }
@@ -707,7 +742,8 @@ export class SecurityPanel extends HTMLElement {
       const model = this._model();
       const { alarm } = model;
       const done = (i) => d.running && this._isClosed(model, i.entity);
-      const step = (i) => this._tile({ tone: done(i) ? "ok" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.act), end: done(i) ? secIcon("mdi:check") : "" });
+      const word = (i) => (d.running && [...model.locks, ...model.openings].find((o) => o.entity === i.entity)?.word) || i.act;
+      const step = (i) => this._tile({ tone: done(i) ? "ok" : "warn", icon: secKindIcon(i.kind, !done(i)), name: i.name, text: this._t(word(i)), end: done(i) ? secIcon("mdi:check") : "" });
       const doing = auto.map(step).join("") + (arm ? this._tile({ tone: "info", icon: arm.icon, name: alarm.name, text: this._t(`m_${arm.key}`) }) : "");
       const left = hand.map((i) => this._tile({ tone: i.open === null ? "idle" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.word), note: i.area })).join("");
       html =
