@@ -100,7 +100,14 @@ export class SecurityPanel extends HTMLElement {
   /** The options changed (from their page, another window or another user): what is watched is read again. */
   _subscribe() {
     if (this._sub || !this._hass?.connection?.subscribeMessage) return;
-    this._sub = this._hass.connection.subscribeMessage(() => this._load(), { type: "security_panel/subscribe" });
+    this._sub = this._hass.connection.subscribeMessage(
+      () => {
+        this._load();
+        // The sidebar badge counts with the same options
+        window.dispatchEvent(new CustomEvent("security-panel-settings"));
+      },
+      { type: "security_panel/subscribe" },
+    );
     this._sub.catch(() => {
       this._sub = null;
     });
@@ -230,7 +237,7 @@ export class SecurityPanel extends HTMLElement {
   _planRun(code) {
     const { auto, arm } = this._planOf(this._dlg);
     this._dlg = { ...this._dlg, running: true, auto, arm, code };
-    for (const i of auto) this._call(i.act === "lock" ? "lock" : "cover", i.act === "lock" ? "lock" : "close_cover", { entity_id: i.entity });
+    for (const i of auto) if (!i.moving) this._call(i.act === "lock" ? "lock" : "cover", i.act === "lock" ? "lock" : "close_cover", { entity_id: i.entity });
     this._render();
   }
 
@@ -742,7 +749,7 @@ export class SecurityPanel extends HTMLElement {
       const model = this._model();
       const { alarm } = model;
       const done = (i) => d.running && this._isClosed(model, i.entity);
-      const word = (i) => (d.running && [...model.locks, ...model.openings].find((o) => o.entity === i.entity)?.word) || i.act;
+      const word = (i) => ((d.running || i.moving) && [...model.locks, ...model.openings].find((o) => o.entity === i.entity)?.word) || i.act;
       const step = (i) => this._tile({ tone: done(i) ? "ok" : "warn", icon: secKindIcon(i.kind, !done(i)), name: i.name, text: this._t(word(i)), end: done(i) ? secIcon("mdi:check") : "" });
       const doing = auto.map(step).join("") + (arm ? this._tile({ tone: "info", icon: arm.icon, name: alarm.name, text: this._t(`m_${arm.key}`) }) : "");
       const left = hand.map((i) => this._tile({ tone: i.open === null ? "idle" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.word), note: i.area })).join("");

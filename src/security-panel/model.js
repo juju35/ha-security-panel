@@ -95,17 +95,20 @@ export const secPlan = (model, mode) => {
   const hand = [];
   for (const i of model.open) {
     if (i.kind === "lock") {
-      if (i.word === "locking") continue;
-      if (i.code || i.word === "jammed") hand.push(i);
+      if (i.word === "locking") auto.push({ ...i, act: "lock", moving: true });
+      else if (i.code || i.word === "jammed") hand.push(i);
       else auto.push({ ...i, act: "lock" });
     } else if (i.canClose) auto.push({ ...i, act: "close" });
-    else if (i.word !== "closing") hand.push(i);
+    else if (i.word === "closing") auto.push({ ...i, act: "close", moving: true });
+    else hand.push(i);
   }
   hand.push(...model.silent);
   const st = model.alarm?.st;
   const offered = secDead(st) ? [] : secModes(st);
   const arm = offered.find((m) => m.key === mode) || (mode === "night" ? offered.find((m) => m.key === "home") : undefined);
-  return { auto, hand, arm: arm && st.state === "disarmed" ? arm : null };
+  const arms = arm && st.state === "disarmed" ? arm : null;
+  // Already closing: nothing to ask it, but the alarm waits for it too
+  return { auto: arms || auto.some((i) => !i.moving) ? auto : [], hand, arm: arms };
 };
 
 /** The sidebar badge: the things still open (amber), red while a detector or the alarm is on; null when all is fine. */

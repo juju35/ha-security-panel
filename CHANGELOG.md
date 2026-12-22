@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 - 2026-12-22
+
+### Fixes
+- **Leaving** and **Going to bed** wait for a garage door or a lock that is already closing before they arm the alarm.
+- The count in the sidebar follows the options as soon as they change.
+
+### Performance
+- The camera walls look at the entities of their cameras only.
+
 ## 1.0.1 - 2026-12-22
 
 ### Fixes
