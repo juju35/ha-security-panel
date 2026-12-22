@@ -105,6 +105,10 @@ async def test_inventory_and_settings(hass: HomeAssistant, entry: MockConfigEntr
     assert result["settings"] == {**DEFAULTS, CONF_ADMIN_ONLY: True}
     assert hass.data["frontend_panels"][PANEL_PATH].require_admin is True
 
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
+    assert (await client.receive_json())["result"]["settings"]["phone_header"] == "tall"
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "huge"})
+    assert not (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "nope": True})
     assert not (await client.receive_json())["success"]
 

@@ -23,11 +23,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
+    CONF_PHONE_HEADER,
     DEFAULTS,
     DOMAIN,
     PANEL_ICON,
     PANEL_PATH,
     PANEL_URL,
+    PHONE_HEADERS,
     SIGNAL_CHANGED,
     SOURCE_DEFAULTS,
     TITLES,
@@ -112,7 +114,11 @@ def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/update_settings", **{vol.Optional(key): bool for key in DEFAULTS}}
+    {
+        vol.Required("type"): f"{DOMAIN}/update_settings",
+        **{vol.Optional(key): bool for key in DEFAULTS if key != CONF_PHONE_HEADER},
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
+    }
 )
 @websocket_api.require_admin
 @websocket_api.async_response

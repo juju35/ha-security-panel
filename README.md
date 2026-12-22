@@ -121,6 +121,7 @@ In the panel's **Settings** tab, for administrators:
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
+| Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
 
 ### Diagnostics
@@ -157,6 +158,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ### Animations
 

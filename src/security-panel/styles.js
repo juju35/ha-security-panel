@@ -88,6 +88,7 @@ button.t { cursor:pointer; } button.t:hover { background:color-mix(in srgb, var(
 .day { margin:14px 0 2px; font-size:12.5px; font-weight:700; color:var(--sp-muted); } .day:first-child { margin-top:0; }
 .empty { padding:26px 16px; text-align:center; color:var(--sp-muted); font-size:14px; line-height:1.5; } .empty .b { margin-top:14px; }
 .note { margin:12px 0 0; font-size:13px; line-height:1.5; color:var(--sp-muted); }
+.phone { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; padding:9px 0 0; font-size:14px; } .phone span { display:flex; gap:8px; } .phone [aria-pressed=true] { color:var(--sp-blue); border-color:currentColor; }
 label.set { display:flex; align-items:center; gap:12px; padding:9px 0; font-size:14px; cursor:pointer; } label.set input { width:18px; height:18px; flex:none; accent-color:var(--sp-blue); }
 .found { display:flex; justify-content:space-between; padding:7px 0; font-size:14px; border-top:1px solid var(--sp-line); } .found:first-of-type { border-top:0; }
 .ask { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:16px; background:rgba(10,14,22,.45); }
