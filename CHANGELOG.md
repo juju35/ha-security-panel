@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-22
+
+### Fixes
+- The integration has its logo beside its icon in Home Assistant, and the README shows the logos of what it works with.
+
 ## 1.0.0 - 2026-12-22
 
 ### Features

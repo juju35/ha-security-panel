@@ -12,12 +12,35 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/custom_components/security_panel/brand/icon.png" alt="Security Panel" width="120"></p>
 
+<p align="center">
+  <a href="https://github.com/nielsfaber/alarmo"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/alarmo.png" alt="Alarmo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://ring.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/ring.png" alt="Ring" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.verisure.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/verisure.png" alt="Verisure" height="48"></a>&nbsp;&nbsp;
+  <a href="https://nuki.io"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/nuki.png" alt="Nuki" height="48"></a>&nbsp;&nbsp;
+  <a href="https://august.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/august.png" alt="August" height="48"></a>&nbsp;&nbsp;
+  <a href="https://yalehome.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/yale.png" alt="Yale" height="48"></a>&nbsp;&nbsp;
+  <a href="https://csa-iot.org/all-solutions/matter/"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/matter.png" alt="Matter" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.z-wave.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zwave_js.png" alt="Z-Wave" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.home-assistant.io/integrations/zha/"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zha.png" alt="ZHA" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.zigbee2mqtt.io"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" height="48"></a>&nbsp;&nbsp;
+  <a href="https://reolink.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/reolink.png" alt="Reolink" height="48"></a>&nbsp;&nbsp;
+  <a href="https://ui.com/camera-security"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/unifiprotect.png" alt="UniFi Protect" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.onvif.org"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/onvif.png" alt="ONVIF" height="48"></a>&nbsp;&nbsp;
+  <a href="https://frigate.video"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/frigate.png" alt="Frigate" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.tapo.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/tapo.png" alt="Tapo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.netatmo.com"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/netatmo.png" alt="Netatmo" height="48"></a>
+</p>
+
 Home Assistant integration that adds a **Security** panel to the sidebar and answers one question: **is everything closed?**
 The doors, windows, garage doors, gates and locks still open, with the button that closes them; the alarm and its modes;
 the cameras, live; the smoke, gas, carbon monoxide and leak detectors; who is home, and what happened lately. It finds
 them all by itself, whatever their brand.
 
-<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="700"></p>
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-security-panel&category=integration)
+
+| Overview | Overview, dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
 
 ## Features
 
@@ -32,59 +55,19 @@ them all by itself, whatever their brand.
 - **Illustrated top bar** that follows the home: the shield, its lock and each sensor take the colour of their state; it folds while scrolling and on a phone; night with a dark theme
 - Nothing to list by hand, everything set up from the interface, 22 languages
 
-## Screenshots
-
-### The top bar
-
-A radar turns around the shield; what is open or in alert is ringed (still when the system asks for reduced motion).
-
-| Light | Dark |
-|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open.gif" alt="Top bar, two things open" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open-dark.gif" alt="Top bar, two things open, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm.gif" alt="Top bar, alarm triggered" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm-dark.gif" alt="Top bar, alarm triggered, dark" width="400"> |
-
-### Overview, leaving and an alert
-
-| Light | Dark |
-|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving.png" alt="Leaving: what will be closed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving-dark.png" alt="Leaving: what will be closed, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert.png" alt="A water leak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert-dark.png" alt="A water leak, dark" width="400"> |
-
-### Openings, cameras and detectors
-
-| Light | Dark |
-|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings.png" alt="Openings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings-dark.png" alt="Openings tab, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
-
-### Activity and settings
-
-| Light | Dark |
-|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
-
-### On a phone
-
-| Light | Dark |
-|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
-
 ## Supported integrations
 
 The panel reads Home Assistant's own kinds of entities, so any integration that provides them works:
 
-| What | Entities |
-|---|---|
-| Alarm | [`alarm_control_panel`](https://www.home-assistant.io/integrations/alarm_control_panel/): [Alarmo](https://github.com/nielsfaber/alarmo), [Manual](https://www.home-assistant.io/integrations/manual/), [Ring](https://www.home-assistant.io/integrations/ring/), [Verisure](https://www.home-assistant.io/integrations/verisure/)… |
-| Locks | [`lock`](https://www.home-assistant.io/integrations/lock/): [Nuki](https://www.home-assistant.io/integrations/nuki/), [August](https://www.home-assistant.io/integrations/august/), [Matter](https://www.home-assistant.io/integrations/matter/), [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/)… |
-| Openings | [`binary_sensor`](https://www.home-assistant.io/integrations/binary_sensor/) of class `door`, `window`, `garage_door`, `opening`; [`cover`](https://www.home-assistant.io/integrations/cover/) of class `door`, `window`, `garage`, `gate`, and `shutter` when chosen |
-| Cameras | [`camera`](https://www.home-assistant.io/integrations/camera/): [Reolink](https://www.home-assistant.io/integrations/reolink/), [UniFi Protect](https://www.home-assistant.io/integrations/unifiprotect/), [ONVIF](https://www.home-assistant.io/integrations/onvif/), [Frigate](https://github.com/blakeblackshear/frigate-hass-integration), [Tapo Cameras](https://github.com/juju35/ha-tapo)… |
-| Detectors | `binary_sensor` of class `smoke`, `carbon_monoxide`, `gas`, `moisture`, `tamper`, `motion`, `occupancy` |
-| Doorbell | [`event`](https://www.home-assistant.io/integrations/event/) of class `doorbell` |
-| People | [`person`](https://www.home-assistant.io/integrations/person/) |
+| What | Entities | Integrations, among others |
+|---|---|---|
+| Alarm | [`alarm_control_panel`](https://www.home-assistant.io/integrations/alarm_control_panel/) | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/alarmo.png" alt="Alarmo" width="16"> [Alarmo](https://github.com/nielsfaber/alarmo), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/ring.png" alt="Ring" width="16"> [Ring](https://www.home-assistant.io/integrations/ring/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/verisure.png" alt="Verisure" width="16"> [Verisure](https://www.home-assistant.io/integrations/verisure/), [Manual](https://www.home-assistant.io/integrations/manual/) |
+| Locks | [`lock`](https://www.home-assistant.io/integrations/lock/) | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/nuki.png" alt="Nuki" width="16"> [Nuki](https://www.home-assistant.io/integrations/nuki/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/august.png" alt="August" width="16"> [August](https://www.home-assistant.io/integrations/august/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/yale.png" alt="Yale" width="16"> [Yale](https://www.home-assistant.io/integrations/yale/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/matter.png" alt="Matter" width="16"> [Matter](https://www.home-assistant.io/integrations/matter/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zwave_js.png" alt="Z-Wave" width="16"> [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zha.png" alt="ZHA" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io) |
+| Openings | [`binary_sensor`](https://www.home-assistant.io/integrations/binary_sensor/) of class `door`, `window`, `garage_door`, `opening`; [`cover`](https://www.home-assistant.io/integrations/cover/) of class `door`, `window`, `garage`, `gate`, and `shutter` when chosen | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zha.png" alt="ZHA" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zwave_js.png" alt="Z-Wave" width="16"> [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/matter.png" alt="Matter" width="16"> [Matter](https://www.home-assistant.io/integrations/matter/) |
+| Cameras | [`camera`](https://www.home-assistant.io/integrations/camera/) | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/reolink.png" alt="Reolink" width="16"> [Reolink](https://www.home-assistant.io/integrations/reolink/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/unifiprotect.png" alt="UniFi Protect" width="16"> [UniFi Protect](https://www.home-assistant.io/integrations/unifiprotect/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/onvif.png" alt="ONVIF" width="16"> [ONVIF](https://www.home-assistant.io/integrations/onvif/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/frigate.png" alt="Frigate" width="16"> [Frigate](https://github.com/blakeblackshear/frigate-hass-integration), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/tapo.png" alt="Tapo" width="16"> [Tapo](https://github.com/juju35/ha-tapo), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/netatmo.png" alt="Netatmo" width="16"> [Netatmo](https://www.home-assistant.io/integrations/netatmo/) |
+| Detectors | `binary_sensor` of class `smoke`, `carbon_monoxide`, `gas`, `moisture`, `tamper`, `motion`, `occupancy` | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zha.png" alt="ZHA" width="16"> [ZHA](https://www.home-assistant.io/integrations/zha/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zigbee2mqtt.png" alt="Zigbee2MQTT" width="16"> [Zigbee2MQTT](https://www.zigbee2mqtt.io), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/zwave_js.png" alt="Z-Wave" width="16"> [Z-Wave](https://www.home-assistant.io/integrations/zwave_js/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/matter.png" alt="Matter" width="16"> [Matter](https://www.home-assistant.io/integrations/matter/) |
+| Doorbell | [`event`](https://www.home-assistant.io/integrations/event/) of class `doorbell` | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/ring.png" alt="Ring" width="16"> [Ring](https://www.home-assistant.io/integrations/ring/), <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/images/unifiprotect.png" alt="UniFi Protect" width="16"> [UniFi Protect](https://www.home-assistant.io/integrations/unifiprotect/) |
+| People | [`person`](https://www.home-assistant.io/integrations/person/) | Home Assistant's own |
 
 ## Prerequisites
 
@@ -140,6 +123,50 @@ In the panel's **Settings** tab, for administrators:
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
 
+### Diagnostics
+
+To report a problem, download the diagnostics from **Settings → Devices & services → Security Panel → ⋮ → Download diagnostics** and attach them to the issue (they only count what was found: no name, no state).
+
+## Screenshots
+
+### Overview, leaving and an alert
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving.png" alt="Leaving: what will be closed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving-dark.png" alt="Leaving: what will be closed, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert.png" alt="A water leak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert-dark.png" alt="A water leak, dark" width="400"> |
+
+### Openings, cameras and detectors
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings.png" alt="Openings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings-dark.png" alt="Openings tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
+
+### Activity and settings
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
+
+### On a phone
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
+
+### Animations
+
+**Top bar**: a radar turns around the shield; what is open or in alert is ringed (still when the system asks for reduced motion).
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open.gif" alt="Top bar, two things open" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-open-dark.gif" alt="Top bar, two things open, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm.gif" alt="Top bar, alarm triggered" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/banner-alarm-dark.gif" alt="Top bar, alarm triggered, dark" width="400"> |
+
 ## How it works
 
 - Hidden and disabled entities, groups and diagnostic sensors are left out; hide an entity in Home Assistant to take it out of the panel
@@ -151,7 +178,13 @@ In the panel's **Settings** tab, for administrators:
 - The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
 
-To report a problem, download the diagnostics from **Settings → Devices & services → Security Panel → ⋮ → Download diagnostics** and attach them to the issue (they only count what was found: no name, no state).
+To debug:
+
+```yaml
+logger:
+  logs:
+    custom_components.security_panel: debug
+```
 
 ## Development
 
@@ -161,7 +194,7 @@ pip install -r requirements_test.txt && pytest
 npm run screenshots             # README captures (Playwright + ffmpeg)
 ```
 
-The panel is written as modules in `src/`; `npm run build` assembles the files the integration serves (not committed).
+The panel is written as modules in `src/`; `npm run build` assembles the files the integration serves (not committed). The screenshots are rendered by the **Screenshots** workflow on each pull request and committed to its branch by the screenshots bot.
 
 ### Releasing
 

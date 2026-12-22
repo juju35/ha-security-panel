@@ -57,7 +57,9 @@ carries the new version, updated together in one commit:
 ## README layout
 - Header order: H1, then the badge row, then the repo's **own logo** centered under the badges —
   `<p align="center"><img src=".../custom_components/security_panel/brand/icon.png" width="120"></p>`.
-- No brand logos: the panel works with any brand.
+- **Brand logos**: right after the own logo, a centered `<p align="center">` row of the logos of the integrations named in
+  `## Supported integrations` (`images/*.png`, `height="48"`), each linking to the brand site; the same at `width="16"` in the table.
+  A dark logo is on a white tile, readable on a dark page.
 - Keep image `width`/`height` bounded so it doesn't render oversized (HACS/Marketplace).
 - The README is consumed by the **homeassistant-projects** showcase site at build — keep its
   structure intact. Keep the **Marketplace** install section (badge/button, "Settings →
