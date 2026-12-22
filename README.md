@@ -72,6 +72,8 @@ The panel reads Home Assistant's own kinds of entities, so any integration that 
 ## Prerequisites
 
 - Home Assistant 2025.8 or later
+- At least one thing to watch: a lock, a door or window sensor, a motorised opening, a camera, a detector or an alarm, from any integration
+- For the doors and windows, the right **device class** on their sensors (*Door*, *Window*, *Garage door*…): an entity's settings, **Show as**, change it
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -93,7 +95,9 @@ Or manually:
 
 ### Manual
 
-Copy `custom_components/security_panel/` to `/config/custom_components/security_panel/`, then restart Home Assistant.
+1. Download `security_panel.zip` from the [latest release](https://github.com/juju35/ha-security-panel/releases/latest)
+2. Extract it to `/config/custom_components/security_panel/`
+3. Restart Home Assistant and add the **Security Panel** integration
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
@@ -101,6 +105,21 @@ Copy `custom_components/security_panel/` to `/config/custom_components/security_
 [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=security_panel)
 
 **Settings → Devices & services → Add integration → Security Panel**. The **Security** panel is then in the sidebar.
+
+### Tabs
+
+The panel is at `/security-panel`, and each tab has an address of its own to link to from a dashboard:
+
+| Tab | Address | What it shows |
+|---|---|---|
+| **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
+| **Openings** | `/security-panel/openings` | Every lock, door, window, garage door and gate, by kind, with its state, how long it has been open, a low battery and its button |
+| **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls |
+| **Detectors** | `/security-panel/detectors` | Smoke, carbon monoxide, gas, water leaks, motion and tampering, those in alert first |
+| **Activity** | `/security-panel/activity` | What happened over 24 hours or 7 days, by day, with filters: openings, alarm, detectors, people |
+| **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
+
+A tab with nothing to show is hidden. The alarm's modes are in the top bar of them all. The integration creates no entity.
 
 ### Options
 
@@ -210,8 +229,8 @@ The integration and the panel follow the language of Home Assistant. Currently s
 
 | Language | Code |
 |---|---|
-| English | `en` |
 | Français | `fr` |
+| English | `en` |
 | Deutsch | `de` |
 | Español | `es` |
 | Српски | `sr` |
@@ -233,6 +252,12 @@ The integration and the panel follow the language of Home Assistant. Currently s
 | Slovenščina | `sl` |
 | Latviešu | `lv` |
 | Ελληνικά | `el` |
+
+Contributions for additional languages are welcome!
+
+## Credits
+
+The brand names and logos shown belong to their owners and are used only to identify the integrations this panel works with. This project is not affiliated with or endorsed by any of them.
 
 ## License
 
