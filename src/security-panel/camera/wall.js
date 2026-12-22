@@ -192,6 +192,8 @@ export class HcFrigatePlayer extends HcFittedPlayer {
 
   _close() {
     this._run++;
+    // A session given up while its path was being signed: the next one may start
+    this._starting = false;
     clearTimeout(this._timer);
     this._timer = null;
     if (this._ws) {

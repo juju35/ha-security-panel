@@ -2,7 +2,7 @@
 // place (hcMorph), so that a new state never restarts a camera, an animation or a form. Clicks are handled once on the
 // shadow root through data-act attributes.
 import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./model.js";
-import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
+import { SECURITY_TABS, secAgo, secClock, secDay, secDayName, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
 import { secActivity, secActivitySources, secFetchActivity, secKindIcon } from "./activity.js";
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
@@ -77,7 +77,11 @@ export class SecurityPanel extends HTMLElement {
     if (first) this._load();
     this.classList.toggle("night", !!h?.themes?.darkMode);
     if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
-    this._render();
+    // Home Assistant sends every state of the home: the page is drawn again only for its own entities. The camera
+    // walls follow more of them (motion, sound, lamps) and skip what does not concern them.
+    if (first || !this._ids || this._ids.some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
+    else this._feedWalls();
+    this._themes = h.themes;
   }
 
   get hass() {
@@ -114,6 +118,9 @@ export class SecurityPanel extends HTMLElement {
       this._inv = await this._hass.callWS({ type: "security_panel/inventory" });
       this._sources = secActivitySources(this._inv);
       this._watched = [...this._sources.keys()];
+      const { alarms, locks, openings, detectors, cameras, people } = this._inv;
+      this._ids = [...alarms, ...locks, ...openings, ...detectors, ...people].flatMap((i) => (i.battery ? [i.entity, i.battery] : [i.entity]));
+      for (const c of cameras) this._ids.push(c.camera, ...(c.privacy ? [c.privacy] : []));
       this._fetchActivity();
     } catch (err) {
       this._err = err?.code === "unauthorized" ? "denied" : err?.message || String(err);
@@ -220,10 +227,14 @@ export class SecurityPanel extends HTMLElement {
   _planStep(model) {
     const d = this._dlg;
     if (d?.kind !== "plan" || !d.running) return;
-    const open = new Set(model.open.map((i) => i.entity));
-    if (d.auto.some((i) => open.has(i.entity))) return;
+    // Known closed, not just no longer open: one that stops answering on the way holds the alarm back
+    if (!d.auto.every((i) => this._isClosed(model, i.entity))) return;
     this._dlg = null;
     if (d.arm) this._arm(d.arm, d.code);
+  }
+
+  _isClosed(model, id) {
+    return [...model.locks, ...model.openings].find((i) => i.entity === id)?.open === false;
   }
 
   async _setting(key, value) {
@@ -348,6 +359,11 @@ export class SecurityPanel extends HTMLElement {
       wall._panelSig = sig;
       wall.setConfig(config);
     }
+    // The wall knows the quality once fed (this browser's choice, or the cameras' own selects): the switch follows it
+    const quality = this.shadowRoot.querySelector('sp-camera-wall[data-keep="all"]')?.quality;
+    if (!quality || quality === this._quality) return;
+    this._quality = quality;
+    this._render();
   }
 
   _attachFold() {
@@ -615,7 +631,7 @@ export class SecurityPanel extends HTMLElement {
       const cam = hcCamera(this._hass, c, i);
       return cam.sd || cam.sdStream || cam.quality;
     });
-    const quality = this.shadowRoot.querySelector('sp-camera-wall[data-keep="all"]')?.quality || "hd";
+    const quality = this._quality || "hd";
     const opt = (q) => `<button class="b${q === quality ? " on" : ""}" role="radio" aria-checked="${q === quality}" data-act="quality" data-arg="${q}">${this._e(q)}</button>`;
     const bar = light ? `<div class="bar" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</div>` : "";
     return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
@@ -645,15 +661,15 @@ export class SecurityPanel extends HTMLElement {
     const filter = groups.includes(this._filter) ? this._filter : "all";
     const chip = (act, arg, label, on) => `<button class="b${on ? " on" : ""}" aria-pressed="${on}" data-act="${act}" data-arg="${arg}">${this._e(label)}</button>`;
     const bar = `<div class="bar">${groups.length > 2 ? groups.map((g) => chip("filter", g, `f_${g}`, g === filter)).join("") : ""}<span class="sp"></span>${chip("hours", 24, "d_24h", this._hours === 24)}${chip("hours", 168, "d_7d", this._hours === 168)}</div>`;
-    const day = (t) => new Date(t).toDateString();
-    const today = Date.now();
+    const now = Date.now();
+    const [today, yesterday] = [secDay(this._hass, now), secDay(this._hass, now - 86400000)];
     let last = null;
     let html = "";
     for (const e of rows.filter((r) => filter === "all" || r.group === filter)) {
-      const d = day(e.t);
+      const d = secDay(this._hass, e.t);
       if (d !== last) {
         last = d;
-        const label = d === day(today) ? this._t("today") : d === day(today - 86400000) ? this._t("yesterday") : new Intl.DateTimeFormat(this._lang, { weekday: "long", day: "numeric", month: "long" }).format(e.t);
+        const label = d === today ? this._t("today") : d === yesterday ? this._t("yesterday") : secDayName(this._hass, e.t);
         html += `<div class="day">${secEsc(label)}</div>`;
       }
       html += this._eventRow(e);
@@ -688,9 +704,10 @@ export class SecurityPanel extends HTMLElement {
     let html;
     if (d.kind === "plan") {
       const { auto, hand, arm } = this._planOf(d);
-      const open = new Set(this._model().open.map((i) => i.entity));
-      const alarm = this._model().alarm;
-      const step = (i) => this._tile({ tone: d.running && !open.has(i.entity) ? "ok" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.act), end: d.running && !open.has(i.entity) ? secIcon("mdi:check") : "" });
+      const model = this._model();
+      const { alarm } = model;
+      const done = (i) => d.running && this._isClosed(model, i.entity);
+      const step = (i) => this._tile({ tone: done(i) ? "ok" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.act), end: done(i) ? secIcon("mdi:check") : "" });
       const doing = auto.map(step).join("") + (arm ? this._tile({ tone: "info", icon: arm.icon, name: alarm.name, text: this._t(`m_${arm.key}`) }) : "");
       const left = hand.map((i) => this._tile({ tone: i.open === null ? "idle" : "warn", icon: secKindIcon(i.kind, true), name: i.name, text: this._t(i.word), note: i.area })).join("");
       html =

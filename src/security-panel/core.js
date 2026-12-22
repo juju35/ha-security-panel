@@ -275,12 +275,19 @@ export const secAgo = (lang, t, now) => {
   return fmt.format(Math.round(s / 86400), "day");
 };
 
+const secZone = (hass) => (hass?.locale?.time_zone === "server" ? hass?.config?.time_zone : undefined);
+
+/** The day of a date (2026-12-22), in Home Assistant's own time zone. */
+export const secDay = (hass, t) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: secZone(hass) }).format(t);
+
+/** A day in words, in the same time zone as secDay. */
+export const secDayName = (hass, t) => new Intl.DateTimeFormat(secLang(hass), { weekday: "long", day: "numeric", month: "long", timeZone: secZone(hass) }).format(t);
+
 /** The clock of a date, in Home Assistant's own 12 or 24 hour format and time zone. */
 export const secClock = (hass, t) => {
   const f = hass?.locale?.time_format;
-  const opt = { hour: "2-digit", minute: "2-digit" };
+  const opt = { hour: "2-digit", minute: "2-digit", timeZone: secZone(hass) };
   if (f === "12") opt.hour12 = true;
   else if (f === "24") opt.hourCycle = "h23";
-  if (hass?.locale?.time_zone === "server" && hass?.config?.time_zone) opt.timeZone = hass.config.time_zone;
   return new Intl.DateTimeFormat(f === "system" ? undefined : secLang(hass), opt).format(t);
 };

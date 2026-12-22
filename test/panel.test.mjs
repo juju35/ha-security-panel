@@ -209,6 +209,57 @@ test("leaving: closes first, arms once everything asked is closed", async () => 
   assert.equal(el._dlg, null);
 });
 
+test("leaving: a door that stops answering on the way holds the alarm back", async () => {
+  const { el, calls } = await panel();
+  click(el, "plan", "away");
+  el._confirm();
+  const garage = (state) => ({ ...states, "cover.garage_door": { ...states["cover.garage_door"], state } });
+  el._hass = { ...el._hass, states: garage("unavailable") };
+  el._planStep(el._model());
+  assert.deepEqual(services(calls).map((c) => c.service), ["cover.close_cover"]);
+  assert.ok(el._dlg.running);
+  el._hass = { ...el._hass, states: garage("closed") };
+  el._planStep(el._model());
+  assert.equal(services(calls)[1].service, "alarm_control_panel.alarm_arm_away");
+});
+
+test("cameras: the HD / SD switch follows what the wall plays, from the first display", async () => {
+  const { el, body } = await panel();
+  // A Tapo camera, which has a quality select of its own
+  const camera = el._inv.cameras[0].camera;
+  const select = `select.${camera.split(".")[1]}_stream_quality`;
+  const entities = { [camera]: { entity_id: camera, device_id: "d", platform: "tapo_cameras" }, [select]: { entity_id: select, device_id: "d", platform: "tapo_cameras" } };
+  el._hass = { ...el._hass, entities, states: { ...el._hass.states, [select]: { entity_id: select, state: "sd", attributes: { options: ["hd", "sd"] } } } };
+  body("cameras");
+  const wall = { dataset: { keep: "all" }, quality: "sd", setConfig() {} };
+  el.shadowRoot.querySelector = (sel) => (sel.startsWith("sp-camera-wall") ? wall : null);
+  el.shadowRoot.querySelectorAll = (sel) => (sel === "sp-camera-wall" ? [wall] : []);
+  el._feedWalls();
+  assert.match(body("cameras"), /aria-checked="true" data-act="quality" data-arg="sd"/);
+});
+
+test("the page is drawn again for its own entities only", async () => {
+  const { el } = await panel();
+  let drawn = 0;
+  el._render = () => drawn++;
+  const next = (id, state) => ({ ...el.hass, states: { ...el.hass.states, [id]: { entity_id: id, state, attributes: {} } } });
+  el.hass = next("sensor.power", "412");
+  assert.equal(drawn, 0);
+  el.hass = next("lock.side_door", "unlocked");
+  el.hass = next("sensor.hallway_smoke_battery", "9");
+  el.hass = next("switch.garden_privacy", "on");
+  assert.equal(drawn, 3);
+});
+
+test("activity: the days in Home Assistant's time zone, like the clock", async () => {
+  const { el, body } = await panel();
+  el._hass = { ...el._hass, locale: { ...el._hass.locale, time_zone: "server" }, config: { time_zone: "Pacific/Auckland" } };
+  // 21:43 UTC is already the next morning there: the whole evening is today
+  const html = body("activity");
+  assert.match(html, /Today<\/div><div class="ev ok"><time>10:18/);
+  assert.match(html, /Yesterday/);
+});
+
 test("leaving: cancelled while closing, the alarm is not armed", async () => {
   const { el, calls } = await panel();
   click(el, "plan", "away");
