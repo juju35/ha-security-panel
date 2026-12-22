@@ -584,7 +584,15 @@ export class SecurityCameraWall extends HTMLElement {
   }
 
   set hass(hass) {
+    const before = this._hass;
     this._hass = hass;
+    // Home Assistant sends every state of the home: the cameras are looked at again when one of their entities changed,
+    // and every half minute for what the registry does not say (a stream that appears, a class that comes back).
+    if (before && this._follows(before, hass)) {
+      this._loadStream();
+      return;
+    }
+    this._followedAt = Date.now();
     this._viewRendered = false;
     this._update();
     // _renderView has just synced the tiles it rendered: no second pass over them.
@@ -593,6 +601,25 @@ export class SecurityCameraWall extends HTMLElement {
       // A failed player load is retried on every update until it succeeds, not only when the grid changes.
       this._loadStream();
     }
+  }
+
+  /** Whether nothing the wall shows changed between two updates. */
+  _follows(before, hass) {
+    if (!this._tiles || Date.now() - (this._followedAt || 0) > 30000) return false;
+    if (before.entities !== hass.entities || before.devices !== hass.devices || before.connection !== hass.connection) return false;
+    if (before.states === hass.states) return true;
+    if (this._idsOf?.config !== this._config || this._idsOf.entities !== hass.entities) {
+      const ids = new Set();
+      const add = (v) => {
+        if (typeof v === 'string') {
+          if (/^[a-z_]+\.\w+$/.test(v)) ids.add(v);
+        } else if (v && typeof v === 'object') for (const x of Object.values(v)) add(x);
+      };
+      add(this._cameras());
+      add(this._config.quality_entity);
+      this._idsOf = { config: this._config, entities: hass.entities, ids: [...ids] };
+    }
+    return this._idsOf.ids.every((id) => before.states[id] === hass.states[id]);
   }
 
   // The live parts of the card follow the page and the viewport: players and snapshot refresh.

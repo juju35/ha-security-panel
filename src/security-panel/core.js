@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "1.0.1";
+export const SECURITY_PANEL_VERSION = "1.0.2";
 export const SECURITY_TABS = ["overview", "openings", "cameras", "detectors", "activity", "settings"];
 
 export const SECURITY_PANEL_EN = {

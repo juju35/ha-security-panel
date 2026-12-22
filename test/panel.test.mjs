@@ -209,6 +209,21 @@ test("leaving: closes first, arms once everything asked is closed", async () => 
   assert.equal(el._dlg, null);
 });
 
+test("leaving: what is already closing is waited for too, and not asked again", async () => {
+  const { el, calls } = await panel();
+  const garage = (state) => ({ ...states, "cover.garage_door": { ...states["cover.garage_door"], state } });
+  el._hass = { ...el._hass, states: garage("closing") };
+  click(el, "plan", "away");
+  assert.match(el._dialogHtml(), /Garage door.*Closing/s);
+  el._confirm();
+  el._planStep(el._model());
+  assert.deepEqual(services(calls), []);
+  assert.ok(el._dlg.running);
+  el._hass = { ...el._hass, states: garage("closed") };
+  el._planStep(el._model());
+  assert.deepEqual(services(calls).map((c) => c.service), ["alarm_control_panel.alarm_arm_away"]);
+});
+
 test("leaving: a lock that jams on the way is said once, and holds the alarm back", async () => {
   const { el } = await panel();
   click(el, "plan", "away");
