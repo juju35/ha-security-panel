@@ -221,7 +221,7 @@ The panel is written as modules in `src/`; `npm run build` assembles the files t
 
 1. Bump the version in `custom_components/security_panel/manifest.json`, `const.py`, `src/security-panel/core.js`, `package.json` and `package-lock.json`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-security-panel/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the GitHub release with the changelog sections as notes
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it creates the tag and the GitHub release with the changelog sections as notes
 
 ## Translations
 
