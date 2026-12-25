@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Alarm** tab, for the administrators of a home with Alarmo, in three views. **Modes**: the modes of each area and their delays, the areas, the master alarm, what happens after an alarm, MQTT. **Codes**: when a code is asked, its format, and the users with their rights and areas. **Notifications**: who is told, when and with which message, and the actions on a siren, a light, a lock or a cover. Deleting asks first and says what goes with it.
+
 ## 2.1.0 - 2026-12-25
 
 ### Features

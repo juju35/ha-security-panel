@@ -15,7 +15,7 @@ const SEC_FILTERS = {
 };
 const SEC_FILTER_NAMES = { all: "f_all", close: "sf_close", openings: "f_openings", locks: "k_locks", motion: "k_motion", alerts: "sf_alerts" };
 const SEC_OTHERS_SHOWN = 40;
-const secMdi = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
+export const secMdi = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
 /** What the panel's element gains for this tab. */
 export const SecSensorsTab = (Base) =>
@@ -34,8 +34,7 @@ export const SecSensorsTab = (Base) =>
 
     /** What was edited or unfolded and is no longer in the alarm. */
     _forget() {
-      const { sensors, groups } = this._alarm.data || { sensors: {}, groups: {} };
-      const gone = (id) => (id.startsWith("g:") ? id !== "g:new" && !groups[id.slice(2)] : !sensors[id]);
+      const gone = (id) => !id.includes(":new") && !this._lookup(id);
       for (const id of Object.keys(this._drafts)) if (gone(id)) delete this._drafts[id];
       for (const id of this._sOpen) if (gone(id)) this._sOpen.delete(id);
     }
@@ -46,9 +45,14 @@ export const SecSensorsTab = (Base) =>
 
     // ----- the form of a sensor or of a group: what is stored, under what was changed -----
 
+    /** What Alarmo has under an id: a sensor (its entity), a group ("g:…"). */
+    _lookup(id) {
+      const { sensors, groups } = this._alarm.data || { sensors: {}, groups: {} };
+      return id.startsWith("g:") ? groups[id.slice(2)] : sensors[id];
+    }
+
     _stored(id) {
-      const { sensors, groups } = this._alarm.data;
-      return (id.startsWith("g:") ? groups[id.slice(2)] : sensors[id]) || {};
+      return this._lookup(id) || {};
     }
 
     _val(id, f) {
@@ -111,7 +115,7 @@ export const SecSensorsTab = (Base) =>
       const silent = (r) => (r.item.open ?? r.item.on ?? null) === null || r.lock?.open === null;
       const rank = (r) => (active(r) ? 0 : silent(r) ? 1 : this._alarm.data && !r.sensor ? 3 : 2);
       const sorted = [...rows].sort((a, b) => rank(a) - rank(b) || a.item.name.localeCompare(b.item.name));
-      if (this._sOpen.size && this._sOrder) {
+      if (this._sOrder && [...this._sOpen].some((id) => !id.includes(":") || id.startsWith("g:"))) {
         const at = (r) => (this._sOrder.indexOf(r.id) + 1 || Infinity);
         sorted.sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
       } else this._sOrder = sorted.map((r) => r.id);
@@ -192,9 +196,11 @@ export const SecSensorsTab = (Base) =>
       return this._field(label, "", `<select class="in" data-field="${f}" data-arg="${secEsc(id)}" aria-label="${secEsc(label)}">${options.map(([v, name]) => `<option value="${secEsc(v)}"${v === value ? " selected" : ""}>${secEsc(name)}</option>`).join("")}</select>`);
     }
 
-    _input(id, f, label, { type = "text", unit = "", least = 0 } = {}) {
-      const kind = type === "number" ? `type="number" inputmode="numeric" min="${least}"` : 'type="text" maxlength="100"';
-      return this._field(label, "", `<span class="unit"><input class="in" ${kind} data-field="${f}" data-arg="${secEsc(id)}" value="${secEsc(this._val(id, f) ?? "")}" aria-label="${secEsc(label)}">${secEsc(unit)}</span>`);
+    _input(id, f, label, { type = "text", unit = "", least = 0, most = 100, hint = "", cls = "" } = {}) {
+      const secret = type === "password" || type === "pin";
+      const kind = type === "number" ? `type="number" inputmode="numeric" min="${least}"` : secret ? `type="password" autocomplete="new-password"${type === "pin" ? ' inputmode="numeric"' : ""}` : `type="text" maxlength="${most}"`;
+      // A code is never written in the page: the field alone holds it
+      return this._field(label, hint, `<span class="unit"><input class="in" ${kind} data-field="${f}" data-arg="${secEsc(id)}"${secret ? "" : ` value="${secEsc(this._val(id, f) ?? "")}"`} aria-label="${secEsc(label)}">${secEsc(unit)}</span>`, cls);
     }
 
     _formEnd(id, remove, save) {
@@ -376,14 +382,17 @@ export const SecSensorsTab = (Base) =>
     }
 
     /** One write at a time; its form is folded once it is done, and stays as it is when Alarmo refuses. */
-    async _write(id, writes) {
+    async _write(id, writes, { keep = false } = {}) {
       if (this._saving) return false;
       this._saving = true;
       this._render();
       try {
         await this._alarm.write(this._hass, writes);
-        delete this._drafts[id];
-        this._sOpen.delete(id);
+        // A switch of a folded row leaves a form under way as it is
+        if (!keep) {
+          delete this._drafts[id];
+          this._sOpen.delete(id);
+        }
         this._say(this._t("al_saved"));
         return true;
       } catch (err) {

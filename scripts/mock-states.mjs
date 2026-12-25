@@ -80,7 +80,11 @@ export const scenarios = {
   alarm: { ...states, ...change("alarm_control_panel.home", "triggered", 1), ...change("cover.garage_door", "closed", 70), ...change("binary_sensor.bathroom_window", "off", 30), ...change("binary_sensor.side_door", "on", 1) },
 };
 
-// ── The alarm of the same home, as Alarmo tells it ──
+// ── The alarm of the same home, as Alarmo tells it: an alarm per area under the master one ──
+add("alarm_control_panel.house", "House alarm", "disarmed", 300);
+add("alarm_control_panel.garage", "Garage alarm", "disarmed", 300);
+add("light.hallway", "Hallway light", "off", 90);
+add("notify.phone", "Phone", "unknown", 90);
 const mode = (enabled, exit_time = 60) => ({ enabled, exit_time, entry_time: 30, trigger_time: 180 });
 const alarmArea = (area_id, name) => ({ area_id, name, modes: { armed_away: mode(true), armed_home: mode(true, 0), armed_night: mode(true, 0), armed_vacation: mode(false), armed_custom_bypass: mode(false) } });
 const PERIMETER = ["binary_sensor.front_door", "binary_sensor.kitchen_door", "binary_sensor.kitchen_window", "binary_sensor.bathroom_window", "binary_sensor.bedroom_window", "binary_sensor.living_room_window"];
@@ -90,6 +94,7 @@ const watched = (entity_id, type, modes, more = {}) => ({
   ...more,
 });
 const delayed = { use_exit_delay: true, use_entry_delay: true };
+const automation = (automation_id, name, type, trigger, action) => ({ automation_id, name, type, enabled: true, triggers: [trigger], actions: [action] });
 export const alarmo = {
   "alarmo/areas": { house: alarmArea("house", "House"), garage: alarmArea("garage", "Garage") },
   "alarmo/sensors": Object.fromEntries(
@@ -104,6 +109,16 @@ export const alarmo = {
     ].map((s) => [s.entity_id, s]),
   ),
   "alarmo/sensor_groups": { 1: { group_id: "1", name: "Perimeter", entities: PERIMETER, timeout: 300, event_count: 2 } },
+  "alarmo/config": { code_arm_required: false, code_disarm_required: true, code_mode_change_required: true, code_format: "number", disarm_after_trigger: false, ignore_blocking_sensors_after_trigger: false, trigger_time: 180, master: { enabled: true, name: "Home" }, mqtt: { enabled: false, state_topic: "alarmo/state", command_topic: "alarmo/command", event_topic: "alarmo/event", require_code: true, state_payload: {}, command_payload: {} } },
+  "alarmo/users": Object.fromEntries([["1", "Alex", {}], ["2", "Robin", { is_override_code: true }], ["3", "Guest", { enabled: false, can_arm: false, area_limit: ["house"] }]].map(([user_id, name, more]) => [user_id, { user_id, name, enabled: true, code: "aGFzaGVk", can_arm: true, can_disarm: true, is_override_code: false, code_format: "number", code_length: 4, area_limit: [], ...more }])),
+  "alarmo/automations": Object.fromEntries(
+    [
+      automation("1", "Alarm triggered", "notification", { event: "triggered", area: 0, modes: [] }, { service: "notify.phone", data: { title: "Home", message: "Opened: {{open_sensors}}", data: { push: { sound: "alarm" } } } }),
+      automation("2", "Failed to arm", "notification", { event: "arm_failure", area: 0, modes: [] }, { service: "notify.phone", data: { title: "", message: "Still open: {{open_sensors}}" } }),
+      automation("3", "Hallway light", "action", { event: "pending", area: "house", modes: ["armed_away"] }, { service: "light.turn_on", entity_id: "light.hallway" }),
+    ].map((a) => [a.automation_id, a]),
+  ),
+  "alarmo/entities": [{ entity_id: "alarm_control_panel.home", area_id: 0 }, { entity_id: "alarm_control_panel.house", area_id: "house" }, { entity_id: "alarm_control_panel.garage", area_id: "garage" }],
 };
 
 // ── The same home filmed by Frigate, with recordings of its front door: a folder per day, a file and its picture each ──
