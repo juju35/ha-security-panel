@@ -10,6 +10,7 @@ VERSION = "2.2.0"
 URL_BASE: Final = f"/{DOMAIN}"
 PANEL_URL: Final = f"{URL_BASE}/security-panel.js"
 BADGE_URL: Final = f"{URL_BASE}/security-badge.js"
+HOUSES_URL: Final = f"{URL_BASE}/security-houses.js"
 I18N_URL: Final = f"{URL_BASE}/i18n"
 PANEL_PATH: Final = "security-panel"
 PANEL_ICON: Final = "mdi:shield-home"
@@ -61,6 +62,9 @@ CONF_ADMIN_ONLY: Final = "admin_only"
 # The header on phones: "normal" (90 px) or "tall" (134 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 PHONE_HEADERS: Final = ("normal", "tall")
+# How the overview draws the home (src/security-houses)
+CONF_HOUSE: Final = "house"
+HOUSES: Final = ("country", "chalet", "coastal", "modern", "apartment", "cabin")
 # The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
 CONF_OVERVIEW_CAMERAS: Final = "overview_cameras"
 OVERVIEW_PLACES: Final = 3
@@ -71,6 +75,8 @@ OVERLAY_TIMEOUTS: Final = (0, 5)
 CONF_RECORDINGS: Final = "recordings"
 CONF_RECORDINGS_ADMIN: Final = "recordings_admin_only"
 DEFAULTS: Final = {
+    "show_house": True,
+    CONF_HOUSE: "country",
     "show_cameras": True,
     "overview_all": False,
     "show_people": True,

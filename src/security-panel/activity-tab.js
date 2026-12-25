@@ -184,7 +184,13 @@ export const SecActivityTab = (Base) =>
     }
 
     _onActivity(act, arg) {
-      if (act === "a-day") {
+      // A bar of the overview: its moment, in this tab
+      if (act === "a-bar" && this._tab !== "activity") {
+        this._filter = "all";
+        this._aDay = secDay(this._hass, Number(arg.split("@")[1]));
+        this._aPick = arg;
+        this._go("activity");
+      } else if (act === "a-day") {
         this._aDay = arg;
         this._aPick = null;
       } else this._aPick = this._aPick === arg ? null : arg;

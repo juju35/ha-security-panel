@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from .const import BADGE_URL, DOMAIN, I18N_URL, PANEL_PATH, PANEL_URL, SIGNAL_CHANGED, VERSION
+from .const import BADGE_URL, DOMAIN, HOUSES_URL, I18N_URL, PANEL_PATH, PANEL_URL, SIGNAL_CHANGED, VERSION
 from .panel import async_register_commands, async_register_panel
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -27,6 +27,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(PANEL_URL, str(base / "security-panel.js"), True),
+            StaticPathConfig(HOUSES_URL, str(base / "security-houses.js"), True),
             StaticPathConfig(BADGE_URL, str(base / "security-badge.js"), True),
             StaticPathConfig(I18N_URL, str(base / "i18n"), True),
         ]

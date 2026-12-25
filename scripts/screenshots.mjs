@@ -7,12 +7,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { alarmo, filmed, inventory, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
+import { alarmo, areas, entities, filmed, floors, inventory, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
 import { gifs, shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const panel = readFileSync(`${root}custom_components/security_panel/frontend/security-panel.js`, "utf8");
+const houses = readFileSync(`${root}custom_components/security_panel/frontend/security-houses.js`, "utf8");
 // The panel is an ES module: the page is served from a fake origin.
 const ORIGIN = "http://ha.test";
 // The top bar's animations: one turn of the halo, frozen frame by frame
@@ -85,14 +86,15 @@ const open = async (s) => {
   await page.route(`${ORIGIN}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/panel.js") return route.fulfill({ contentType: "text/javascript", body: panel });
+    if (path === "/security_panel/security-houses.js") return route.fulfill({ contentType: "text/javascript", body: houses });
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width) });
   });
-  await page.exposeFunction("mockWS", mockWS);
+  await page.exposeFunction("mockWS", (msg) => mockWS(msg, s.scenario));
   await page.goto(`${ORIGIN}/`);
   await page.addScriptTag({ content: elements });
   await page.addScriptTag({ url: "/panel.js", type: "module" });
   await page.evaluate(
-    async ({ s, states, inventory, alarmo }) => {
+    async ({ s, states, inventory, alarmo, home }) => {
       if (s.phone) inventory.settings.phone_header = s.phone;
       const answers = { "security_panel/inventory": inventory, ...alarmo, "camera/capabilities": { frontend_stream_types: ["hls"] } };
       await customElements.whenDefined("security-panel");
@@ -102,6 +104,7 @@ const open = async (s) => {
       el.route = { path: `/${s.tab}` };
       el.hass = {
         states,
+        ...home,
         language: "en",
         locale: { language: "en", time_format: "24" },
         user: { is_admin: true },
@@ -112,7 +115,7 @@ const open = async (s) => {
       };
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, alarmo },
+    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, alarmo, home: { areas, floors, entities, devices: {} } },
   );
   await page.waitForTimeout(600);
   // The wall covers the page itself, as where the browser has no fullscreen

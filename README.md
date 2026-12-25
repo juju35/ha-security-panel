@@ -45,6 +45,7 @@ them all by itself, whatever their brand.
 ## Features
 
 - **Is everything closed?** The answer first, then each thing still open with how long it has been, and its **Close** or **Lock** button
+- **The house, room by room**: your areas on their floors in a house cut open, with what is open or in alert said in its room; six types of house to choose from
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
@@ -116,12 +117,14 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 
 | Tab | Address | What it shows |
 |---|---|---|
-| **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
+| **Overview** | `/security-panel/overview` | The answer, **Leaving** and **Going to bed**, the house with the state of each room, what is still open with its button, the cameras, who is home, the latest moments and the last 24 hours |
 | **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls; **Events** and **Recordings** when there are some |
 | **Sensors** | `/security-panel/sensors` | Every lock, door, window, garage door and gate with its state, how long it has been open, a low battery and its button; smoke, carbon monoxide, gas, water leaks, motion and tampering; with [Alarmo](#alarmo), their options in the alarm |
 | **Activity** | `/security-panel/activity` | The last 24 hours on a timeline, a line per thing, or the last 7 days, a line per day; the moments, what is still open and the numbers of the period, with filters: openings, alarm, detectors, people |
 | **Alarm** | `/security-panel/alarm` | With [Alarmo](#alarmo), for administrators: its modes, codes and notifications |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
+
+On the **Overview**, a room of the house shows its sensors when pressed. The rooms are the areas that have a lock, an opening or a detector, on the floors set in **Settings → Areas, labels & zones**; without floors, the bedrooms and the bathrooms are upstairs and the cellar under the ground. A room is furnished after the icon of its area, else after its name. The areas outside (garden, terrace, driveway…) and what is in no area are under the house.
 
 In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.
 
@@ -146,6 +149,8 @@ In the panel's **Settings** tab, for administrators:
 
 | Setting | Default | Description |
 |---|---|---|
+| Show the house, room by room, on the overview | on | Off, or without any area, a tile per family stands for it: locks, doors, windows, detectors… |
+| Type of house | Country house | Country house, chalet, seaside house, modern house, apartment or cabin |
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
 | Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |
@@ -207,6 +212,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-room.png" alt="The sensors of a room" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-room-dark.png" alt="The sensors of a room, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving.png" alt="Leaving: what will be closed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-leaving-dark.png" alt="Leaving: what will be closed, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert.png" alt="A water leak" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alert-dark.png" alt="A water leak, dark" width="400"> |
 

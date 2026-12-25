@@ -26,6 +26,8 @@ import "./alarm.js";
 import "./sensors.js";
 import "./alarm-tab.js";
 import "./activity-tab.js";
+import "./places.js";
+import "./overview-tab.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { SECURITY_LANGS, SECURITY_PANEL_EN, SECURITY_PANEL_VERSION, SECURITY_TABS, secDuration, secT } from "./core.js";
@@ -41,4 +43,6 @@ export { hcRecNext, hcRecOn } from "./camera/recordings-all.js";
 export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecPath, hcRecReady, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
 export { HcTileZoom } from "./camera/zoom.js";
 export { secAlarmNew, secAutomation, secAutomationSave, secBlocks, secGroupSave, secModesSave, secMqttSave, secSensorRows, secSensorSave, secUserSave } from "./alarm.js";
+export { secLights, secPlaces, secRoomKind } from "./places.js";
+export { SECURITY_HOUSES } from "./overview-tab.js";
 export { SecurityPanel } from "./panel.js";

@@ -49,8 +49,16 @@ export const inventory = {
   cameras: [camera("driveway", "Driveway", "drive"), camera("front_door", "Front door", "door"), camera("garden", "Garden", "garden", { privacy: "switch.garden_privacy" })],
   doorbells: [add("event.doorbell", "Doorbell", at(176), 176, { device_class: "doorbell" })],
   people: [add("person.alex", "Alex", "home", 303), add("person.robin", "Robin", "Work", 400), add("person.sam", "Sam", "home", 85)],
-  settings: { show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
+  settings: { show_house: true, house: "country", show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
 };
+
+// The floors and the rooms of the home, as Home Assistant keeps them; the lights that are on this evening
+export const floors = { first: { floor_id: "first", name: "First floor", level: 1 }, ground: { floor_id: "ground", name: "Ground floor", level: 0 }, basement: { floor_id: "basement", name: "Basement", level: -1 } };
+const ROOMS = { Bathroom: "first", Bedroom: "first", Office: "first", Entrance: "ground", Garage: "ground", Hallway: "ground", Kitchen: "ground", "Living room": "ground", Laundry: "basement" };
+const areaId = (name) => name.toLowerCase().replace(" ", "_");
+export const areas = Object.fromEntries(Object.entries(ROOMS).map(([name, floor_id]) => [areaId(name), { area_id: areaId(name), name, floor_id, icon: null }]));
+export const entities = Object.fromEntries(["Kitchen", "Living room", "Office"].map((name) => [`light.${areaId(name)}`, { entity_id: `light.${areaId(name)}`, area_id: areaId(name) }]));
+for (const id of Object.keys(entities)) add(id, id, "on", 60);
 
 const log = (minutes, entity_id, state) => ({ when: (NOW - minutes * MIN) / 1000, entity_id, state });
 export const logbook = [
@@ -175,8 +183,11 @@ const CLIPS = ["07-48-10_07-49-02", "12-15-30_12-16-05", "17-40-00_17-42-30", "2
 const POOL = ["14-10-00_14-52-00", "16-05-00_16-25-00"];
 const picture = (key) => scenarios.many[`camera.${key}`].attributes.entity_picture;
 /** What Home Assistant answers about the events and the recordings. */
-export const mockWS = (msg) => {
-  if (msg.type === "logbook/get_events") return logbook.filter((e) => e.when * 1000 >= Date.parse(msg.start_time));
+/** What the logbook has more on the evening of an alert or an alarm: the same home closed, then what set it off. */
+const CLOSED = [log(30, "binary_sensor.bathroom_window", "off"), log(70, "cover.garage_door", "closed")];
+const LATER = { alert: [log(3, "binary_sensor.dishwasher_leak", "on"), ...CLOSED], alarm: [log(1, "alarm_control_panel.home", "triggered"), log(1, "binary_sensor.side_door", "on"), ...CLOSED] };
+export const mockWS = (msg, scenario) => {
+  if (msg.type === "logbook/get_events") return [...(LATER[scenario] || []), ...logbook].filter((e) => e.when * 1000 >= Date.parse(msg.start_time));
   if (msg.type === "history/history_during_period") {
     // The state of each entity when the period starts
     const start = Date.parse(msg.start_time) / 1000;

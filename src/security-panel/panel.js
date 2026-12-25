@@ -11,6 +11,7 @@ import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
 import { SecActivityTab } from "./activity-tab.js";
 import { SecAlarmTab } from "./alarm-tab.js";
+import { SecOverviewTab } from "./overview-tab.js";
 import { secFetchBefore } from "./moments.js";
 import { SecSensorsTab } from "./sensors.js";
 import { secSceneSvg } from "./scene.js";
@@ -40,11 +41,10 @@ const SEC_DETECTOR_KINDS = ["smoke", "co", "gas", "leak", "tamper", "motion"];
 const SEC_ACTIVITY_WAIT_MS = 4000;
 const SEC_ACTIVITY_EVERY_MS = 20000;
 const SEC_TICK_MS = 30000;
-const SEC_LATEST = 5;
 
 const secIcon = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
-export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTMLElement))) {
+export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(SecSensorsTab(HTMLElement)))) {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -99,7 +99,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
     if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
     // Home Assistant sends every state of the home: the page is drawn again only for its own entities. The camera
     // walls follow more of them (motion, sound, lamps) and skip what does not concern them.
-    if (first || !this._ids || [...this._ids, ...Object.keys(this._alarm.data?.sensors || {}), ...(this._alarm.data?.entities || []).map((e) => e.entity_id)].some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
+    if (first || !this._ids || [...this._ids, ...(this._houseLights || []), ...Object.keys(this._alarm.data?.sensors || {}), ...(this._alarm.data?.entities || []).map((e) => e.entity_id)].some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
     else this._feedWalls();
     this._themes = h.themes;
   }
@@ -317,6 +317,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
     if (act.startsWith("s-")) this._onSensors(act, arg, el.dataset);
     else if (act.startsWith("t-")) this._onAlarm(act, arg);
     else if (act.startsWith("a-")) this._onActivity(act, arg);
+    else if (act === "o-room") this._onOverview(arg);
     else if (act === "tab") {
       // From another tab, all of them: a filter left there would hide some
       if (this._tab !== arg) {
@@ -362,7 +363,8 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
     } else if (act === "view") {
       this._view = arg;
       this._render();
-    } else if (act === "phone") this._setting("phone_header", arg);
+    } else if (act === "house") this._setting("house", arg);
+    else if (act === "phone") this._setting("phone_header", arg);
     else if (act === "wall") this.shadowRoot.querySelector("sp-camera-wall")?.toggleWall();
     else if (act === "shown") this._setting("overview_all", arg === "1");
     else if (act === "overlay") this._setting("overlay_timeout", Number(arg));
@@ -462,6 +464,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
       this._focusBack = null;
     }
     this._feedWalls();
+    this._feedArts();
     this._feedView();
     if (!this._fold && this.isConnected) this._attachFold();
   }
@@ -598,16 +601,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
     return this[`_tab_${tab}`](model);
   }
 
-  _tab_overview(model) {
-    const settings = this._inv.settings || {};
-    const cameras = settings.show_cameras !== false ? this._overviewCameras(model) : "";
-    const detectors = this._detectorSummary(model);
-    const left = this._hero(model) + (settings.show_people !== false ? this._people(model) : "") + this._latest();
-    const right = cameras + detectors;
-    return right ? `<div class="cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="col">${left}</div>`;
-  }
-
-  // The answer: what is still open, with the button that closes it, and the families all in order.
+  /** The answer, and what to do before leaving or going to bed. */
   _hero(model) {
     const { status, open, silent } = model;
     const tone = this._tone(model);
@@ -620,7 +614,11 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
       alarm: [this._t("a_triggered"), this._t("hero_alarm_sub"), "mdi:shield-alert"],
     }[status];
     const plan = watched || model.alarm ? `<div class="acts"><button class="b on" data-act="plan" data-arg="away">${secIcon("mdi:exit-run")}${this._e("leaving")}</button><button class="b" data-act="plan" data-arg="night">${secIcon("mdi:weather-night")}${this._e("bed")}</button></div>` : "";
-    const rows = [...model.alerts.map((d) => this._detectorRow(d)), ...open.map((i) => this._openRow(i)), ...silent.map((i) => this._openRow(i))].join("");
+    return `<div class="c hero"><div class="big ${tone}">${secIcon(icon)}</div><div><b>${secEsc(title)}</b><span>${secEsc(sub)}</span></div>${plan}</div>`;
+  }
+
+  /** A tile per family: the locks, each kind of opening, the cameras. */
+  _families(model) {
     const families = [
       ["locks", "mdi:lock", model.locks, "locked"],
       ...["door", "window", "garage", "gate", "shutter", "opening"].map((k) => [k, secKindIcon(k), model.openings.filter((o) => o.kind === k), "closed"]),
@@ -636,7 +634,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
       const off = model.cameras.filter((c) => !c.online).length;
       families.push(this._tile({ tone: off ? "warn" : "ok", icon: "mdi:cctv", name: `${this._t("cameras")} · ${model.cameras.length}`, text: off ? this._t("n_offline", { n: off }) : this._t("all_online"), end: off ? "" : secIcon("mdi:check"), act: "tab", arg: "cameras" }));
     }
-    return `<div class="c o1"><div class="hero"><div class="big ${tone}">${secIcon(icon)}</div><div><b>${secEsc(title)}</b><span>${secEsc(sub)}</span></div></div>${plan}<div class="list">${rows}</div><div class="tiles">${families.join("")}</div></div>`;
+    return families;
   }
 
   /** A tile: icon, name, state; a button when `act` is given, else a plain box whose `end` can hold a button. */
@@ -715,30 +713,31 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
       if (list.length > 1) wall("more", list.slice(1), all && !secNarrow() ? 3 : 2, all ? "sd" : "");
     }
     const online = model.cameras.filter((c) => c.online).length;
-    return `<div class="c o2"><div class="h">${this._e("cameras")}<small>${this._e("n_online", { n: online })}</small></div><div class="walls">${walls || `<div class="empty">${this._e("cams_hidden")}</div>`}</div></div>`;
+    return `<div class="c o3"><div class="h">${this._e("cameras")}<small>${this._e("n_online", { n: online })}</small></div><div class="walls">${walls || `<div class="empty">${this._e("cams_hidden")}</div>`}</div></div>`;
   }
 
   _detectorKinds(model) {
     return SEC_DETECTOR_KINDS.map((kind) => [kind, model.detectors.filter((d) => d.kind === kind)]).filter(([, l]) => l.length);
   }
 
-  _detectorSummary(model) {
-    const kinds = this._detectorKinds(model);
-    if (!kinds.length) return "";
-    const tiles = kinds.map(([kind, list]) => {
+  /** The motion detectors in a line: where it moves, else where it moved last; null without any. */
+  _motion(list) {
+    if (!list.length) return null;
+    const on = list.filter((d) => d.on);
+    const latest = on[0] || [...list].filter((d) => d.since && d.on !== null).sort((a, b) => b.since - a.since)[0];
+    const text = !latest ? this._t("unavailable") : `${latest.area || latest.name} · ${on.length ? this._t("detected") : secAgo(this._lang, latest.since, Date.now())}`;
+    return { latest, text, tone: latest ? (on.length ? "info" : "ok") : "idle" };
+  }
+
+  /** A tile per kind of detector. */
+  _detectorTiles(model) {
+    return this._detectorKinds(model).map(([kind, list]) => {
+      if (kind === "motion") return this._tile({ ...this._motion(list), icon: secKindIcon(kind, true), name: this._t("k_motion"), act: "sensors", arg: "motion" });
       const on = list.filter((d) => d.on);
       const off = list.filter((d) => d.on === null).length;
-      if (kind === "motion") {
-        const latest = on[0] || [...list].filter((d) => d.since && d.on !== null).sort((a, b) => b.since - a.since)[0];
-        const text = !latest ? this._t("unavailable") : `${latest.area || latest.name} · ${on.length ? this._t("detected") : secAgo(this._lang, latest.since, Date.now())}`;
-        return this._tile({ tone: latest ? (on.length ? "info" : "ok") : "idle", icon: secKindIcon(kind, true), name: this._t("k_motion"), text, act: "sensors", arg: "motion" });
-      }
       const text = on.length ? this._t("n_alert", { n: on.length }) : off ? this._t("n_offline", { n: off }) : this._t(list.length > 1 ? "all_clear" : "clear");
       return this._tile({ tone: on.length ? "bad" : off ? "warn" : "ok", icon: secKindIcon(kind, on.length > 0), name: `${this._t(`k_${kind}`)} · ${list.length}`, text, act: "sensors", arg: kind === "tamper" ? "all" : "alerts" });
     });
-    const off = model.detectors.filter((d) => d.on === null).length;
-    const [tone, text] = model.alerts.length ? ["bad", this._t("n_alert", { n: model.alerts.length })] : off ? ["warn", this._t("n_offline", { n: off })] : ["ok", this._t("all_clear")];
-    return `<div class="c o4"><div class="h">${this._e("f_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
   }
 
   /** A state as this user may see it: a person's, without the name of the place when it is hidden. */
@@ -760,17 +759,11 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
       const text = s === "home" ? this._t("home") : s === "not_home" ? this._t("away") : secDead(p.st) ? this._t("unavailable") : s;
       return this._tile({ tone: s === "home" ? "ok" : "idle", icon: s === "home" ? "mdi:account" : "mdi:account-off", img: p.st.attributes?.entity_picture, name: p.name, text, act: hidden ? "" : "more", arg: p.entity });
     });
-    return `<div class="c o3"><div class="h">${this._e("people")}<small>${this._e("n_home", { n: home, total: model.people.length })}</small></div><div class="tiles p">${tiles.join("")}</div></div>`;
+    return `<div class="c o4"><div class="h">${this._e("people")}<small>${this._e("n_home", { n: home, total: model.people.length })}</small></div><div class="tiles p">${tiles.join("")}</div></div>`;
   }
 
   _eventRow(e) {
     return `<div class="ev ${e.tone}"><time>${secEsc(secClock(this._hass, e.t))}</time>${secIcon(e.icon)}<p><b>${secEsc(e.item.name)}</b> <span>${e.key ? this._e(e.key) : secEsc(e.text)}</span></p></div>`;
-  }
-
-  _latest() {
-    if (!this._watched?.length) return "";
-    const rows = (this._activity || []).slice(0, SEC_LATEST).map((e) => this._eventRow(e)).join("");
-    return `<div class="c o5"><div class="h">${this._e("latest")}<button class="b" data-act="tab" data-arg="activity">${this._e("see_all")}</button></div>${rows || `<div class="empty">${this._e(this._activity ? "no_activity" : "loading")}</div>`}</div>`;
   }
 
   /** The views of the Cameras tab: live, the events of the Frigate cameras, and the recordings, when there are some. */
@@ -903,7 +896,7 @@ export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTML
     return (
       `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
-      `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
+      `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div>${this._houseSettings(set)}</div></div>`
     );
   }
 

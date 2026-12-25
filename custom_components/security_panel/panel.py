@@ -24,6 +24,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
+    CONF_HOUSE,
     CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
@@ -31,6 +32,7 @@ from .const import (
     CONF_RECORDINGS_ADMIN,
     DEFAULTS,
     DOMAIN,
+    HOUSES,
     OVERLAY_TIMEOUTS,
     OVERVIEW_PLACES,
     PANEL_ICON,
@@ -57,6 +59,7 @@ def sources(entry: ConfigEntry) -> dict[str, Any]:
 
 # The settings that are not a switch, and what each one accepts
 _ACCEPTED = {
+    CONF_HOUSE: vol.In(HOUSES),
     CONF_PHONE_HEADER: vol.In(PHONE_HEADERS),
     CONF_OVERLAY_TIMEOUT: vol.In(OVERLAY_TIMEOUTS),
     # An empty folder is dropped
