@@ -224,7 +224,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 - A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
 - Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise; they stop when they are off screen
 - A tap on a camera opens it fullscreen, a second one leaves it. **Zoom**: pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. The zoom is digital: HD shows more detail
-- **All in fullscreen**, in the Cameras tab, fills the screen with every camera; a tap on one shows it alone, and leaving it goes back to them all
+- **All in fullscreen**, in the Cameras tab, fills the screen with every camera; a tap on one shows it alone, and leaving it goes back to them all. With more than four, the ones that have a lighter stream (SD) play it, to spare the network
 - Fullscreen plays in **HD**, whatever the HD / SD switch of the Cameras tab says, with a switch of its own for that camera alone. A Tapo camera has a single stream for everyone: its **Stream quality** is changed for the time of the fullscreen, then put back
 - The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
