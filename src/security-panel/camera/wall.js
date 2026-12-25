@@ -558,6 +558,8 @@ export class SecurityCameraWall extends HTMLElement {
     window.addEventListener('keydown', this._onEscape);
     window.addEventListener('resize', this._onWall);
     for (const type of ['fullscreenchange', 'webkitfullscreenchange']) this.addEventListener(type, this._onWall);
+    // Taken off the page in fullscreen, then put back: no longer on the whole screen
+    this._wallChanged();
     // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
     // the card shows again. Without IntersectionObserver the card counts as always on screen.
     if (!this._observer && window.IntersectionObserver) {
