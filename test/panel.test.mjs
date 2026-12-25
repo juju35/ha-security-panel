@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { inventory, logbook, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { filmed, inventory, logbook, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { defined_elements, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
@@ -443,7 +443,7 @@ const wall = (cam, { full = false, st = {}, config = {} } = {}) => {
   const calls = [];
   const log = [];
   const tile = { _cam: cam, _hd: false, _stream: {}, classList: { contains: () => false, remove() {} }, querySelector: () => null };
-  Object.assign(el, { _config: { fullscreen_quality: "hd", ...config }, _hass: { states: st, callService: async (d, s, data) => calls.push([data.entity_id, data.option]) } });
+  Object.assign(el, { _config: { fullscreen_quality: "hd", ...config }, _hass: { states: st, callService: async (_domain, _service, data) => calls.push([data.entity_id, data.option]) } });
   el._fullscreen = () => full;
   el._frigateSource = (_cam, hd) => (hd ? "main" : "sub");
   el._toggleFullscreen = () => log.push("full");
@@ -516,4 +516,82 @@ test("zoom: on the point tapped, never a gap at the edges, five times at most, a
   assert.equal(box.style.transform, "translate(-1600.00px, -800.00px) scale(5.0000)");
   zoom.toggle(10, 10);
   assert.deepEqual([shown, box.style.transform], [1, ""]);
+});
+
+test("cameras: Events with Frigate cameras, Recordings with a folder, nothing to choose without them", async () => {
+  const plainHome = await panel();
+  assert.doesNotMatch(plainHome.body("cameras"), /data-act="view"/);
+  // (the day of the mock home, not today)
+  const answers = { "frigate/events/get": (msg) => mockWS({ ...msg, after: 0 }), "media_source/browse_media": mockWS };
+  const { el, calls, body } = await panel({ inv: filmed, st: scenarios.filmed, answers });
+  el._tab = "cameras";
+  el._feedView();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(calls.filter((c) => c.type === "frigate/events/get").length, 1);
+  assert.match(body("cameras"), /aria-pressed="true" data-act="view" data-arg="live">Live<.*Events · 6<.*Recordings</);
+  assert.match(body("cameras"), /<sp-camera-wall/);
+  el._feedView();
+  assert.equal(calls.filter((c) => c.type === "frigate/events/get").length, 1, "not asked again at once");
+  click(el, "view", "events");
+  assert.match(body("cameras"), /<sp-frigate-timeline data-keep/);
+  assert.deepEqual(el._walls, {}, "no camera plays behind");
+  click(el, "view", "recordings");
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  // The folder taken away while it is shown: back to live
+  el._inv = inventory;
+  el._hass = { ...el._hass, states };
+  assert.match(body("cameras"), /<sp-camera-wall/);
+});
+
+test("settings: the folders of the recordings, but for the Tapo cameras, and the fading of what is over the images", async () => {
+  const { el, calls, body } = await panel({ inv: { ...filmed, settings: { ...filmed.settings, recordings: { "camera.front_door": '"><img src=x>' } } } });
+  el._hass = { ...el._hass, entities: { "camera.garden": { entity_id: "camera.garden", platform: "tapo_cameras", device_id: "g" } }, devices: { g: { primary_config_entry: "E" } } };
+  const html = body("settings");
+  assert.deepEqual([...html.matchAll(/data-recordings="([^"]+)"/g)].map((m) => m[1]), ["camera.driveway", "camera.front_door"]);
+  assert.doesNotMatch(html, /<img src=x/);
+  el._onChange({ composedPath: () => [{ dataset: { recordings: "camera.driveway" }, value: " /media/drive " }] });
+  assert.equal(calls.at(-1).recordings["camera.driveway"], "/media/drive");
+  click(el, "overlay", "5");
+  assert.equal(calls.at(-1).overlay_timeout, 5);
+  body("overview");
+  assert.equal(el._walls.main.overlay_timeout, 5);
+});
+
+test("cameras: what is over the images fades out, and the tap that brings it back does nothing else", async () => {
+  const classes = new Set();
+  const on = {};
+  const tile = { addEventListener: (type, fn) => { on[type] = fn; }, classList: { add: (...c) => { for (const x of c) classes.add(x); }, remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
+  let after = 10;
+  const idle = new lib.HcTileIdle(tile, { after: () => after, busy: () => false });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  idle.wake();
+  await wait(25);
+  assert.deepEqual([...classes].sort(), ["idle", "locked"]);
+  on.pointerdown({ type: "pointerdown", pointerType: "touch" });
+  assert.deepEqual([idle.revealed, classes.has("idle"), classes.has("locked")], [true, false, true], "shown, not to be pressed yet");
+  const { el, tile: t, log } = wall({ camera: "camera.a" });
+  el._tapImage(t, { type: "click", detail: 1 }, true);
+  await wait(320);
+  assert.deepEqual(log, []);
+  after = 0;
+  idle.stop();
+  idle.wake();
+  await wait(20);
+  assert.equal(classes.size, 0, "never, by default");
+});
+
+test("events: one request per Frigate, the latest first, a failed one gives none; objects by group, named", async () => {
+  const asked = [];
+  const callWS = async (msg) => {
+    asked.push(msg);
+    if (msg.instance_id === "broken") throw new Error("unknown instance");
+    return msg.instance_id === "nas" ? JSON.stringify([{ id: "n", start_time: 300 }]) : [{ id: "a", start_time: 100 }, { id: "b", start_time: 500 }];
+  };
+  const events = await lib.hcFetchEvents({ callWS }, [{ name: "door", instance: "frigate" }, { name: "drive", instance: "frigate" }, { name: "garden", instance: "nas" }, { name: "attic", instance: "broken" }], { after: 50.7 });
+  assert.deepEqual(events.map((e) => [e.id, e.instance]), [["b", "frigate"], ["n", "nas"], ["a", "frigate"]]);
+  assert.deepEqual([asked.length, asked[0].cameras, asked[0].after], [3, ["door", "drive"], 50]);
+  assert.deepEqual(["person", "dog", "car", "garbage_can"].map(lib.hcLabelGroup), ["person", "animal", "vehicle", "other"]);
+  const t = (key) => lib.SECURITY_PANEL_EN[key] ?? key;
+  assert.deepEqual([lib.hcLabelName(t, "dog"), lib.hcLabelName(t, "garbage_can")], ["Dog", "Garbage can"]);
+  assert.equal(lib.hcDuration("en", t, { start_time: 0 }), "in progress");
 });

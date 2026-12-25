@@ -7,6 +7,8 @@ import { secActivity, secActivitySources, secFetchActivity, secKindIcon } from "
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
 import { hcCamera } from "./camera/frigate.js";
+import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
+import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
 import { secSceneSvg } from "./scene.js";
 import { SECURITY_PANEL_STYLE } from "./styles.js";
 import { securityPanelFold } from "./fold.js";
@@ -20,6 +22,10 @@ const SEC_TAB_ICONS = {
   activity: "mdi:history",
   settings: "mdi:cog",
 };
+/** A camera of the inventory, as a camera of a wall. */
+const secCameraEntry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
+/** The clock of the user's profile: 12 or 24 hours, else as the language writes it. */
+const secHour12 = (hass) => ({ 12: true, 24: false })[hass?.locale?.time_format];
 const SEC_TONES = { ok: "ok", empty: "idle", open: "warn", silent: "warn", alert: "bad", alarm: "bad" };
 const SEC_OPENING_KINDS = ["door", "window", "garage", "gate", "shutter", "opening"];
 const SEC_DETECTOR_KINDS = ["smoke", "co", "gas", "leak", "tamper", "motion"];
@@ -318,7 +324,11 @@ export class SecurityPanel extends HTMLElement {
       const wall = this.shadowRoot.querySelector("sp-camera-wall");
       if (wall) wall.quality = arg;
       this._render();
+    } else if (act === "view") {
+      this._view = arg;
+      this._render();
     } else if (act === "phone") this._setting("phone_header", arg);
+    else if (act === "overlay") this._setting("overlay_timeout", Number(arg));
     else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
     else if (act === "integrations") this._navigate("/config/integrations/dashboard");
   }
@@ -347,6 +357,7 @@ export class SecurityPanel extends HTMLElement {
     const el = ev.composedPath()[0];
     if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
     else if (el?.dataset?.place) this._placeCamera(Number(el.dataset.place), el.value);
+    else if (el?.dataset?.recordings) this._setting("recordings", { ...this._inv.settings?.recordings, [el.dataset.recordings]: el.value.trim() });
   }
 
   _onKey(ev) {
@@ -392,6 +403,7 @@ export class SecurityPanel extends HTMLElement {
     for (const el of root.querySelectorAll("input[data-set]")) el.checked = !!this._inv.settings?.[el.dataset.set];
     const chosen = this._chosenCameras(model);
     for (const el of root.querySelectorAll("select[data-place]")) if (el.value !== chosen[el.dataset.place]) el.value = chosen[el.dataset.place];
+    for (const el of root.querySelectorAll("input[data-recordings]")) if (el !== root.activeElement) el.value = this._inv.settings?.recordings?.[el.dataset.recordings] || "";
     if (this._dlg && !hadDialog) root.querySelector(".ask input.code, .ask .end .b")?.focus();
     // Closed: the keyboard goes back to the button that opened it
     if (!this._dlg && hadDialog) {
@@ -399,6 +411,7 @@ export class SecurityPanel extends HTMLElement {
       this._focusBack = null;
     }
     this._feedWalls();
+    this._feedView();
     if (!this._fold && this.isConnected) this._attachFold();
   }
 
@@ -618,7 +631,7 @@ export class SecurityPanel extends HTMLElement {
 
   _overviewCameras(model) {
     if (!model.cameras.length) return "";
-    const entry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
+    const entry = secCameraEntry;
     // The ones that film, online first; the others are in their tab
     const shown = model.cameras.filter((c) => !hcHidden(this._hass, hcCamera(this._hass, entry(c), 0)));
     // Those chosen in Settings at their place, even offline; the other places go to the first ones left
@@ -628,7 +641,7 @@ export class SecurityPanel extends HTMLElement {
     this._walls = {};
     let walls = "";
     const wall = (key, cameras, columns) => {
-      this._walls[key] = { cameras, columns };
+      this._walls[key] = { cameras, columns, overlay_timeout: this._inv.settings?.overlay_timeout || 0 };
       walls += `<sp-camera-wall data-keep="${key}"></sp-camera-wall>`;
     };
     if (list.length === 2) wall("pair", list, 2);
@@ -696,9 +709,73 @@ export class SecurityPanel extends HTMLElement {
     return group("locks", model.locks) + SEC_OPENING_KINDS.map((k) => group(k, model.openings.filter((o) => o.kind === k))).join("");
   }
 
+  /** The views of the Cameras tab: live, the events of the Frigate cameras, and the recordings, when there are some. */
+  _views(model) {
+    const frigate = this._frigateCameras(model).length > 0;
+    return ["live", ...(frigate ? ["events"] : []), ...(this._recordings(model).length ? ["recordings"] : [])];
+  }
+
+  _frigateCameras(model) {
+    return model.cameras.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i).frigate).filter(Boolean);
+  }
+
+  /** Where the recordings are: the folders of the settings, else the SD cards of Tapo Cameras. */
+  _recordings(model) {
+    const folders = this._inv.settings?.recordings || {};
+    const cams = model.cameras.map((c) => ({ key: c.camera, name: c.name, recordings: hcRecConf(folders[c.camera]) || hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from) }));
+    return hcRecSources(this._hass, cams, () => this._render());
+  }
+
+  /** The view shown, fed as the camera walls are; and today's count of events, for its button. */
+  _feedView() {
+    if (!this._inv || this._err) return;
+    const model = this._model();
+    if (this._current(model) !== "cameras") return;
+    const root = this.shadowRoot;
+    const hour12 = secHour12(this._hass);
+    const t = (key, vars) => this._t(key, vars);
+    const timeline = root.querySelector("sp-frigate-timeline");
+    const recordings = root.querySelector("sp-recordings");
+    if (timeline?.setup) {
+      timeline.hass = this._hass;
+      timeline.setup({ config: { cameras: model.cameras.map(secCameraEntry) }, lang: this._lang, hour12, t });
+    } else if (recordings?.setup) {
+      recordings.setup({ sources: this._recordings(model), lang: this._lang, t });
+      recordings.hass = this._hass;
+    } else this._countEvents(model);
+    if (this._heard) return;
+    this._heard = true;
+    root.addEventListener("sp-events-count", (ev) => this._events(ev.detail.count));
+    root.addEventListener("sp-recordings-live", () => {
+      this._view = "live";
+      this._render();
+    });
+  }
+
+  _events(n) {
+    if (n === this._eventCount) return;
+    this._eventCount = n;
+    this._render();
+  }
+
+  async _countEvents(model) {
+    const cams = this._frigateCameras(model);
+    if (!cams.length || Date.now() - (this._eventsAt || 0) < HC_EVENTS_MS) return;
+    this._eventsAt = Date.now();
+    this._events((await hcFetchEvents(this._hass, cams, { after: hcStartOfDay() })).length);
+  }
+
   _tab_cameras(model) {
-    const cameras = model.cameras.map((c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from }));
-    this._walls = { all: { cameras, badges: true } };
+    const cameras = model.cameras.map(secCameraEntry);
+    const views = this._views(model);
+    const view = views.includes(this._view) ? this._view : "live";
+    const n = this._eventCount;
+    const choice = views.length > 1 ? views.map((v) => `<button class="b${v === view ? " on" : ""}" aria-pressed="${v === view}" data-act="view" data-arg="${v}">${this._e(`view_${v}`)}${v === "events" && n ? ` · ${n}` : ""}</button>`).join("") : "";
+    this._walls = {};
+    // Each view draws itself (_feedView): its player is never redrawn
+    if (view === "events") return `<div><div class="bar">${choice}</div><sp-frigate-timeline data-keep="events"></sp-frigate-timeline></div>`;
+    if (view === "recordings") return `<div class="c"><div class="bar">${choice}</div><sp-recordings data-keep="recordings"></sp-recordings></div>`;
+    this._walls = { all: { cameras, badges: true, overlay_timeout: this._inv.settings?.overlay_timeout || 0 } };
     // HD / SD only when a camera has a lighter stream
     const light = cameras.some((c, i) => {
       const cam = hcCamera(this._hass, c, i);
@@ -706,7 +783,8 @@ export class SecurityPanel extends HTMLElement {
     });
     const quality = this._quality || "hd";
     const opt = (q) => `<button class="b${q === quality ? " on" : ""}" role="radio" aria-checked="${q === quality}" data-act="quality" data-arg="${q}">${this._e(q)}</button>`;
-    const bar = light ? `<div class="bar" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</div>` : "";
+    const hdSd = light ? `<span class="views" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</span>` : "";
+    const bar = choice || hdSd ? `<div class="bar">${choice}${choice && hdSd ? '<span class="sp"></span>' : ""}${hdSd}</div>` : "";
     return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
   }
 
@@ -755,6 +833,8 @@ export class SecurityPanel extends HTMLElement {
     const set = (key) => `<label class="set"><input type="checkbox" data-set="${key}"${settings[key] ? " checked" : ""}>${this._e(`set_${key}`)}</label>`;
     const size = settings.phone_header || "normal";
     const phone = `<div class="phone">${this._e("phone_header")}<span>${["normal", "tall"].map((k) => `<button class="b" data-act="phone" data-arg="${k}" aria-pressed="${k === size}">${this._e(`phone_${k}`)}</button>`).join("")}</span></div>`;
+    const fade = settings.overlay_timeout || 0;
+    const overlay = model.cameras.length ? `<div class="phone">${this._e("overlay")}<span>${[0, 5].map((s) => `<button class="b" data-act="overlay" data-arg="${s}" aria-pressed="${s === fade}">${this._e(s ? "overlay_auto" : "overlay_on")}</button>`).join("")}</span></div>` : "";
     const found = [
       ["tab_openings", model.openings.length],
       ["k_locks", model.locks.length],
@@ -765,7 +845,7 @@ export class SecurityPanel extends HTMLElement {
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}</div>${this._cameraPlaces(model)}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
     );
@@ -779,6 +859,15 @@ export class SecurityPanel extends HTMLElement {
     const label = (c) => (c.area && !c.name.toLowerCase().includes(c.area.toLowerCase()) ? `${c.name} · ${c.area}` : c.name);
     const row = (key, place) => `<label class="place">${this._e(key)}<select data-place="${place}">${option("", this._t("place_auto"), place)}${model.cameras.map((c) => option(c.camera, label(c), place)).join("")}</select></label>`;
     return `<div class="c"><div class="h">${this._e("places")}</div>${["place_large", "place_left", "place_right"].map(row).join("")}<p class="note">${this._e("places_hint")}</p></div>`;
+  }
+
+  /** The folder of each camera's recordings, but for the Tapo cameras, whose SD card is found by itself. */
+  _recordingFolders(model) {
+    const folders = this._inv.settings?.recordings || {};
+    const rows = model.cameras
+      .filter((c) => folders[c.camera] || !(hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from)))
+      .map((c) => `<label class="place">${secEsc(c.name)}<input type="text" data-recordings="${secEsc(c.camera)}" maxlength="500" placeholder="/media/…" value="${secEsc(folders[c.camera] || "")}"></label>`);
+    return rows.length ? `<div class="c"><div class="h">${this._e("view_recordings")}</div>${rows.join("")}<p class="note">${this._e("recordings_hint")}</p></div>` : "";
   }
 
   _dialogHtml() {

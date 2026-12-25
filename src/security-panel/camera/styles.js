@@ -69,6 +69,10 @@ export const HC_WALL_STYLE = `
 .fq.on { background: #fff; color: #1b1b22; box-shadow: 0 1px 2px rgba(0,0,0,0.18); cursor: default; }
 .fq:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
 @media (max-width: 600px) { .tile.has-ptz .fullq { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; } }
+.fullq, .tile > :is(.label, .pad, .frs, .presetsel) { transition: opacity 0.3s; }
+.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle .fullq, .tile.idle > :is(.tools, .pad, .frs, .presetsel, .unzoom) { opacity: 0; }
+.tile.locked > :is(.tools, .pad, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }
+:is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }
 .tile.off .tools .btn.pip { display: none; }
 :is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }
 :is(.tile:fullscreen, .tile.pseudo) .label { font-size: 15px; padding: 5px 14px 5px 12px; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }

@@ -79,3 +79,28 @@ export const scenarios = {
   alert: { ...states, ...change("cover.garage_door", "closed", 70), ...change("binary_sensor.bathroom_window", "off", 30), ...change("binary_sensor.dishwasher_leak", "on", 3) },
   alarm: { ...states, ...change("alarm_control_panel.home", "triggered", 1), ...change("cover.garage_door", "closed", 70), ...change("binary_sensor.bathroom_window", "off", 30), ...change("binary_sensor.side_door", "on", 1) },
 };
+
+// ── The same home filmed by Frigate, with recordings of its front door: a folder per day, a file and its picture each ──
+const FILMED = Object.keys(states).filter((id) => id.startsWith("camera."));
+scenarios.filmed = { ...states, ...Object.fromEntries(FILMED.map((id) => [id, { ...states[id], attributes: { ...states[id].attributes, camera_name: id.slice(7), client_id: "frigate" } }])) };
+export const filmed = { ...inventory, settings: { ...inventory.settings, recordings: { "camera.front_door": "/media/front_door" } } };
+const EVENTS = [
+  ["e1", "front_door", "person", 4, 18, 0.92],
+  ["e2", "driveway", "car", 47, 6, 0.81],
+  ["e3", "garden", "cat", 80, 42, 0.95],
+  ["e4", "front_door", "person", 126, 31, 0.88],
+  ["e5", "driveway", "person", 156, 72, 0.9],
+  ["e6", "garden", "dog", 216, 9, 0.77],
+].map(([id, camera, label, ago, length, score]) => ({ id, camera, label, start_time: (NOW - ago * MIN) / 1000, end_time: (NOW - ago * MIN) / 1000 + length, has_clip: true, data: { top_score: score } }));
+const CLIPS = ["07-48-10_07-49-02", "12-15-30_12-16-05", "17-40-00_17-42-30", "21-05-12_21-05-52"];
+const picture = (key) => states[`camera.${key}`].attributes.entity_picture;
+/** What Home Assistant answers about the events and the recordings. */
+export const mockWS = (msg) => {
+  const root = "media-source://media_source/local/front_door";
+  if (msg.type === "frigate/events/get") return EVENTS.filter((e) => msg.cameras.includes(e.camera) && e.start_time >= msg.after && (!msg.before || e.start_time < msg.before));
+  if (msg.type === "auth/sign_path") return { path: picture(EVENTS.find((e) => msg.path.includes(e.id)).camera) };
+  if (msg.type === "media_source/resolve_media") return { url: picture("front_door") };
+  if (msg.type !== "media_source/browse_media") return null;
+  if (msg.media_content_id === root) return { children: [0, 1, 2].map((n) => new Date(NOW - n * 864e5).toISOString().slice(0, 10)).map((title) => ({ title, media_content_id: `${root}/${title}`, can_expand: true, media_class: "directory" })) };
+  return { children: CLIPS.flatMap((f) => [["mp4", "video"], ["jpg", "image"]].map(([ext, kind]) => ({ title: `${f}.${ext}`, media_content_id: `${msg.media_content_id}/${f}.${ext}`, can_play: true, media_class: kind }))) };
+};

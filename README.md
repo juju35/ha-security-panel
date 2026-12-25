@@ -49,6 +49,7 @@ them all by itself, whatever their brand.
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
 - **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
+- **Frigate events** and **recordings** of the cameras: the events of the day as a timeline with their clips; the recordings over the 24 hours of the day, with speed, zoom, download and favourites
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
@@ -114,7 +115,7 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 |---|---|---|
 | **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
 | **Openings** | `/security-panel/openings` | Every lock, door, window, garage door and gate, by kind, with its state, how long it has been open, a low battery and its button |
-| **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls |
+| **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls; **Events** and **Recordings** when there are some |
 | **Detectors** | `/security-panel/detectors` | Smoke, carbon monoxide, gas, water leaks, motion and tampering, those in alert first |
 | **Activity** | `/security-panel/activity` | What happened over 24 hours or 7 days, by day, with filters: openings, alarm, detectors, people |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
@@ -139,10 +140,25 @@ In the panel's **Settings** tab, for administrators:
 |---|---|---|
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
+| Names and buttons on the cameras | Shown | Gone after 5 s: they fade out, in the panel as in fullscreen, and come back with a touch, a mouse move or a key. A motion or a sound heard stays on screen |
+| Recordings | none | The folder of each camera's recordings, see [Recordings](#recordings). Tapo cameras are left out: theirs are found by themselves |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
+
+### Events
+
+With [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) cameras, the **Cameras** tab has an **Events** view: the events of the day by hour, a filter by camera and by object (person, animal, vehicle), and the clip of the one chosen, its camera live or the download. A clip is only loaded once it is played.
+
+### Recordings
+
+The **Recordings** view shows a camera's recordings from Home Assistant's media: the day, its 24 hours with a block per recording (a tap plays that moment), and the recordings side by side; play / pause, position, speed, zoom, sound, a picture of the moment, download, fullscreen and **Live**. A star keeps a recording in the **Favourites**, saved with your Home Assistant user. No video is loaded before it is chosen.
+
+- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set
+- With anything else that writes its recordings in Home Assistant's media, give each camera its folder in the **Settings** tab: `/media/front_door`, or a `media-source://…` address of the media browser
+
+The days and the hours are read from the names: a folder per day (`2026-12-23`, `20261223`, `23.12.2026`) or year / month / day folders, or files that say their day (`2026-12-23_10-15-00.mp4`); files named after their start, and their end when they say it (`10-15-00_10-16-02.mp4`, `101500.mp4`). A picture with the same start (`10-15-00.jpg`) is the thumbnail. The browser must be able to play the files (MP4 with H.264; H.265 depends on the device).
 
 ### Diagnostics
 
@@ -164,6 +180,8 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings.png" alt="Openings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings-dark.png" alt="Openings tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events.png" alt="Events of the Frigate cameras" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events-dark.png" alt="Events of the Frigate cameras, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings.png" alt="Recordings of a camera on a timeline" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-dark.png" alt="Recordings of a camera on a timeline, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
 
 ### Activity and settings

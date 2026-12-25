@@ -20,7 +20,7 @@ custom_components/security_panel/
 ```
 
 ## Rules
-- `inventory` gives a user the entities they may read only, the cameras chosen for the overview included; `update_settings` is for administrators; `admin_only` refuses the others.
+- `inventory` gives a user the entities they may read only, the cameras named in the settings (overview, recordings) included; `update_settings` is for administrators; `admin_only` refuses the others.
 - `subscribe` says that the options changed, never what they hold.
 - Never « closed » without knowing: unavailable, unknown or missing is silent. The alarm is armed once what was closed is known closed.
 - Unlocking, opening and closing are confirmed first; a code is sent to Home Assistant and never kept.

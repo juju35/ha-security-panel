@@ -9,6 +9,7 @@ import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, 
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
+import { HcTileIdle } from "./idle.js";
 import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./zoom.js";
 
 // The HD / SD choice of this browser, and the event the walls of the page follow it with
@@ -564,6 +565,7 @@ export class SecurityCameraWall extends HTMLElement {
     }
     this._observer?.observe(this);
     this._syncLive();
+    for (const tile of this._tiles?.values() || []) tile._idle.wake();
     // The HD/SD choice may have changed while detached (listeners removed): catch up. _update() is
     // a no-op before setConfig/hass, and the signatures skip the render when nothing changed.
     this._update();
@@ -587,6 +589,7 @@ export class SecurityCameraWall extends HTMLElement {
       clearTimeout(tile._tap);
       tile._tap = null;
       tile._zoom.reset();
+      tile._idle.stop();
       this._fullQuality(tile, false);
     }
   }
@@ -955,6 +958,7 @@ export class SecurityCameraWall extends HTMLElement {
     if (tile === this._pseudo) this._setPseudo(tile, false);
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
     this._fullQuality(tile, false);
+    tile._idle.stop();
   }
 
   _tile() {
@@ -986,6 +990,10 @@ export class SecurityCameraWall extends HTMLElement {
         clearTimeout(tile._tap);
         tile._tap = null;
       },
+    });
+    tile._idle = new HcTileIdle(tile, {
+      after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
+      busy: () => tile.classList.contains('asking') || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1039,6 +1047,7 @@ export class SecurityCameraWall extends HTMLElement {
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
     this._renderKind(tile);
+    tile._idle.wake();
   }
 
   // ── The stream of a tile (juju35/ha-camera#148) ──
@@ -1425,6 +1434,7 @@ export class SecurityCameraWall extends HTMLElement {
     if (!on && tile !== this._pipTile) tile._pick = null;
     this._pickStream(tile, true);
     this._syncTiles();
+    tile._idle.wake();
   }
 
   // The tile goes fullscreen with its buttons and its pan & tilt arrows. Where the browser cannot put
@@ -1705,8 +1715,11 @@ export class SecurityCameraWall extends HTMLElement {
     }
     const tile = path.find((n) => n.dataset?.cam);
     if (!tile) return;
+    // The tap that brings the faded controls back does nothing else; a second one right after still zooms in
+    const revealed = tile._idle?.revealed && ev.type === 'click' && !!ev.detail;
     const btn = path.find((n) => n.dataset?.action);
     const action = btn?.dataset.action;
+    if (revealed && action !== 'open') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
@@ -1740,14 +1753,15 @@ export class SecurityCameraWall extends HTMLElement {
         this._move(btn);
         if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
       }
-    } else this._tapImage(tile, ev);
+    } else this._tapImage(tile, ev, revealed);
   }
 
   // A tap on the image: fullscreen, and out of it again (arrows or not); a double tap zooms in on that point, and back.
   // A tap waits a moment for a second one; the keyboard and assistive tools (no pointer: detail 0) do not.
-  _tapImage(tile, ev) {
+  _tapImage(tile, ev, revealed = false) {
     const single = () => {
       tile._tap = null;
+      if (revealed) return;
       if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
       else this._toggleFullscreen(tile);
     };

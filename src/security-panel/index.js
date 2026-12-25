@@ -13,7 +13,12 @@ import "./camera/entity-discovery.js";
 import "./camera/frigate.js";
 import "./camera/styles.js";
 import "./camera/zoom.js";
+import "./camera/idle.js";
 import "./camera/wall.js";
+import "./camera/events.js";
+import "./camera/timeline.js";
+import "./camera/recordings-source.js";
+import "./camera/recordings.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { SECURITY_LANGS, SECURITY_PANEL_EN, SECURITY_PANEL_VERSION, SECURITY_TABS, secDuration, secT } from "./core.js";
@@ -21,5 +26,8 @@ export { SECURITY_MODES, secBadge, secModel, secModes, secPlan } from "./model.j
 export { secActivity, secActivitySources } from "./activity.js";
 export { secPhone } from "./phone.js";
 export { secSceneSvg } from "./scene.js";
+export { hcDuration, hcFetchEvents, hcLabelGroup, hcLabelName } from "./camera/events.js";
+export { HcTileIdle } from "./camera/idle.js";
+export { hcRecAt, hcRecClips, hcRecConf, hcRecDayOf, hcRecDays, hcRecPath, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
 export { HcTileZoom } from "./camera/zoom.js";
 export { SecurityPanel } from "./panel.js";
