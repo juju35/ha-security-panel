@@ -13,6 +13,10 @@
 - **Location of people for administrators only**, in Settings, off by default: the other users see who is home or away, without the name of the place, and a click on a person no longer opens their location. It hides it in the panel; Home Assistant's own pages, such as the map, still show it.
 - **Tabs in a new order**: Overview, Cameras, Sensors, Activity, Alarm, Settings. What is looked at every day comes first, what is set up last. Their addresses are the same.
 
+### Fixes
+- **A camera whose WebRTC fails** plays HLS alone. Home Assistant's player took over before, and opened HLS and WebRTC side by side: two sessions, which cameras that allow few of them (Tapo…) answer by dropping one. WebRTC is tried again behind the picture, after 1, 5, then every 15 minutes, and takes over once it plays; if HLS stops meanwhile, the camera stays on one session and is not tried again behind (#33).
+- **Each camera scrolled off screen stops** its stream after 3 seconds, and plays again as it comes back. They all played as long as a part of the grid was on screen. The one you listen to, in picture in picture or in fullscreen plays on (#33).
+
 ## 2.1.0 - 2026-12-25
 
 ### Features
