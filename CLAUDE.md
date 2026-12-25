@@ -75,7 +75,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - The panel is ES modules in `src/security-panel/` (entry `index.js`), the sidebar badge in `src/security-badge/`; `scripts/build-frontend.mjs` (`npm run build`) assembles each into one file of `custom_components/security_panel/frontend/`, **not committed** (gitignored): `npm test`, `npm run screenshots`, CI and the release build them.
 - Modules share one scope, so top-level names stay unique across modules; a new module must be listed in `index.js`. `export` is kept only on the names `index.js` re-exports (what the tests use).
 - `model.js` is the only reading of the states (what is open, the status, the plan, the badge); it imports nothing, as the badge assembles it too.
-- `camera/` comes from ha-camera (tiles, players, pan & tilt, Frigate), with elements of its own (`sp-*`) so both can be installed together; `cameras.py` from its discovery. The repos stay independent: fixes are copied by hand, both ways.
+- `camera/` comes from ha-camera (tiles, players, pan & tilt, Frigate), with elements of its own (`sp-*`) so both can be installed together; `cameras.py` from its discovery. The repos stay independent: features and fixes are copied by hand, both ways (see *Camera features and fixes*).
 - The pages are patched in place (`hcMorph`): an element with `data-keep` (a camera wall) is never redrawn, so its stream goes on.
 - `discovery.py` works by domain and device class, never by integration.
 - **Never say "closed" without knowing**: an entity unavailable, unknown or missing is `silent`.
@@ -92,6 +92,23 @@ The Screenshots workflow regenerates them on the PR branch and commits them as t
 Comparison is exact: any decoded pixel that differs, even by one level, is a change. They are English, with light/dark twins, neutral/mock data, and never
 real family names. **One GIF per distinct animation/state/variant** (not one per repo).
 No capture that serves no purpose: every file in `screenshots/` is shown in the README, and the README shows only captures the scripts render — `scripts/check_screenshots.py` (pre-commit hook `screenshots-used`, run in CI) fails otherwise. A capture no longer shown is removed from the screenshot list and deleted; a new one is added to the README with its twin. Tests on `screenshots/` flag only orphan files, never a capture just listed and not rendered yet (the workflow commits it after the first push).
+
+## Camera features and fixes — four repos, one behavior
+**ha-camera**, **ha-baby-monitor-card**, **ha-second-home** and **ha-security-panel** each have their own camera view, and they must behave alike.
+Any feature or bug fix on the camera view (streams, fullscreen, zoom, controls over the image, gestures, pan & tilt, sound,
+picture in picture, recordings timeline) made in one of them is carried over to the other three **in the same session, without being asked**:
+- **ha-camera**: the card and the Cameras panel: a grid of live streams, fullscreen, pan & tilt — `src/home-camera-card/` (`card.js`, `tile-zoom.js`, `tile-idle.js`, `player-popup.js`, `recordings.js`, `recordings-source.js`)
+- **ha-baby-monitor-card**: one camera, live, with fullscreen and pan / tilt; the camera's own quality select — `src/baby-monitor-card.js`, `src/shared/video-zoom.js`, `src/shared/video-idle.js`, `src/shared/recordings.js`, `src/shared/recordings-source.js`
+- **ha-second-home**: the cameras of the panel's Security card: still pictures refreshed every 10 s, no live stream nor fullscreen (Home Assistant's dialog plays them) — `src/second-home-panel/` (`camera-zoom.js`, `panel.js`, `tabs.js`, `recordings.js`, `recordings-source.js`)
+- **ha-security-panel** (this repo): the cameras of the panel's overview and Cameras tab: live streams, fullscreen, pan & tilt, copied from ha-camera — `src/security-panel/camera/` (`wall.js`, `zoom.js`, `styles.js`, `entity-discovery.js`, `frigate.js`)
+
+1. Before coding, look for the same code or the same bug in the other three (attach or clone `juju35/<repo>` when it is missing).
+2. Port what makes sense there, adapted to what the repo has: same option names, defaults, gestures and wording. The code is
+   **copied, not shared** (the repos stay independent), with the repo's own prefix.
+3. One branch and one PR per repo, each with its own version, CHANGELOG entry, tests, translations and README. The ported PRs
+   refer to the original issue in full (`juju35/ha-camera#149`), so that it is not closed by the wrong repo.
+4. Something that cannot apply (no live stream, no fullscreen…) is not forced in: say so, and why, in the original PR.
+5. The original issue is closed by its own repo's PR; the reply to the reporter lists the versions of the four repos.
 
 ## Panel — UX & rendering
 - Check rendering under **WebKit/Safari** (a `subgrid`-at-`:hover` bug has bitten before).
