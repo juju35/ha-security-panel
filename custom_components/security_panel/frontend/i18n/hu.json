@@ -139,6 +139,7 @@
   "display": "Megjelenítés",
   "set_show_cameras": "Kamerák az áttekintésben",
   "set_show_people": "Ki van otthon",
+  "set_people_admin_only": "Személyek helye csak rendszergazdáknak",
   "set_sidebar_badge": "Nyitott dolgok száma az oldalsávon",
   "set_admin_only": "Csak rendszergazdák",
   "phone_header": "Fejléc telefonon",

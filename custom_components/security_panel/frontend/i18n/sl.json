@@ -139,6 +139,7 @@
   "display": "Prikaz",
   "set_show_cameras": "Prikaži kamere v pregledu",
   "set_show_people": "Prikaži, kdo je doma",
+  "set_people_admin_only": "Lokacija oseb samo za skrbnike",
   "set_sidebar_badge": "Število odprtih stvari v stranski vrstici",
   "set_admin_only": "Samo skrbniki",
   "phone_header": "Glava na telefonu",

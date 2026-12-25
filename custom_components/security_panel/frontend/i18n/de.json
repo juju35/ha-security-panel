@@ -139,6 +139,7 @@
   "display": "Anzeige",
   "set_show_cameras": "Kameras in der Übersicht anzeigen",
   "set_show_people": "Anzeigen, wer zu Hause ist",
+  "set_people_admin_only": "Standort der Personen nur für Administratoren",
   "set_sidebar_badge": "Anzahl offener Dinge in der Seitenleiste",
   "set_admin_only": "Nur für Administratoren",
   "phone_header": "Kopfzeile auf dem Smartphone",

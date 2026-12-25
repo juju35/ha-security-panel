@@ -139,6 +139,7 @@
   "display": "Visning",
   "set_show_cameras": "Visa kamerorna i översikten",
   "set_show_people": "Visa vem som är hemma",
+  "set_people_admin_only": "Personers plats endast för administratörer",
   "set_sidebar_badge": "Antal öppna saker i sidofältet",
   "set_admin_only": "Endast administratörer",
   "phone_header": "Sidhuvud på telefon",

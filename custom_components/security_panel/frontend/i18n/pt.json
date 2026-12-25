@@ -139,6 +139,7 @@
   "display": "Apresentação",
   "set_show_cameras": "Mostrar as câmaras na visão geral",
   "set_show_people": "Mostrar quem está em casa",
+  "set_people_admin_only": "Localização das pessoas apenas para administradores",
   "set_sidebar_badge": "Número de coisas abertas na barra lateral",
   "set_admin_only": "Só administradores",
   "phone_header": "Cabeçalho no telemóvel",

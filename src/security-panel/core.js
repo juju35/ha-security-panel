@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.1.0";
+export const SECURITY_PANEL_VERSION = "2.2.0";
 export const SECURITY_TABS = ["overview", "sensors", "cameras", "alarm", "activity", "settings"];
 
 export const SECURITY_PANEL_EN = {
@@ -162,6 +162,7 @@ export const SECURITY_PANEL_EN = {
   display: "Display",
   set_show_cameras: "Show the cameras on the overview",
   set_show_people: "Show who is home",
+  set_people_admin_only: "Location of people for administrators only",
   set_sidebar_badge: "Count of open things in the sidebar",
   set_admin_only: "Administrators only",
   phone_header: "Header on phones",

@@ -139,6 +139,7 @@
   "display": "Prikaz",
   "set_show_cameras": "Prikaži kamere u pregledu",
   "set_show_people": "Prikaži ko je kod kuće",
+  "set_people_admin_only": "Lokacija osoba samo za administratore",
   "set_sidebar_badge": "Broj otvorenih stvari u bočnoj traci",
   "set_admin_only": "Samo administratori",
   "phone_header": "Zaglavlje na telefonu",

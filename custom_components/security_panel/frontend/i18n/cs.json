@@ -139,6 +139,7 @@
   "display": "Zobrazení",
   "set_show_cameras": "Zobrazit kamery v přehledu",
   "set_show_people": "Zobrazit, kdo je doma",
+  "set_people_admin_only": "Poloha osob pouze pro správce",
   "set_sidebar_badge": "Počet otevřených věcí v postranním panelu",
   "set_admin_only": "Jen správci",
   "phone_header": "Záhlaví v telefonu",

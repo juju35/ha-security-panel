@@ -139,6 +139,7 @@
   "display": "Zobrazenie",
   "set_show_cameras": "Zobraziť kamery v prehľade",
   "set_show_people": "Zobraziť, kto je doma",
+  "set_people_admin_only": "Poloha osôb iba pre správcov",
   "set_sidebar_badge": "Počet otvorených vecí v bočnom paneli",
   "set_admin_only": "Iba správcovia",
   "phone_header": "Hlavička v telefóne",

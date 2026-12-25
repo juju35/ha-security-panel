@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -74,6 +74,8 @@ DEFAULTS: Final = {
     "show_cameras": True,
     "overview_all": False,
     "show_people": True,
+    # Where people are, but for home or away, is not shown to the other users
+    "people_admin_only": False,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,
     CONF_PHONE_HEADER: "normal",
