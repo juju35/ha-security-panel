@@ -5,6 +5,8 @@
 ### Features
 - **Sensors** tab, in place of Openings and Detectors: one row per door, window, lock and detector, with filters (to close, openings, locks, motion, smoke / gas / water) and a search. A door and its lock are one row, *Closed and locked*, when they are on the same device or have the same name in the same area. The addresses of the two former tabs lead there.
 - **Alarmo's sensors in the same rows**, for administrators: the modes each one watches in, its delay and its groups, and *Blocks arming* when it keeps the alarm from arming. Unfolded, a row has all its options in the alarm; **Add** puts a sensor in the alarm, and **Sensor groups** are created and edited under the detectors. Without Alarmo, nothing of it shows.
+- **A header for each tab**: the house and its garden, and in front of them what the tab is about, as it is now: the shield, the openings and the detectors, the cameras that film, the activity, the settings. The siren takes the first place while the alarm is ringing, a leak or a smoke detector while it is in alert.
+- On a phone, the *Tall* header is 134 px high (118 before), with the picture of the tab whole under the title.
 
 ## 2.0.0 - 2026-12-25
 

@@ -2,7 +2,7 @@
 // Home Assistant keeps a panel clear of the screen's edges (the status bar, a camera or a status capsule at the side) by
 // padding around it. The header, the tabs and the folded bar are drawn up to the edges all the same, their content
 // staying clear: the padding is measured on the element around the panel and handed to the styles as `--ph-t`, `--ph-r`
-// and `--ph-l` (0 where there is none). With `phone_header: tall`, a panel under 600 px gets a 118 px header, the scene
+// and `--ph-l` (0 where there is none). With `phone_header: tall`, a panel under 600 px gets a 134 px header, the scene
 // under the title and the buttons (`ph-tall` on the panel).
 export const secPhone = (host, choice) => {
   const around = host.parentElement;
@@ -39,10 +39,11 @@ export const SECURITY_PHONE_CSS = `
     border-left-width:var(--ph-l,0px); border-right-width:var(--ph-r,0px); }
   .pf-fold { padding-top:var(--ph-t,0px); }
   .banner { height:calc(90px + var(--ph-t,0px)); }
-  .banner .scene { right:var(--ph-r,0px); }
-  .head { inset:var(--ph-t,0px) var(--ph-r,0px) 10px var(--ph-l,0px); }
+  .banner .scene { right:calc(var(--ph-r,0px) + min(0px, 100cqw - 522px - var(--sp-clear))); }
+  .head { inset:var(--ph-t,0px) var(--ph-r,0px) 7px var(--ph-l,0px); }
   .tabs { top:var(--ph-t,0px); }
-  :host([ph-tall]) .banner { height:calc(118px + var(--ph-t,0px)); }
-  :host([ph-tall]) .head { bottom:48px; }
-  :host([ph-tall]) .banner .scene { height:58px; width:489px; opacity:1; -webkit-mask-image:linear-gradient(to bottom, transparent, #000 22px); mask-image:linear-gradient(to bottom, transparent, #000 22px); }
+  :host([ph-tall]) .banner { height:calc(134px + var(--ph-t,0px)); }
+  :host([ph-tall]) .head { bottom:68px; }
+  /* What the tab is about in the middle, whatever the width; the house at its right. */
+  :host([ph-tall]) .banner .scene { height:76px; width:659px; right:auto; left:calc(50cqw - 315px); opacity:1; -webkit-mask-image:linear-gradient(to bottom, transparent, #000 20px); mask-image:linear-gradient(to bottom, transparent, #000 20px); }
 `;

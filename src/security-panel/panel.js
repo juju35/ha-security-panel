@@ -413,12 +413,18 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
     const root = this.shadowRoot;
     const model = this._model();
     this._planStep(model);
-    if (!root.querySelector(".body")) root.innerHTML = `<style>${SECURITY_PANEL_STYLE}${SECURITY_PHONE_CSS}</style><div class="banner"></div><nav class="tabs" role="tablist"></nav><div class="body"></div><div class="dlg"></div>`;
+    if (!root.querySelector(".body")) {
+      this._banner = null;
+      root.innerHTML = `<style>${SECURITY_PANEL_STYLE}${SECURITY_PHONE_CSS}</style><div class="banner"></div><nav class="tabs" role="tablist"></nav><div class="body"></div><div class="dlg"></div>`;
+    }
     const box = root.querySelector(".body");
     if (!box) return;
     const hadDialog = !!root.querySelector(".ask");
     if (this._dlg && !hadDialog) this._focusBack = root.activeElement;
-    hcMorph(root.querySelector(".banner"), this._bannerHtml(model));
+    // The picture is long: read again only when something in the bar changes
+    const banner = this._bannerHtml(model);
+    if (banner !== this._banner) hcMorph(root.querySelector(".banner"), banner);
+    this._banner = banner;
     // Many modes reach the doorbell and the keypad of the scene: left out on a page of usual width
     root.querySelector(".banner").classList.toggle("many", secModes(model.alarm?.st).length > 4);
     hcMorph(root.querySelector(".tabs"), this._tabsHtml(model));
@@ -497,27 +503,32 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
       const busy = on && m.state !== alarm.st.state;
       return `<button class="hbtn${on ? ` on ${busy ? (alarm.st.state === "triggered" ? "bad" : "warn") : "ok"}` : ""}${busy ? " busy" : ""}" data-act="mode" data-arg="${m.key}" title="${this._e(`m_${m.key}`)}" aria-label="${this._e(`m_${m.key}`)}" aria-pressed="${on}">${secIcon(m.icon)}</button>`;
     };
-    const any = (list, test) => (list.length ? (list.some(test) ? "warn" : "ok") : null);
+    const any = (list) => (list.length ? (list.some((o) => o.open !== false) ? "warn" : "ok") : null);
     const kinds = (...k) => model.openings.filter((o) => k.includes(o.kind));
-    const alertOf = (kind) => {
-      const l = model.detectors.filter((d) => d.kind === kind);
-      return l.length ? (l.some((d) => d.on) ? "bad" : "ok") : null;
-    };
+    const detectors = (...k) => model.detectors.filter((d) => k.includes(d.kind));
+    const alertOf = (...k) => (detectors(...k).length ? (detectors(...k).some((d) => d.on) ? "bad" : "ok") : null);
+    const smoke = alertOf("smoke", "co", "gas");
+    const leak = alertOf("leak");
+    const motion = detectors("motion");
+    const armed = String(alarm?.st?.state).startsWith("armed_");
     const scene = secSceneSvg({
       night: !!this._hass?.themes?.darkMode,
-      tone: tone === "idle" ? "ok" : tone,
-      locked: status === "ok",
+      tab: this._current(model),
+      tone,
+      locked: status === "ok" || armed,
       nodes: {
-        door: any([...kinds("door", "garage", "gate"), ...model.locks], (o) => o.open !== false),
-        window: any(kinds("window", "shutter", "opening"), (o) => o.open !== false),
-        motion: model.detectors.some((d) => d.kind === "motion") ? "ok" : null,
-        smoke: alertOf("smoke"),
-        leak: alertOf("leak"),
+        door: any([...kinds("door", "gate"), ...model.locks]),
+        window: any(kinds("window", "shutter", "opening")),
+        garage: any(kinds("garage")),
+        motion: motion.length ? (motion.some((d) => d.on) ? "info" : "ok") : null,
+        smoke,
+        leak,
       },
-      screen: tone === "bad" ? "!" : model.open.length ? String(model.open.length) : "OK",
-      camera: model.cameras.length ? (model.cameras.every((c) => c.online) ? "ok" : "idle") : null,
+      alert: smoke === "bad" ? "smoke" : leak === "bad" ? "leak" : null,
+      triggered: status === "alarm",
+      screen: tone === "bad" ? "!" : model.open.length ? String(model.open.length) : armed ? "" : "OK",
+      cameras: model.cameras.map((c) => c.online),
       doorbell: !!this._inv?.doorbells?.length,
-      alarm: !!alarm,
     });
     return (
       scene +
