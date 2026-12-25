@@ -46,12 +46,12 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo) .open { cursor: zoom-out; }
 .tile.zoomed .open { cursor: grab; }
 .tile.zoomed .open:active { cursor: grabbing; }
-.tile :is(sp-camera-stream, ha-camera-stream, ha-web-rtc-player, sp-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }
+.tile :is(sp-camera-stream, ha-camera-stream, ha-web-rtc-player, ha-hls-player, sp-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }
 :is(.tile:fullscreen, .tile.pseudo) { display: flex; align-items: center; justify-content: center; border-radius: 0; background: #000; }
 .tile.pseudo { position: fixed; inset: 0; z-index: 10000; aspect-ratio: auto; }
 .tile.pseudo:popover-open { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: inherit; }
 .tile.pseudo::backdrop { background: #000; }
-:is(.tile:fullscreen, .tile.pseudo) :is(sp-camera-stream, ha-camera-stream, ha-web-rtc-player, sp-camera-still) { height: auto; --video-max-height: 100vh; }
+:is(.tile:fullscreen, .tile.pseudo) :is(sp-camera-stream, ha-camera-stream, ha-web-rtc-player, ha-hls-player, sp-camera-still) { height: auto; --video-max-height: 100vh; }
 .tile.off sp-camera-stream { display: none; }
 .na { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,0.62); background: radial-gradient(circle at 50% 42%, #2a2e35, #121418 72%); }
 .na ha-icon { --mdc-icon-size: 20px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.07); }
