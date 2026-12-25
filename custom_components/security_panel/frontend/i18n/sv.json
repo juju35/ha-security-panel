@@ -148,6 +148,10 @@
   "place_left": "Liten vy, vänster",
   "place_right": "Liten vy, höger",
   "place_auto": "Automatiskt",
+  "all_fullscreen": "Alla i helskärm",
+  "shown": "Kameror som visas",
+  "shown_three": "Tre",
+  "shown_all": "Alla",
   "places_hint": "Automatiskt: de första kamerorna som är online. Alla finns kvar på fliken Kameror.",
   "overlay": "Namn och knappar på kamerorna",
   "overlay_on": "Visas",
@@ -260,5 +264,6 @@
   "rec_loading": "Laddar…",
   "rec_failed": "Inspelningen kunde inte spelas upp",
   "rec_none": "Ingen inspelning",
+  "rec_no_moment": "Ingen inspelning vid den här tidpunkten",
   "rec_error": "Inspelningar otillgängliga: {e}"
 }

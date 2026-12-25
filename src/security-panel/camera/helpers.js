@@ -59,3 +59,14 @@ export const HC_PTZ_REPEAT_MS = 350;
 // How long a privacy badge waits for its switch to answer before giving up.
 export const HC_PENDING_MS = 15000;
 export const HC_PTZ_ICONS = { left: 'mdi:chevron-left', right: 'mdi:chevron-right', up: 'mdi:chevron-up', down: 'mdi:chevron-down' };
+
+/** How many columns make `n` pictures the largest in a screen of w × h. */
+export function hcWallColumns(w, h, n, ratio = 16 / 9) {
+  let best = 1;
+  let size = 0;
+  for (let cols = 1; cols <= n; cols++) {
+    const width = Math.min(w / cols, (h / Math.ceil(n / cols)) * ratio);
+    if (width >= size) [best, size] = [cols, width];
+  }
+  return best;
+}

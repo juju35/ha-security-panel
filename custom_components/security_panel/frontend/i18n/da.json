@@ -148,6 +148,10 @@
   "place_left": "Lille visning, venstre",
   "place_right": "Lille visning, højre",
   "place_auto": "Automatisk",
+  "all_fullscreen": "Alle i fuld skærm",
+  "shown": "Viste kameraer",
+  "shown_three": "Tre",
+  "shown_all": "Alle",
   "places_hint": "Automatisk: de første kameraer, der er online. De bliver alle på fanen Kameraer.",
   "overlay": "Navne og knapper på kameraerne",
   "overlay_on": "Vist",
@@ -260,5 +264,6 @@
   "rec_loading": "Indlæser…",
   "rec_failed": "Optagelsen kunne ikke afspilles",
   "rec_none": "Ingen optagelse",
+  "rec_no_moment": "Ingen optagelse på dette tidspunkt",
   "rec_error": "Optagelser utilgængelige: {e}"
 }

@@ -49,6 +49,7 @@ them all by itself, whatever their brand.
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
 - **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
+- **Every camera at once**: side by side in fullscreen, all on the overview, or their recordings played at the same moment
 - **Frigate events** and **recordings** of the cameras: the events of the day as a timeline with their clips; the recordings over the 24 hours of the day, with speed, zoom, download and favourites
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
@@ -140,6 +141,7 @@ In the panel's **Settings** tab, for administrators:
 |---|---|---|
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
+| Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |
 | Names and buttons on the cameras | Shown | Gone after 5 s: they fade out, in the panel as in fullscreen, and come back with a touch, a mouse move or a key. A motion or a sound heard stays on screen |
 | Recordings | none | The folder of each camera's recordings, see [Recordings](#recordings). Tapo cameras are left out: theirs are found by themselves |
 | Show who is home | on | The people on the overview |
@@ -154,6 +156,8 @@ With [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) came
 ### Recordings
 
 The **Recordings** view shows a camera's recordings from Home Assistant's media: the day, its 24 hours with a block per recording (a tap plays that moment), and the recordings side by side; play / pause, position, speed, zoom, sound, a picture of the moment, download, fullscreen and **Live**. A star keeps a recording in the **Favourites**, saved with your Home Assistant user. No video is loaded before it is chosen.
+
+**All cameras** plays them together: a picture per camera, one clock and one play button, and a line per camera over the day. A tap on a line goes to that moment; only the cameras that filmed then play, without their sound until you ask for it, and a moment nobody filmed is skipped. A tap on a picture opens that camera alone at the same moment.
 
 - With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set
 - With anything else that writes its recordings in Home Assistant's media, give each camera its folder in the **Settings** tab: `/media/front_door`, or a `media-source://…` address of the media browser
@@ -182,6 +186,9 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events.png" alt="Events of the Frigate cameras" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events-dark.png" alt="Events of the Frigate cameras, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings.png" alt="Recordings of a camera on a timeline" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-dark.png" alt="Recordings of a camera on a timeline, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-all.png" alt="Recordings of every camera at the same moment" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-all-dark.png" alt="Recordings of every camera at the same moment, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-wall.png" alt="Every camera in fullscreen" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-wall-dark.png" alt="Every camera in fullscreen, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-all.png" alt="Overview with every camera" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-all-dark.png" alt="Overview with every camera, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
 
 ### Activity and settings
@@ -216,6 +223,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 - A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
 - Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise; they stop when they are off screen
 - A tap on a camera opens it fullscreen, a second one leaves it. **Zoom**: pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. The zoom is digital: HD shows more detail
+- **All in fullscreen**, in the Cameras tab, fills the screen with every camera; a tap on one shows it alone, and leaving it goes back to them all
 - Fullscreen plays in **HD**, whatever the HD / SD switch of the Cameras tab says, with a switch of its own for that camera alone. A Tapo camera has a single stream for everyone: its **Stream quality** is changed for the time of the fullscreen, then put back
 - The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors

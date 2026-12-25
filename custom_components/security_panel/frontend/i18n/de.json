@@ -148,6 +148,10 @@
   "place_left": "Kleine Ansicht, links",
   "place_right": "Kleine Ansicht, rechts",
   "place_auto": "Automatisch",
+  "all_fullscreen": "Alle im Vollbild",
+  "shown": "Angezeigte Kameras",
+  "shown_three": "Drei",
+  "shown_all": "Alle",
   "places_hint": "Automatisch: die ersten Kameras, die online sind. Alle bleiben im Tab „Kameras“.",
   "overlay": "Namen und Tasten auf den Kameras",
   "overlay_on": "Sichtbar",
@@ -260,5 +264,6 @@
   "rec_loading": "Wird geladen…",
   "rec_failed": "Diese Aufnahme konnte nicht abgespielt werden",
   "rec_none": "Keine Aufnahme",
+  "rec_no_moment": "Keine Aufnahme zu dieser Zeit",
   "rec_error": "Aufnahmen nicht verfügbar: {e}"
 }

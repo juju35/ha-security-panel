@@ -140,6 +140,8 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
 @pytest.mark.parametrize(
     ("setting", "value", "saved"),
     [
+        ("overview_all", True, True),
+        ("overview_all", "yes", None),
         (CONF_OVERLAY_TIMEOUT, 5, 5),
         (CONF_OVERLAY_TIMEOUT, 7, None),
         (CONF_RECORDINGS, {"camera.a": "/media/a", "camera.b": ""}, {"camera.a": "/media/a"}),

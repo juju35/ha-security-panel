@@ -148,6 +148,10 @@
   "place_left": "Imagine mică, stânga",
   "place_right": "Imagine mică, dreapta",
   "place_auto": "Automat",
+  "all_fullscreen": "Toate pe tot ecranul",
+  "shown": "Camere afișate",
+  "shown_three": "Trei",
+  "shown_all": "Toate",
   "places_hint": "Automat: primele camere online. Toate rămân în fila Camere.",
   "overlay": "Numele și butoanele de pe camere",
   "overlay_on": "Afișate",
@@ -260,5 +264,6 @@
   "rec_loading": "Se încarcă…",
   "rec_failed": "Această înregistrare nu a putut fi redată",
   "rec_none": "Nicio înregistrare",
+  "rec_no_moment": "Nicio înregistrare în acest moment",
   "rec_error": "Înregistrări indisponibile: {e}"
 }

@@ -148,6 +148,10 @@
   "place_left": "Mazais skats, pa kreisi",
   "place_right": "Mazais skats, pa labi",
   "place_auto": "Automātiski",
+  "all_fullscreen": "Visas pilnekrānā",
+  "shown": "Rādītās kameras",
+  "shown_three": "Trīs",
+  "shown_all": "Visas",
   "places_hint": "Automātiski: pirmās kameras, kas ir tiešsaistē. Visas paliek cilnē Kameras.",
   "overlay": "Nosaukumi un pogas uz kamerām",
   "overlay_on": "Redzami",
@@ -260,5 +264,6 @@
   "rec_loading": "Ielādē…",
   "rec_failed": "Šo ierakstu neizdevās atskaņot",
   "rec_none": "Nav ierakstu",
+  "rec_no_moment": "Šajā brīdī nav ieraksta",
   "rec_error": "Ieraksti nav pieejami: {e}"
 }

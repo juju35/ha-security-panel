@@ -148,6 +148,10 @@
   "place_left": "Vista piccola, a sinistra",
   "place_right": "Vista piccola, a destra",
   "place_auto": "Automatico",
+  "all_fullscreen": "Tutte a schermo intero",
+  "shown": "Telecamere mostrate",
+  "shown_three": "Tre",
+  "shown_all": "Tutte",
   "places_hint": "Automatico: le prime telecamere online. Tutte restano nella scheda Telecamere.",
   "overlay": "Nomi e pulsanti sulle telecamere",
   "overlay_on": "Visibili",
@@ -260,5 +264,6 @@
   "rec_loading": "Caricamento…",
   "rec_failed": "Impossibile riprodurre questa registrazione",
   "rec_none": "Nessuna registrazione",
+  "rec_no_moment": "Nessuna registrazione in questo momento",
   "rec_error": "Registrazioni non disponibili: {e}"
 }

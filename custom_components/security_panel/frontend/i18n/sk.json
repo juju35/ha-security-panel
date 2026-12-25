@@ -148,6 +148,10 @@
   "place_left": "Malé zobrazenie, vľavo",
   "place_right": "Malé zobrazenie, vpravo",
   "place_auto": "Automaticky",
+  "all_fullscreen": "Všetky na celú obrazovku",
+  "shown": "Zobrazené kamery",
+  "shown_three": "Tri",
+  "shown_all": "Všetky",
   "places_hint": "Automaticky: prvé kamery, ktoré sú online. Všetky zostávajú na karte Kamery.",
   "overlay": "Názvy a tlačidlá na kamerách",
   "overlay_on": "Zobrazené",
@@ -260,5 +264,6 @@
   "rec_loading": "Načítava sa…",
   "rec_failed": "Tento záznam sa nepodarilo prehrať",
   "rec_none": "Žiadny záznam",
+  "rec_no_moment": "V tomto čase nie je žiadna nahrávka",
   "rec_error": "Záznamy nedostupné: {e}"
 }

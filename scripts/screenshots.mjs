@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { filmed, inventory, logbook, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
+import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
 import { gifs, shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
@@ -111,11 +111,16 @@ const open = async (s) => {
       };
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scenarios[s.scenario] || states, inventory: s.scenario === "filmed" ? filmed : inventory, logbook },
+    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, logbook },
   );
   await page.waitForTimeout(600);
-  if (s.click) {
-    await page.locator("security-panel").locator(s.click).click();
+  // The wall covers the page itself, as where the browser has no fullscreen
+  await page.evaluate(() => {
+    delete Element.prototype.requestFullscreen;
+    delete Element.prototype.webkitRequestFullscreen;
+  });
+  for (const click of [s.click || []].flat()) {
+    await page.locator("security-panel").locator(click).click();
     await page.waitForTimeout(s.wait || 200);
   }
   return page;

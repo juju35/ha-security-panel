@@ -148,6 +148,10 @@
   "place_left": "Kis nézet, bal",
   "place_right": "Kis nézet, jobb",
   "place_auto": "Automatikus",
+  "all_fullscreen": "Mind teljes képernyőn",
+  "shown": "Megjelenített kamerák",
+  "shown_three": "Három",
+  "shown_all": "Mind",
   "places_hint": "Automatikus: az első online kamerák. Mindegyik megmarad a Kamerák lapon.",
   "overlay": "Nevek és gombok a kamerákon",
   "overlay_on": "Látható",
@@ -260,5 +264,6 @@
   "rec_loading": "Betöltés…",
   "rec_failed": "A felvétel nem játszható le",
   "rec_none": "Nincs felvétel",
+  "rec_no_moment": "Ekkor nincs felvétel",
   "rec_error": "A felvételek nem érhetők el: {e}"
 }

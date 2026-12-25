@@ -24,6 +24,8 @@ const SEC_TAB_ICONS = {
 };
 /** A camera of the inventory, as a camera of a wall. */
 const secCameraEntry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
+/** A phone: three pictures side by side would be too small. */
+const secNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches;
 /** The clock of the user's profile: 12 or 24 hours, else as the language writes it. */
 const secHour12 = (hass) => ({ 12: true, 24: false })[hass?.locale?.time_format];
 const SEC_TONES = { ok: "ok", empty: "idle", open: "warn", silent: "warn", alert: "bad", alarm: "bad" };
@@ -289,7 +291,10 @@ export class SecurityPanel extends HTMLElement {
   }
 
   _onClick(ev) {
-    const el = ev.composedPath().find((n) => n?.dataset?.act);
+    const path = ev.composedPath();
+    // The players have buttons of their own, which this panel hears too
+    if (path.some((n) => /^SP-/.test(n?.nodeName))) return;
+    const el = path.find((n) => n?.dataset?.act);
     if (!el) return;
     const { act, arg } = el.dataset;
     if (act === "tab") this._go(arg);
@@ -328,6 +333,8 @@ export class SecurityPanel extends HTMLElement {
       this._view = arg;
       this._render();
     } else if (act === "phone") this._setting("phone_header", arg);
+    else if (act === "wall") this.shadowRoot.querySelector("sp-camera-wall")?.toggleWall();
+    else if (act === "shown") this._setting("overview_all", arg === "1");
     else if (act === "overlay") this._setting("overlay_timeout", Number(arg));
     else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
     else if (act === "integrations") this._navigate("/config/integrations/dashboard");
@@ -350,7 +357,7 @@ export class SecurityPanel extends HTMLElement {
   }
 
   _narrowModes() {
-    return typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches && !this.hasAttribute("pf-folded");
+    return secNarrow() && !this.hasAttribute("pf-folded");
   }
 
   _onChange(ev) {
@@ -640,14 +647,17 @@ export class SecurityPanel extends HTMLElement {
     const list = chosen.map((id) => shown.find((c) => c.camera === id) || others.shift()).filter(Boolean).map(entry);
     this._walls = {};
     let walls = "";
-    const wall = (key, cameras, columns) => {
-      this._walls[key] = { cameras, columns, overlay_timeout: this._inv.settings?.overlay_timeout || 0 };
+    // All of them: the others under the large view, in their light stream when they have one
+    const all = this._inv.settings?.overview_all && shown.length > 3;
+    if (all) list.push(...others.map(entry));
+    const wall = (key, cameras, columns, quality) => {
+      this._walls[key] = { cameras, columns, ...(quality ? { quality } : {}), overlay_timeout: this._inv.settings?.overlay_timeout || 0 };
       walls += `<sp-camera-wall data-keep="${key}"></sp-camera-wall>`;
     };
     if (list.length === 2) wall("pair", list, 2);
     else if (list.length) {
       wall("main", list.slice(0, 1), 1);
-      if (list.length > 1) wall("more", list.slice(1), 2);
+      if (list.length > 1) wall("more", list.slice(1), all && !secNarrow() ? 3 : 2, all ? "sd" : "");
     }
     const online = model.cameras.filter((c) => c.online).length;
     return `<div class="c o2"><div class="h">${this._e("cameras")}<small>${this._e("n_online", { n: online })}</small></div><div class="walls">${walls || `<div class="empty">${this._e("cams_hidden")}</div>`}</div></div>`;
@@ -735,17 +745,31 @@ export class SecurityPanel extends HTMLElement {
     const hour12 = secHour12(this._hass);
     const t = (key, vars) => this._t(key, vars);
     const timeline = root.querySelector("sp-frigate-timeline");
-    const recordings = root.querySelector("sp-recordings");
+    const recordings = root.querySelector("sp-recordings, sp-recordings-all");
     if (timeline?.setup) {
       timeline.hass = this._hass;
       timeline.setup({ config: { cameras: model.cameras.map(secCameraEntry) }, lang: this._lang, hour12, t });
     } else if (recordings?.setup) {
       recordings.setup({ sources: this._recordings(model), lang: this._lang, t });
       recordings.hass = this._hass;
+      if (this._openRecording && recordings.open) {
+        recordings.open(this._openRecording);
+        this._openRecording = null;
+      }
     } else this._countEvents(model);
     if (this._heard) return;
     this._heard = true;
     root.addEventListener("sp-events-count", (ev) => this._events(ev.detail.count));
+    // Every camera at the same moment, or one of them at that moment
+    root.addEventListener("sp-recordings-all", () => {
+      this._allRecordings = true;
+      this._render();
+    });
+    root.addEventListener("sp-recordings-camera", (ev) => {
+      this._allRecordings = false;
+      this._openRecording = ev.detail;
+      this._render();
+    });
     root.addEventListener("sp-recordings-live", () => {
       this._view = "live";
       this._render();
@@ -774,7 +798,10 @@ export class SecurityPanel extends HTMLElement {
     this._walls = {};
     // Each view draws itself (_feedView): its player is never redrawn
     if (view === "events") return `<div><div class="bar">${choice}</div><sp-frigate-timeline data-keep="events"></sp-frigate-timeline></div>`;
-    if (view === "recordings") return `<div class="c"><div class="bar">${choice}</div><sp-recordings data-keep="recordings"></sp-recordings></div>`;
+    if (view === "recordings") {
+      const all = this._allRecordings && this._recordings(model).length > 1;
+      return `<div class="c"><div class="bar">${choice}</div>${all ? '<sp-recordings-all data-keep="recordings-all"></sp-recordings-all>' : '<sp-recordings data-keep="recordings"></sp-recordings>'}</div>`;
+    }
     this._walls = { all: { cameras, badges: true, overlay_timeout: this._inv.settings?.overlay_timeout || 0 } };
     // HD / SD only when a camera has a lighter stream
     const light = cameras.some((c, i) => {
@@ -784,7 +811,9 @@ export class SecurityPanel extends HTMLElement {
     const quality = this._quality || "hd";
     const opt = (q) => `<button class="b${q === quality ? " on" : ""}" role="radio" aria-checked="${q === quality}" data-act="quality" data-arg="${q}">${this._e(q)}</button>`;
     const hdSd = light ? `<span class="views" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</span>` : "";
-    const bar = choice || hdSd ? `<div class="bar">${choice}${choice && hdSd ? '<span class="sp"></span>' : ""}${hdSd}</div>` : "";
+    const whole = cameras.length > 1 ? `<button class="b" data-act="wall">${secIcon("mdi:fullscreen")}${this._e("all_fullscreen")}</button>` : "";
+    const end = hdSd + whole;
+    const bar = choice || end ? `<div class="bar">${choice}${choice && end ? '<span class="sp"></span>' : ""}${end}</div>` : "";
     return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
   }
 
@@ -858,7 +887,9 @@ export class SecurityPanel extends HTMLElement {
     const option = (id, name, place) => `<option value="${secEsc(id)}"${id === chosen[place] ? " selected" : ""}>${secEsc(name)}</option>`;
     const label = (c) => (c.area && !c.name.toLowerCase().includes(c.area.toLowerCase()) ? `${c.name} · ${c.area}` : c.name);
     const row = (key, place) => `<label class="place">${this._e(key)}<select data-place="${place}">${option("", this._t("place_auto"), place)}${model.cameras.map((c) => option(c.camera, label(c), place)).join("")}</select></label>`;
-    return `<div class="c"><div class="h">${this._e("places")}</div>${["place_large", "place_left", "place_right"].map(row).join("")}<p class="note">${this._e("places_hint")}</p></div>`;
+    const all = !!this._inv.settings?.overview_all;
+    const many = model.cameras.length > 3 ? `<div class="phone many">${this._e("shown")}<span>${[false, true].map((v) => `<button class="b" data-act="shown" data-arg="${v ? 1 : 0}" aria-pressed="${v === all}">${this._e(v ? "shown_all" : "shown_three")}</button>`).join("")}</span></div>` : "";
+    return `<div class="c"><div class="h">${this._e("places")}</div>${many}${["place_large", "place_left", "place_right"].map(row).join("")}<p class="note">${this._e("places_hint")}</p></div>`;
   }
 
   /** The folder of each camera's recordings, but for the Tapo cameras, whose SD card is found by itself. */

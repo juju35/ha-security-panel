@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { filmed, inventory, logbook, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { defined_elements, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
@@ -594,4 +594,50 @@ test("events: one request per Frigate, the latest first, a failed one gives none
   const t = (key) => lib.SECURITY_PANEL_EN[key] ?? key;
   assert.deepEqual([lib.hcLabelName(t, "dog"), lib.hcLabelName(t, "garbage_can")], ["Dog", "Garbage can"]);
   assert.equal(lib.hcDuration("en", t, { start_time: 0 }), "in progress");
+});
+
+test("overview: every camera when chosen, the small ones in their light stream; three by default", async () => {
+  const { el, calls, body } = await panel({ inv: many, st: scenarios.many });
+  body("overview");
+  assert.deepEqual([el._walls.main.cameras.length, el._walls.more.cameras.length, el._walls.more.columns], [1, 10, 3]);
+  assert.deepEqual([el._walls.main.quality, el._walls.more.quality], [undefined, "sd"]);
+  assert.match(body("settings"), /data-act="shown" data-arg="1" aria-pressed="true"/);
+  click(el, "shown", "0");
+  assert.equal(calls.at(-1).overview_all, false);
+  body("overview");
+  assert.deepEqual([el._walls.more.cameras.length, el._walls.more.quality], [2, undefined]);
+  // Three cameras: nothing to choose
+  const few = await panel();
+  assert.doesNotMatch(few.body("settings"), /data-act="shown"/);
+});
+
+test("cameras: all in fullscreen from two cameras on, as many columns as make them the largest", async () => {
+  const { body } = await panel();
+  assert.match(body("cameras"), /data-act="wall"/);
+  const one = await panel({ inv: { ...inventory, cameras: inventory.cameras.slice(0, 1) } });
+  assert.doesNotMatch(one.body("cameras"), /data-act="wall"/);
+  assert.deepEqual([[1920, 1080, 11], [1920, 1080, 4], [390, 844, 11], [390, 844, 2], [1920, 1080, 1]].map((a) => lib.hcWallColumns(...a)), [4, 2, 2, 1, 1]);
+});
+
+test("recordings: from every camera to one, at the same moment", async () => {
+  const { el, calls, body } = await panel({ inv: many, st: scenarios.many });
+  const heard = {};
+  el.shadowRoot.addEventListener = (type, fn) => { heard[type] = fn; };
+  el._tab = "cameras";
+  el._view = "recordings";
+  el._heard = false;
+  el._feedView();
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  // A button of the player is not one of the panel's
+  el._onClick({ composedPath: () => [{ dataset: { act: "shown", arg: "0" } }, { nodeName: "SP-RECORDINGS" }] });
+  assert.ok(!calls.some((c) => c.type === "security_panel/update_settings"));
+  heard["sp-recordings-all"]();
+  assert.match(body("cameras"), /<sp-recordings-all data-keep/);
+  heard["sp-recordings-camera"]({ detail: { key: "camera.gate", day: "2026-12-02", at: 5 } });
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  const opened = [];
+  el.shadowRoot.querySelector = (sel) => (sel.startsWith("sp-recordings") ? { setup() {}, open: (v) => opened.push(v) } : null);
+  el._feedView();
+  el._feedView();
+  assert.deepEqual(opened, [{ key: "camera.gate", day: "2026-12-02", at: 5 }], "once");
 });

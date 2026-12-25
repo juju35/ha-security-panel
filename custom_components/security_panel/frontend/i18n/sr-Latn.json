@@ -148,6 +148,10 @@
   "place_left": "Mali prikaz, levo",
   "place_right": "Mali prikaz, desno",
   "place_auto": "Automatski",
+  "all_fullscreen": "Sve preko celog ekrana",
+  "shown": "Prikazane kamere",
+  "shown_three": "Tri",
+  "shown_all": "Sve",
   "places_hint": "Automatski: prve kamere koje su na mreži. Sve ostaju na kartici Kamere.",
   "overlay": "Nazivi i dugmad na kamerama",
   "overlay_on": "Prikazani",
@@ -260,5 +264,6 @@
   "rec_loading": "Učitavanje…",
   "rec_failed": "Snimak nije mogao da se pusti",
   "rec_none": "Nema snimaka",
+  "rec_no_moment": "Nema snimka u ovom trenutku",
   "rec_error": "Snimci nisu dostupni: {e}"
 }

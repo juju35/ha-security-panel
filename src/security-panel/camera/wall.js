@@ -5,7 +5,7 @@
 // offers WebRTC plays it alone here (ha-web-rtc-player: one session in go2rtc, under a second of latency);
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
-import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT } from "./helpers.js";
+import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
@@ -523,7 +523,7 @@ export class SecurityCameraWall extends HTMLElement {
     this._config = Object.assign({}, HC_DEFAULTS, config);
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
-      this.shadowRoot.innerHTML = `<style>${HC_WALL_STYLE}</style><div class="head"></div><div class="view"></div>`;
+      this.shadowRoot.innerHTML = `<style>${HC_WALL_STYLE}</style><div class="head"></div><div class="view"></div><span class="btn wallx" data-wall role="button" tabindex="0"><ha-icon icon="mdi:fullscreen-exit"></ha-icon></span>`;
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
@@ -546,13 +546,18 @@ export class SecurityCameraWall extends HTMLElement {
       };
       // Escape leaves the card's own fullscreen (the browser handles its native one).
       this._onEscape = (ev) => {
-        if (ev.key === 'Escape' && this._pseudo) this._setPseudo(this._pseudo, false);
+        if (ev.key !== 'Escape') return;
+        if (this._pseudo) this._setPseudo(this._pseudo, false);
+        else if (this._wallPseudo) this._setWallPseudo(false);
       };
+      this._onWall = () => this._wallChanged();
     }
     window.addEventListener('storage', this._onQuality);
     window.addEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.addEventListener('visibilitychange', this._onVisibility);
     window.addEventListener('keydown', this._onEscape);
+    window.addEventListener('resize', this._onWall);
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) this.addEventListener(type, this._onWall);
     // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
     // the card shows again. Without IntersectionObserver the card counts as always on screen.
     if (!this._observer && window.IntersectionObserver) {
@@ -576,12 +581,14 @@ export class SecurityCameraWall extends HTMLElement {
     window.removeEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.removeEventListener('visibilitychange', this._onVisibility);
     window.removeEventListener('keydown', this._onEscape);
+    window.removeEventListener('resize', this._onWall);
     this._observer?.disconnect();
     this._stopRepeat();
     // Privacy badges waiting for their switch: drop their timers so none fires on the detached card.
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
     this._pending?.clear();
     if (this._pseudo) this._setPseudo(this._pseudo, false);
+    if (this._wallPseudo) this._setWallPseudo(false);
     this._keepAwake(false);
     this._stopPipCanvas();
     // Back to the whole image, and no fullscreen from a tap that was still waiting
@@ -673,6 +680,7 @@ export class SecurityCameraWall extends HTMLElement {
   // The local choice is read from storage each time, so every card of the dashboard agrees.
   _hd() {
     const c = this._config;
+    if (c.quality) return c.quality !== 'sd';
     if (c.quality_entity) return this._state(c.quality_entity) !== c.sd_option;
     // Tapo Cameras: what the cameras' own stream quality selects say (the first one; the switch sets them all)
     const select = this._qualitySelects()[0];
@@ -923,6 +931,8 @@ export class SecurityCameraWall extends HTMLElement {
       !this._config.columns
         ? 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))'
         : `repeat(${hcColumns(this._config, visible.length)}, minmax(0, 1fr))`;
+    this._grid = { el: grid, columns: grid.style.gridTemplateColumns };
+    this._fitWall();
     grid.style.setProperty('--hc-ratio', String(hcRatio(this._config.aspect_ratio)));
 
     const keys = new Set(visible.map((cam) => cam.key));
@@ -942,6 +952,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (grid.children[i] !== tile) grid.insertBefore(tile, grid.children[i] || null);
     });
     this._syncTiles();
+    if (this._wallOn) this._fitWall();
   }
 
   // Every tile goes (all cameras hidden): their players close with them.
@@ -1273,6 +1284,66 @@ export class SecurityCameraWall extends HTMLElement {
   }
 
   // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
+  // ── Every camera in fullscreen, side by side ──
+  // The wall itself is the fullscreen element, or covers the page where the browser has none (iPhone). A tap on a
+  // camera still puts it fullscreen alone, over the wall, and leaves it back to the wall.
+  toggleWall() {
+    if (this._wallPseudo) this._setWallPseudo(false);
+    else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    else {
+      const fallback = () => this._setWallPseudo(true);
+      const request = this.requestFullscreen || this.webkitRequestFullscreen;
+      if (!request) fallback();
+      else {
+        try {
+          Promise.resolve(request.call(this)).catch(fallback);
+        } catch (_e) {
+          fallback();
+        }
+      }
+    }
+  }
+
+  _wallFull() {
+    if (this._wallPseudo) return true;
+    // The wall stays in fullscreen under a camera alone
+    return !!this.matches?.(':fullscreen') || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
+  }
+
+  _setWallPseudo(on) {
+    this._wallPseudo = on;
+    this._topLayer(this, on);
+    const styles = [document.documentElement.style, document.body.style];
+    if (on) this._overflow ||= styles.map((s) => s.overflow);
+    styles.forEach((s, i) => {
+      s.overflow = on ? 'hidden' : this._overflow?.[i] || '';
+    });
+    if (!on) this._overflow = null;
+    this._wallChanged();
+  }
+
+  _wallChanged() {
+    const on = this._wallFull();
+    if (on !== !!this._wallOn) {
+      this._wallOn = on;
+      this.toggleAttribute('wall', on);
+      this._keepAwake(on);
+      this._syncTiles();
+    }
+    this._fitWall();
+  }
+
+  // As many columns as make the pictures the largest
+  _fitWall() {
+    const { el, columns } = this._grid || {};
+    if (!el) return;
+    el.style.gridTemplateColumns = this._wallOn ? `repeat(${hcWallColumns(window.innerWidth, window.innerHeight, el.children.length || 1)}, minmax(0, 1fr))` : columns;
+    const label = this._t('exit_fullscreen');
+    const exit = this.shadowRoot.querySelector('.wallx');
+    exit.title = label;
+    exit.setAttribute('aria-label', label);
+  }
+
   _fullscreen(tile) {
     const root = this.shadowRoot;
     return (
@@ -1295,7 +1366,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (!this._overflow) this._overflow = [html.overflow, body.overflow];
       html.overflow = 'hidden';
       body.overflow = 'hidden';
-    } else if (this._overflow) {
+    } else if (this._overflow && !this._wallPseudo) {
       [html.overflow, body.overflow] = this._overflow;
       this._overflow = null;
     }
@@ -1411,7 +1482,7 @@ export class SecurityCameraWall extends HTMLElement {
     navigator.wakeLock
       .request('screen')
       .then((lock) => {
-        if (this._pseudo || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
+        if (this._pseudo || this._wallFull() || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
         else lock.release().catch(() => {});
       })
       .catch(() => {});
@@ -1424,7 +1495,7 @@ export class SecurityCameraWall extends HTMLElement {
     tile._tap = null;
     // Fullscreen, in and out, starts from the whole image
     tile._zoom.reset();
-    this._keepAwake(on);
+    this._keepAwake(on || this._wallFull());
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
     tile.classList.remove('ptz-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
@@ -1692,6 +1763,10 @@ export class SecurityCameraWall extends HTMLElement {
     const path = ev.composedPath();
     // The preset list is a native select: its clicks are its own
     if (path.some((n) => n.localName === 'select')) return;
+    if (path.some((n) => n.dataset?.wall !== undefined)) {
+      this.toggleWall();
+      return;
+    }
     const toggle = path.find((n) => n.dataset?.toggle);
     if (toggle) {
       const id = toggle.dataset.toggle;

@@ -148,6 +148,10 @@
   "place_left": "Petite vue, à gauche",
   "place_right": "Petite vue, à droite",
   "place_auto": "Automatique",
+  "all_fullscreen": "Toutes en plein écran",
+  "shown": "Caméras affichées",
+  "shown_three": "Trois",
+  "shown_all": "Toutes",
   "places_hint": "Automatique : les premières caméras en ligne. Toutes restent dans l'onglet Caméras.",
   "overlay": "Noms et boutons sur les caméras",
   "overlay_on": "Affichés",
@@ -260,5 +264,6 @@
   "rec_loading": "Chargement…",
   "rec_failed": "Cet enregistrement n'a pas pu être lu",
   "rec_none": "Aucun enregistrement",
+  "rec_no_moment": "Aucun enregistrement à ce moment",
   "rec_error": "Enregistrements indisponibles : {e}"
 }

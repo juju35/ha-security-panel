@@ -84,6 +84,15 @@ export const scenarios = {
 const FILMED = Object.keys(states).filter((id) => id.startsWith("camera."));
 scenarios.filmed = { ...states, ...Object.fromEntries(FILMED.map((id) => [id, { ...states[id], attributes: { ...states[id].attributes, camera_name: id.slice(7), client_id: "frigate" } }])) };
 export const filmed = { ...inventory, settings: { ...inventory.settings, recordings: { "camera.front_door": "/media/front_door" } } };
+/** A home with eleven cameras, all on the overview, six of them with recordings. */
+const MORE = [["back_door", "Back door", "door"], ["garage", "Garage", "drive"], ["gate", "Gate", "drive"], ["patio", "Patio", "garden"], ["pool", "Pool", "garden"], ["side_door", "Side door", "door"], ["street", "Street", "drive"], ["terrace", "Terrace", "garden"]];
+const RECORDED = ["driveway", "front_door", "garden", "gate", "pool", "street"];
+export const many = {
+  ...inventory,
+  cameras: [...inventory.cameras, ...MORE.map(([key, name]) => ({ ...inventory.cameras[0], camera: `camera.${key}`, name }))],
+  settings: { ...inventory.settings, overview_all: true, recordings: Object.fromEntries(RECORDED.map((k) => [`camera.${k}`, `/media/${k}`])) },
+};
+scenarios.many = { ...states, ...Object.fromEntries(MORE.map(([key, name, picture]) => [`camera.${key}`, { ...states["camera.driveway"], entity_id: `camera.${key}`, attributes: { ...states["camera.driveway"].attributes, friendly_name: name, entity_picture: PICTURES[picture] } }])) };
 const EVENTS = [
   ["e1", "front_door", "person", 4, 18, 0.92],
   ["e2", "driveway", "car", 47, 6, 0.81],
@@ -93,14 +102,16 @@ const EVENTS = [
   ["e6", "garden", "dog", 216, 9, 0.77],
 ].map(([id, camera, label, ago, length, score]) => ({ id, camera, label, start_time: (NOW - ago * MIN) / 1000, end_time: (NOW - ago * MIN) / 1000 + length, has_clip: true, data: { top_score: score } }));
 const CLIPS = ["07-48-10_07-49-02", "12-15-30_12-16-05", "17-40-00_17-42-30", "21-05-12_21-05-52"];
-const picture = (key) => states[`camera.${key}`].attributes.entity_picture;
+// Every camera but the pool's filmed the evening's visitor
+const POOL = ["14-10-00_14-52-00", "16-05-00_16-25-00"];
+const picture = (key) => scenarios.many[`camera.${key}`].attributes.entity_picture;
 /** What Home Assistant answers about the events and the recordings. */
 export const mockWS = (msg) => {
-  const root = "media-source://media_source/local/front_door";
+  const [root, key] = /^media-source:\/\/media_source\/local\/(\w+)/.exec(msg.media_content_id) || [];
   if (msg.type === "frigate/events/get") return EVENTS.filter((e) => msg.cameras.includes(e.camera) && e.start_time >= msg.after && (!msg.before || e.start_time < msg.before));
   if (msg.type === "auth/sign_path") return { path: picture(EVENTS.find((e) => msg.path.includes(e.id)).camera) };
-  if (msg.type === "media_source/resolve_media") return { url: picture("front_door") };
+  if (msg.type === "media_source/resolve_media") return { url: picture(key) };
   if (msg.type !== "media_source/browse_media") return null;
   if (msg.media_content_id === root) return { children: [0, 1, 2].map((n) => new Date(NOW - n * 864e5).toISOString().slice(0, 10)).map((title) => ({ title, media_content_id: `${root}/${title}`, can_expand: true, media_class: "directory" })) };
-  return { children: CLIPS.flatMap((f) => [["mp4", "video"], ["jpg", "image"]].map(([ext, kind]) => ({ title: `${f}.${ext}`, media_content_id: `${msg.media_content_id}/${f}.${ext}`, can_play: true, media_class: kind }))) };
+  return { children: (key === "pool" ? POOL : CLIPS).flatMap((f) => [["mp4", "video"], ["jpg", "image"]].map(([ext, kind]) => ({ title: `${f}.${ext}`, media_content_id: `${msg.media_content_id}/${f}.${ext}`, can_play: true, media_class: kind }))) };
 };

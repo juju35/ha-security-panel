@@ -8,6 +8,7 @@
 - **Events** of the Frigate cameras, in the Cameras tab: the day as a timeline by hour, filters by camera and object, and a player for the clip chosen, its camera live and the download (as on ha-camera).
 - **Recordings on a timeline**, in the Cameras tab: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user. The folder of each camera is set in Settings; the SD cards of Tapo Cameras (ha-tapo) are found by themselves (juju35/ha-camera#151).
 - **Names and buttons on the cameras**, in Settings: gone after 5 s, they fade out until a touch, a mouse move or a key; faded, they cannot be pressed (juju35/ha-camera#149).
+- **Every camera at once**: **All in fullscreen** in the Cameras tab, side by side on the whole screen; **Cameras shown: All** in Settings, for the overview, the small views in SD when the camera has it; and **All cameras** in Recordings, played at the same moment with one clock, one play button and a line per camera.
 
 ## 1.2.0 - 2026-12-25
 

@@ -69,6 +69,14 @@ export const HC_WALL_STYLE = `
 .fq.on { background: #fff; color: #1b1b22; box-shadow: 0 1px 2px rgba(0,0,0,0.18); cursor: default; }
 .fq:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
 @media (max-width: 600px) { .tile.has-ptz .fullq { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; } }
+.btn.wallx { display: none; }
+:host([wall]) { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; box-sizing: border-box; overflow: hidden; z-index: 9999; background: #000; grid-template-rows: minmax(0, 1fr);
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+:host([wall]) .head { display: none; }
+:host([wall]) .grid { height: 100%; gap: 6px; grid-auto-rows: minmax(0, 1fr); }
+:host([wall]) .tile:not(:fullscreen):not(.pseudo) { aspect-ratio: auto; min-height: 0; }
+:host([wall]) .btn.wallx { display: flex; position: fixed; z-index: 3; width: 40px; height: 40px; left: 50%; margin-left: -20px; top: max(14px, env(safe-area-inset-top)); }
+.wallx ha-icon { --mdc-icon-size: 20px; }
 .fullq, .tile > :is(.label, .pad, .frs, .presetsel) { transition: opacity 0.3s; }
 .tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle .fullq, .tile.idle > :is(.tools, .pad, .frs, .presetsel, .unzoom) { opacity: 0; }
 .tile.locked > :is(.tools, .pad, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }

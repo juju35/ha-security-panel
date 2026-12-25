@@ -171,6 +171,10 @@ export const SECURITY_PANEL_EN = {
   place_left: "Small view, left",
   place_right: "Small view, right",
   place_auto: "Automatic",
+  all_fullscreen: "All in fullscreen",
+  shown: "Cameras shown",
+  shown_three: "Three",
+  shown_all: "All",
   places_hint: "Automatic: the first cameras that are online. They all stay in the Cameras tab.",
   overlay: "Names and buttons on the cameras",
   overlay_on: "Shown",
@@ -285,6 +289,7 @@ export const SECURITY_PANEL_EN = {
   rec_loading: "Loading…",
   rec_failed: "This recording could not be played",
   rec_none: "No recording",
+  rec_no_moment: "No recording at this time",
   rec_error: "Recordings unavailable: {e}",
 };
 

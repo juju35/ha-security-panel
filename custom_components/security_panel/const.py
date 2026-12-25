@@ -61,6 +61,7 @@ OVERLAY_TIMEOUTS: Final = (0, 5)
 CONF_RECORDINGS: Final = "recordings"
 DEFAULTS: Final = {
     "show_cameras": True,
+    "overview_all": False,
     "show_people": True,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,

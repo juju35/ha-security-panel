@@ -148,6 +148,10 @@
   "place_left": "Kleine weergave, links",
   "place_right": "Kleine weergave, rechts",
   "place_auto": "Automatisch",
+  "all_fullscreen": "Alle op volledig scherm",
+  "shown": "Getoonde camera's",
+  "shown_three": "Drie",
+  "shown_all": "Alle",
   "places_hint": "Automatisch: de eerste camera's die online zijn. Ze blijven allemaal op het tabblad Camera's.",
   "overlay": "Namen en knoppen op de camera's",
   "overlay_on": "Zichtbaar",
@@ -260,5 +264,6 @@
   "rec_loading": "Laden…",
   "rec_failed": "Deze opname kon niet worden afgespeeld",
   "rec_none": "Geen opname",
+  "rec_no_moment": "Geen opname op dit moment",
   "rec_error": "Opnamen niet beschikbaar: {e}"
 }

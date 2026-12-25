@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lib } from "./load.mjs";
 
-const { hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecDays, hcRecClips, hcRecAt, hcRecSources } = lib;
+const { hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcRecOn, hcRecNext } = lib;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hms = (h, m, s = 0) => h * 3600 + m * 60 + s;
 
@@ -94,4 +94,13 @@ test("Tapo Cameras: a camera's own recordings are found once its media source li
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(told, 1);
   assert.deepEqual(plain(hcRecSources(hass, cams, () => told++)), [{ key: "living", title: "Living room", path: "media-source://tapo_cameras/ENTRY", dayFormat: "", fileFormat: "" }]);
+});
+
+test("every camera: the recording going on at a moment, and the next one when nobody films", () => {
+  const door = [{ id: "a", start: 100, end: 200 }, { id: "b", start: 300, end: null }, { id: "c", start: 330, end: null, length: 10 }];
+  const on = (at) => hcRecOn(door, at)?.id ?? null;
+  assert.deepEqual([50, 100, 199, 200, 300, 329, 330, 339, 341].map(on), [null, "a", "a", null, "b", "b", "c", "c", null]);
+  assert.equal(hcRecOn([], 5), null);
+  assert.equal(hcRecNext([door, [{ start: 250, end: 260 }]], 200), 250);
+  assert.equal(hcRecNext([door, []], 330), null);
 });

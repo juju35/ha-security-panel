@@ -148,6 +148,10 @@
   "place_left": "Mały widok, po lewej",
   "place_right": "Mały widok, po prawej",
   "place_auto": "Automatycznie",
+  "all_fullscreen": "Wszystkie na pełnym ekranie",
+  "shown": "Wyświetlane kamery",
+  "shown_three": "Trzy",
+  "shown_all": "Wszystkie",
   "places_hint": "Automatycznie: pierwsze kamery, które są online. Wszystkie pozostają na karcie Kamery.",
   "overlay": "Nazwy i przyciski na kamerach",
   "overlay_on": "Widoczne",
@@ -260,5 +264,6 @@
   "rec_loading": "Ładowanie…",
   "rec_failed": "Nie udało się odtworzyć tego nagrania",
   "rec_none": "Brak nagrań",
+  "rec_no_moment": "Brak nagrania w tej chwili",
   "rec_error": "Nagrania niedostępne: {e}"
 }

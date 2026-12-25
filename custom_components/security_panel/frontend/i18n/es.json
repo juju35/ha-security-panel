@@ -148,6 +148,10 @@
   "place_left": "Vista pequeña, izquierda",
   "place_right": "Vista pequeña, derecha",
   "place_auto": "Automático",
+  "all_fullscreen": "Todas en pantalla completa",
+  "shown": "Cámaras mostradas",
+  "shown_three": "Tres",
+  "shown_all": "Todas",
   "places_hint": "Automático: las primeras cámaras en línea. Todas siguen en la pestaña Cámaras.",
   "overlay": "Nombres y botones en las cámaras",
   "overlay_on": "Visibles",
@@ -260,5 +264,6 @@
   "rec_loading": "Cargando…",
   "rec_failed": "No se pudo reproducir esta grabación",
   "rec_none": "Ninguna grabación",
+  "rec_no_moment": "Sin grabación en este momento",
   "rec_error": "Grabaciones no disponibles: {e}"
 }

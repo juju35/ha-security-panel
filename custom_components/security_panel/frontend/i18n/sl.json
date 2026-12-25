@@ -148,6 +148,10 @@
   "place_left": "Majhen prikaz, levo",
   "place_right": "Majhen prikaz, desno",
   "place_auto": "Samodejno",
+  "all_fullscreen": "Vse čez cel zaslon",
+  "shown": "Prikazane kamere",
+  "shown_three": "Tri",
+  "shown_all": "Vse",
   "places_hint": "Samodejno: prve kamere, ki so na spletu. Vse ostanejo v zavihku Kamere.",
   "overlay": "Imena in gumbi na kamerah",
   "overlay_on": "Prikazana",
@@ -260,5 +264,6 @@
   "rec_loading": "Nalaganje…",
   "rec_failed": "Tega posnetka ni mogoče predvajati",
   "rec_none": "Ni posnetkov",
+  "rec_no_moment": "Ob tem času ni posnetka",
   "rec_error": "Posnetki niso na voljo: {e}"
 }

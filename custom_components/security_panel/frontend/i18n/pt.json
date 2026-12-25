@@ -148,6 +148,10 @@
   "place_left": "Vista pequena, à esquerda",
   "place_right": "Vista pequena, à direita",
   "place_auto": "Automático",
+  "all_fullscreen": "Todas em ecrã inteiro",
+  "shown": "Câmaras mostradas",
+  "shown_three": "Três",
+  "shown_all": "Todas",
   "places_hint": "Automático: as primeiras câmaras online. Todas continuam no separador Câmaras.",
   "overlay": "Nomes e botões nas câmaras",
   "overlay_on": "Visíveis",
@@ -260,5 +264,6 @@
   "rec_loading": "A carregar…",
   "rec_failed": "Não foi possível reproduzir esta gravação",
   "rec_none": "Nenhuma gravação",
+  "rec_no_moment": "Sem gravação neste momento",
   "rec_error": "Gravações indisponíveis: {e}"
 }
