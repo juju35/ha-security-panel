@@ -3,6 +3,7 @@
 import "./core.js";
 import "./model.js";
 import "./activity.js";
+import "./scene-parts.js";
 import "./scene.js";
 import "./styles.js";
 import "./fold-css.js";

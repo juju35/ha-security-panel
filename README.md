@@ -56,7 +56,7 @@ them all by itself, whatever their brand.
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
-- **Illustrated top bar** that follows the home: the shield, its lock and each sensor take the colour of their state; it folds while scrolling and on a phone; night with a dark theme
+- **Illustrated top bar**, with a picture for each tab, that follows the home: the shield and its padlock, the door, the window and the garage open or closed, a detector in alert, the cameras that film, the siren; it folds while scrolling and on a phone; night with a dark theme
 - Nothing to list by hand, everything set up from the interface, 22 languages
 
 ## Supported integrations
@@ -148,7 +148,7 @@ In the panel's **Settings** tab, for administrators:
 | Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
-| Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
+| Header on phones | Normal | Tall: a 134 px header on phones, with the scene of the tab under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
 
 ### Alarmo
