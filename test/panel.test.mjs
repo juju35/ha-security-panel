@@ -406,11 +406,38 @@ test("a panel for administrators only says so", async () => {
   assert.match(body("overview"), /for administrators/);
 });
 
-test("scene: each sensor in its tone, and only those of the home", () => {
-  const svg = lib.secSceneSvg({ night: false, tone: "warn", locked: false, nodes: { door: "ok", window: "warn", leak: null }, screen: "2", camera: "ok", doorbell: false, alarm: true });
-  assert.equal((svg.match(/class="node /g) || []).length, 2);
-  assert.match(svg, /class="node warn"/);
-  assert.match(svg, />2<\/text>/);
+/** The scene of a tab, in a home where all is well but for `more`. */
+const scene = (tab, more = {}) => lib.secSceneSvg({ night: false, tab, tone: "ok", locked: true, nodes: {}, alert: null, triggered: false, screen: "OK", cameras: [], doorbell: false, ...more });
+
+test("scene: one picture per tab, the shield when there is nothing to draw", () => {
+  const nodes = { door: "ok", window: "ok" };
+  const drawn = ["overview", "sensors", "cameras", "alarm", "activity", "settings"].map((tab) => scene(tab, { nodes, cameras: [true] }));
+  assert.equal(new Set(drawn).size, 6);
+  for (const svg of drawn) assert.doesNotMatch(svg, /undefined|NaN|\[object/);
+  assert.match(scene("sensors"), /class="shield ok"/);
+});
+
+test("scene: each thing in the state it has now", () => {
+  const sensors = (nodes) => scene("sensors", { nodes });
+  assert.notEqual(sensors({ window: "ok" }), sensors({ window: "warn" }));
+  assert.notEqual(sensors({ garage: "ok" }), sensors({ garage: "warn" }));
+  assert.ok(sensors({ window: "ok", leak: "ok" }).length > sensors({ window: "ok" }).length);
+  // A picture for each camera that films, none for one that is offline
+  assert.equal(scene("cameras", { cameras: [true, false, true] }).match(/class="led"/g).length, 2);
+  assert.match(scene("overview", { tone: "bad", triggered: true }), /class="flash"/);
+  assert.doesNotMatch(scene("overview"), /class="flash"/);
+});
+
+test("top bar: the picture of the tab shown, with what is open and what rings", async () => {
+  const { el } = await panel();
+  const banner = (tab) => {
+    el._tab = tab;
+    return el._bannerHtml(el._model());
+  };
+  assert.match(banner("overview"), /class="shield warn"/);
+  assert.doesNotMatch(banner("sensors"), /class="shield/);
+  const alarm = await panel({ st: scenarios.alarm });
+  assert.match(alarm.el._bannerHtml(alarm.el._model()), /class="flash"/);
 });
 
 test("durations in words", () => {

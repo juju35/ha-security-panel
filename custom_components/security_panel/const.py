@@ -48,7 +48,7 @@ SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: [
 
 # Settings (also options of the entry), changed in the panel's Settings tab
 CONF_ADMIN_ONLY: Final = "admin_only"
-# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+# The header on phones: "normal" (90 px) or "tall" (134 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 PHONE_HEADERS: Final = ("normal", "tall")
 # The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
