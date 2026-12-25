@@ -144,6 +144,7 @@ In the panel's **Settings** tab, for administrators:
 | Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |
 | Names and buttons on the cameras | Shown | Gone after 5 s: they fade out, in the panel as in fullscreen, and come back with a touch, a mouse move or a key. A motion or a sound heard stays on screen |
 | Recordings | none | The folder of each camera's recordings, see [Recordings](#recordings). Tapo cameras are left out: theirs are found by themselves |
+| Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
@@ -159,7 +160,7 @@ The **Recordings** view shows a camera's recordings from Home Assistant's media:
 
 **All cameras** plays them together: a picture per camera, one clock and one play button, and a line per camera over the day. A tap on a line goes to that moment; only the cameras that filmed then play, without their sound until you ask for it, and a moment nobody filmed is skipped. A tap on a picture opens that camera alone at the same moment.
 
-- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set
+- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played: count 25 s or so for 1:40. Played again, it starts at once
 - With anything else that writes its recordings in Home Assistant's media, give each camera its folder in the **Settings** tab: `/media/front_door`, or a `media-source://…` address of the media browser
 
 The days and the hours are read from the names: a folder per day (`2026-12-23`, `20261223`, `23.12.2026`) or year / month / day folders, or files that say their day (`2026-12-23_10-15-00.mp4`); files named after their start, and their end when they say it (`10-15-00_10-16-02.mp4`, `101500.mp4`). A picture with the same start (`10-15-00.jpg`) is the thumbnail. The browser must be able to play the files (MP4 with H.264; H.265 depends on the device).

@@ -731,6 +731,7 @@ export class SecurityPanel extends HTMLElement {
 
   /** Where the recordings are: the folders of the settings, else the SD cards of Tapo Cameras. */
   _recordings(model) {
+    if (this._inv.settings?.recordings_admin_only && !this._hass.user?.is_admin) return [];
     const folders = this._inv.settings?.recordings || {};
     const cams = model.cameras.map((c) => ({ key: c.camera, name: c.name, recordings: hcRecConf(folders[c.camera]) || hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from) }));
     return hcRecSources(this._hass, cams, () => this._render());
@@ -874,7 +875,7 @@ export class SecurityPanel extends HTMLElement {
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model)}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
     );
@@ -893,12 +894,14 @@ export class SecurityPanel extends HTMLElement {
   }
 
   /** The folder of each camera's recordings, but for the Tapo cameras, whose SD card is found by itself. */
-  _recordingFolders(model) {
+  _recordingFolders(model, set) {
+    if (!model.cameras.length) return "";
     const folders = this._inv.settings?.recordings || {};
     const rows = model.cameras
       .filter((c) => folders[c.camera] || !(hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from)))
       .map((c) => `<label class="place">${secEsc(c.name)}<input type="text" data-recordings="${secEsc(c.camera)}" maxlength="500" placeholder="/media/…" value="${secEsc(folders[c.camera] || "")}"></label>`);
-    return rows.length ? `<div class="c"><div class="h">${this._e("view_recordings")}</div>${rows.join("")}<p class="note">${this._e("recordings_hint")}</p></div>` : "";
+    const where = rows.length ? `${rows.join("")}<p class="note">${this._e("recordings_hint")}</p>` : "";
+    return `<div class="c"><div class="h">${this._e("view_recordings")}</div>${where}${set("recordings_admin_only")}<p class="note">${this._e("recordings_admin_text")}</p></div>`;
   }
 
   _dialogHtml() {

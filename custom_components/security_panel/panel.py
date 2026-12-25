@@ -28,6 +28,7 @@ from .const import (
     CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
     CONF_RECORDINGS,
+    CONF_RECORDINGS_ADMIN,
     DEFAULTS,
     DOMAIN,
     OVERLAY_TIMEOUTS,
@@ -125,7 +126,8 @@ def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     }
     # The settings that name cameras, too: a place whose camera this user may not see is left to the panel
     chosen = [c if c and may_read(c, POLICY_READ) else "" for c in current[CONF_OVERVIEW_CAMERAS]]
-    folders = {camera: path for camera, path in current[CONF_RECORDINGS].items() if may_read(camera, POLICY_READ)}
+    hidden = current[CONF_RECORDINGS_ADMIN] and not connection.user.is_admin
+    folders = {} if hidden else {c: path for c, path in current[CONF_RECORDINGS].items() if may_read(c, POLICY_READ)}
     seen = {**current, CONF_OVERVIEW_CAMERAS: chosen, CONF_RECORDINGS: folders}
     connection.send_result(msg["id"], {**inventory, "settings": seen})
 

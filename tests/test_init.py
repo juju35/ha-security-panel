@@ -141,6 +141,7 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
     ("setting", "value", "saved"),
     [
         ("overview_all", True, True),
+        ("recordings_admin_only", True, True),
         ("overview_all", "yes", None),
         (CONF_OVERLAY_TIMEOUT, 5, 5),
         (CONF_OVERLAY_TIMEOUT, 7, None),
@@ -193,6 +194,10 @@ async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_
     # Nor the name of a camera chosen for the overview: its place only
     assert result["settings"][CONF_OVERVIEW_CAMERAS] == ["", "camera.garden"]
     assert result["settings"][CONF_RECORDINGS] == {"camera.garden": "/media/garden"}
+    # Recordings for administrators only: no folder at all
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "recordings_admin_only": True})
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    assert (await client.receive_json())["result"]["settings"][CONF_RECORDINGS] == {}
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_ADMIN_ONLY: True})
     assert (await client.receive_json())["error"]["code"] == "unauthorized"

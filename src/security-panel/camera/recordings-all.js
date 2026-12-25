@@ -4,10 +4,11 @@
 // nobody filmed is skipped. Nothing plays, and no video is loaded, before a tap.
 import { hcEsc, hcWallColumns } from "./helpers.js";
 import { HC_REC_DAY, HC_REC_REFRESH_MS, HC_REC_SPEEDS, HC_REC_STYLE, HcRecordingsBase, hcRecToday } from "./recordings.js";
-import { hcRecClips, hcRecDays } from "./recordings-source.js";
+import { hcRecClips, hcRecCopied, hcRecDays, hcRecReady } from "./recordings-source.js";
 
 const HC_ALL_TICK_MS = 250;
 const HC_ALL_WAIT_MS = 8000; // how long the clock waits for a video that loads
+const HC_ALL_COPY_MS = 90000; // and for a recording copied from its camera first (Tapo Cameras)
 const HC_ALL_DRIFT = 1; // seconds a video may be away from the clock
 const HC_ALL_LENGTH = 60; // of a recording whose name does not say its end, until its video does
 
@@ -21,7 +22,8 @@ const HC_ALL_STYLE = `
   .cam .name, .cam .off { position: absolute; font-size: 12px; pointer-events: none; }
   .cam .name { left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #fff; padding: 3px 10px; border-radius: 999px; background: rgba(14,16,20,.55); }
   .cam .off { inset: 0; display: grid; place-items: center; padding: 8px 8px 28px; text-align: center; color: rgba(255,255,255,.65); }
-  .cam.on .off { display: none; }
+  .cam.on:not(.note) .off { display: none; }
+  .cam.note .off { background: rgba(14,16,20,.55); color: #fff; }
   .ctl { gap: 6px; margin: 8px 0; padding: 4px 8px; border-radius: 12px; background: #0d0f12; color: #fff; }
   .clock { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .lanes { position: relative; display: grid; grid-template-columns: minmax(0, 88px) minmax(0, 1fr); gap: 4px 8px; align-items: center; font-size: 12.5px; cursor: pointer; touch-action: pan-y; border-radius: 6px; }
@@ -98,7 +100,9 @@ export class HcRecordingsAll extends HcRecordingsBase {
     this._cams.clear();
   }
   _drop(cam) {
+    cam.wait?.abort();
     cam.clip = null;
+    this._note(cam);
     if (!cam.video?.getAttribute('src')) return;
     cam.video.pause();
     cam.video.removeAttribute('src');
@@ -183,9 +187,9 @@ export class HcRecordingsAll extends HcRecordingsBase {
       return;
     }
     // A video that loads holds the others back, for a while
-    const slow = [...this._cams.values()].some((c) => c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended);
-    this._waiting = slow ? this._waiting || now : 0;
-    this._held = slow && now - this._waiting < HC_ALL_WAIT_MS;
+    const slow = [...this._cams.values()].filter((c) => c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended);
+    this._waiting = slow.length ? this._waiting || now : 0;
+    this._held = slow.length > 0 && now - this._waiting < (slow.some((c) => c.copying) ? HC_ALL_COPY_MS : HC_ALL_WAIT_MS);
     if (!this._held) this._at += passed * this._speed;
     const lists = [...this._cams.values()].map((c) => c.clips);
     if (!lists.some((clips) => hcRecOn(clips, this._at))) {
@@ -226,7 +230,9 @@ export class HcRecordingsAll extends HcRecordingsBase {
       }
       const v = cam.video;
       const loaded = !!v.getAttribute('src');
-      if (clip && this._loaded && !loaded && !cam.asked && !cam.failed) this._fetch(cam, clip);
+      // A copy keeps the camera busy: only asked for once it is to be played, not at each move of the cursor
+      const wanted = clip && (this._playing || (this._loaded && !hcRecCopied(clip.id)));
+      if (wanted && !loaded && !cam.asked && !cam.failed) this._fetch(cam, clip);
       if (!clip || !loaded) continue;
       const want = Math.min(this._at - clip.start, Number.isFinite(v.duration) ? v.duration : Infinity);
       if (v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - want) > (this._playing ? HC_ALL_DRIFT * this._speed : 0.2)) v.currentTime = want;
@@ -249,7 +255,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
 
   _put(cam, clip) {
     this._drop(cam);
-    Object.assign(cam, { clip, failed: false, asked: false });
+    Object.assign(cam, { clip, failed: false, asked: false, copying: false });
     cam.el.classList.toggle('on', !!clip);
     cam.video.removeAttribute('poster');
     if (!clip) return;
@@ -263,15 +269,28 @@ export class HcRecordingsAll extends HcRecordingsBase {
   }
 
   async _fetch(cam, clip) {
-    cam.asked = true;
+    const wait = new AbortController();
+    Object.assign(cam, { asked: true, wait, copying: hcRecCopied(clip.id) });
+    this._note(cam);
     try {
       const url = await this._url(clip.id);
-      if (cam.clip !== clip) return;
+      if (cam.copying && !wait.signal.aborted) await hcRecReady(url, wait.signal);
+      if (wait.signal.aborted) return;
       cam.video.src = url;
     } catch (_e) {
-      if (cam.clip === clip) cam.failed = true;
+      if (wait.signal.aborted) return;
+      this._urls.delete(clip.id);
+      cam.failed = true;
     }
-    if (cam.clip === clip) cam.asked = false;
+    Object.assign(cam, { asked: false, copying: false });
+    this._note(cam);
+  }
+
+  // What a picture says over itself: nothing filmed then, a copy on its way, or a recording that cannot be played
+  _note(cam) {
+    const key = cam.clip && cam.failed ? 'rec_failed' : cam.clip && cam.copying ? 'rec_copying' : '';
+    cam.el.classList.toggle('note', !!key);
+    cam.el.querySelector('.off').textContent = this._t(key || 'rec_no_moment');
   }
 
   // ── Drawing ──
@@ -299,6 +318,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
         if (!video.getAttribute('src')) return;
         this._urls.delete(cam.clip?.id);
         cam.failed = true;
+        this._note(cam);
       };
       this._cams.set(source.key, cam);
     }

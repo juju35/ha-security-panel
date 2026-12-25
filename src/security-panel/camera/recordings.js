@@ -4,7 +4,7 @@
 // and the recordings side by side with their hour. Nothing is asked until it is on the page, and no video is loaded
 // before it is chosen. The favourites are kept with the Home Assistant user: the same on every device.
 import { hcEsc } from "./helpers.js";
-import { hcRecAt, hcRecClips, hcRecDays } from "./recordings-source.js";
+import { hcRecAt, hcRecClips, hcRecCopied, hcRecDays, hcRecReady } from "./recordings-source.js";
 
 export const HC_REC_SPEEDS = [0.5, 1, 1.5, 2, 4];
 export const HC_REC_ZOOMS = [1, 1.5, 2, 3, 4];
@@ -187,7 +187,7 @@ export class HcRecordings extends HcRecordingsBase {
   set active(v) {
     this._off = !v;
     if (v) this._start();
-    else this._video?.pause();
+    else this._pause();
   }
 
   connectedCallback() {
@@ -352,13 +352,25 @@ export class HcRecordings extends HcRecordingsBase {
 
   async _load() {
     const clip = this._clip;
-    if (!clip) return;
+    if (!clip || this._wait) return;
+    const wait = new AbortController();
+    this._wait = wait;
     this._busy = true;
     this._failed = false;
+    const copied = hcRecCopied(clip.id);
+    // Allowed to play with its sound by this very tap, long gone once the copy is there
+    if (copied) this._video.load();
+    const late = copied && setTimeout(() => {
+      this._copying = this._wait === wait;
+      this._drawPlayer();
+    }, 1500);
     this._drawPlayer();
     try {
       const url = await this._url(clip.id);
-      if (clip !== this._clip) return;
+      if (copied && !wait.signal.aborted) await hcRecReady(url, wait.signal);
+      if (wait.signal.aborted) return;
+      this._wait = null;
+      this._copying = false;
       this._video.src = url;
       this._video.playbackRate = this._speed;
       const a = this._q('.dl');
@@ -366,9 +378,12 @@ export class HcRecordings extends HcRecordingsBase {
       a.download = `${clip.day}_${hcRecClock('en-GB', clip.start, true).replace(/:/g, '-')}.mp4`;
       this._play();
     } catch (_e) {
-      if (clip !== this._clip) return;
-      this._busy = false;
+      if (wait.signal.aborted) return;
+      this._urls.delete(clip.id);
+      this._stop();
       this._failed = true;
+    } finally {
+      clearTimeout(late);
     }
     this._drawPlayer();
   }
@@ -382,9 +397,21 @@ export class HcRecordings extends HcRecordingsBase {
     });
   }
 
+  // Paused; not played later either when it is still waited for
+  _pause() {
+    if (!this._wait) this._video?.pause();
+    else {
+      this._stop();
+      this._drawPlayer();
+    }
+  }
+
   // The video let go: its download stops
   _stop() {
     const v = this._video;
+    this._wait?.abort();
+    this._wait = null;
+    this._copying = false;
     this._busy = false;
     this._failed = false;
     if (!v?.getAttribute('src')) return;
@@ -597,7 +624,7 @@ export class HcRecordings extends HcRecordingsBase {
     const seek = this._q('.seek input');
     if (seek.max !== String(len || 1)) seek.max = String(len || 1);
     seek.value = String(pos);
-    this._set('.hint', this._failed ? `<ha-icon icon="mdi:video-off-outline"></ha-icon>${hcEsc(this._t('rec_failed'))}` : this._busy ? `<span class="spin"></span>${hcEsc(this._t('rec_loading'))}` : '');
+    this._set('.hint', this._failed ? `<ha-icon icon="mdi:video-off-outline"></ha-icon>${hcEsc(this._t('rec_failed'))}` : this._busy ? `<span class="spin"></span>${hcEsc(this._t(this._copying ? 'rec_copying' : 'rec_loading'))}` : '');
     this._q('.big').hidden = playing || !!this._busy || !!this._failed;
     const icon = (act, name, key, on) => {
       const b = this._q(`.ctl [data-act="${act}"]`);
@@ -696,7 +723,7 @@ export class HcRecordings extends HcRecordingsBase {
         this._full();
         break;
       case 'live':
-        this._video.pause();
+        this._pause();
         if (document.fullscreenElement) document.exitFullscreen?.();
         this.dispatchEvent(new CustomEvent('sp-recordings-live', { detail: { key: this._key }, bubbles: true, composed: true }));
         break;

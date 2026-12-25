@@ -641,3 +641,13 @@ test("recordings: from every camera to one, at the same moment", async () => {
   el._feedView();
   assert.deepEqual(opened, [{ key: "camera.gate", day: "2026-12-02", at: 5 }], "once");
 });
+
+test("recordings for administrators only: no view for the others", async () => {
+  const inv = { ...filmed, settings: { ...filmed.settings, recordings_admin_only: true } };
+  const admin = await panel({ inv, st: scenarios.filmed });
+  assert.match(admin.body("cameras"), /data-arg="recordings"/);
+  assert.match(admin.body("settings"), /data-set="recordings_admin_only" checked/);
+  const other = await panel({ inv, st: scenarios.filmed });
+  other.el._hass = { ...other.el._hass, user: { is_admin: false } };
+  assert.doesNotMatch(other.body("cameras"), /data-arg="recordings"/);
+});

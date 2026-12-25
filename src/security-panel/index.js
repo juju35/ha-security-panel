@@ -31,6 +31,6 @@ export { hcDuration, hcFetchEvents, hcLabelGroup, hcLabelName } from "./camera/e
 export { HcTileIdle } from "./camera/idle.js";
 export { hcWallColumns } from "./camera/helpers.js";
 export { hcRecNext, hcRecOn } from "./camera/recordings-all.js";
-export { hcRecAt, hcRecClips, hcRecConf, hcRecDayOf, hcRecDays, hcRecPath, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
+export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecPath, hcRecReady, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
 export { HcTileZoom } from "./camera/zoom.js";
 export { SecurityPanel } from "./panel.js";

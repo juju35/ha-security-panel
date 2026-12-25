@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-25
 
 ### Features
 - Zoom in on a camera, as on ha-camera, on the overview, in the Cameras tab and in fullscreen: pinch with two fingers or on a trackpad, or double-tap a point of the image for 2.5×, up to 5×. One finger or the mouse moves the image (past its top or bottom, the finger scrolls the page), the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. A single tap still opens and leaves fullscreen, after a short wait (0.28 s) for a second tap (juju35/ha-camera#145).
@@ -9,6 +9,8 @@
 - **Recordings on a timeline**, in the Cameras tab: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user. The folder of each camera is set in Settings; the SD cards of Tapo Cameras (ha-tapo) are found by themselves (juju35/ha-camera#151).
 - **Names and buttons on the cameras**, in Settings: gone after 5 s, they fade out until a touch, a mouse move or a key; faded, they cannot be pressed (juju35/ha-camera#149).
 - **Every camera at once**: **All in fullscreen** in the Cameras tab, side by side on the whole screen; **Cameras shown: All** in Settings, for the overview, the small views in SD when the camera has it; and **All cameras** in Recordings, played at the same moment with one clock, one play button and a line per camera.
+- **Recordings for administrators only**, in Settings, off by default: the other users don't have the recordings in the panel (as on ha-camera).
+- A recording of Tapo Cameras (ha-tapo) plays once it is copied from the camera, which takes 25 s or so for 1:40; *Copying from the camera…* says so meanwhile.
 
 ## 1.2.0 - 2026-12-25
 
