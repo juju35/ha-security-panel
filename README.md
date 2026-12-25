@@ -54,7 +54,7 @@ them all by itself, whatever their brand.
 - **Sensors**: what is still open first, then a tile per door, window, lock and detector, by type or by room, a door and its lock together, with filters and a search
 - **Alarmo**: for administrators, what keeps the alarm from arming, and the options of each sensor and group, in the same rows
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
-- **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
+- **Activity**: a timeline of 24 hours or 7 days (the alarm armed, who was home, what was open and for how long), and what happened, moment by moment
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
 - **Illustrated top bar**, with a picture for each tab, that follows the home: the shield and its padlock, the door, the window and the garage open or closed, a detector in alert, the cameras that film, the siren; it folds while scrolling and on a phone; night with a dark theme
 - Nothing to list by hand, everything set up from the interface, 22 languages
@@ -119,7 +119,7 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 | **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
 | **Sensors** | `/security-panel/sensors` | Every lock, door, window, garage door and gate with its state, how long it has been open, a low battery and its button; smoke, carbon monoxide, gas, water leaks, motion and tampering; with [Alarmo](#alarmo), their options in the alarm |
 | **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls; **Events** and **Recordings** when there are some |
-| **Activity** | `/security-panel/activity` | What happened over 24 hours or 7 days, by day, with filters: openings, alarm, detectors, people |
+| **Activity** | `/security-panel/activity` | The last 24 hours on a timeline, a line per thing, or the last 7 days, a line per day; the moments, what is still open and the numbers of the period, with filters: openings, alarm, detectors, people |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
 
 In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.
@@ -231,6 +231,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-codes.png" alt="Alarm tab, the codes and the users" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-codes-dark.png" alt="Alarm tab, the codes and the users, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-notifications.png" alt="Alarm tab, the notifications and the actions" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-notifications-dark.png" alt="Alarm tab, the notifications and the actions, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-week.png" alt="Activity tab, the last 7 days" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-week-dark.png" alt="Activity tab, the last 7 days, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
 
 ### On a phone
@@ -240,6 +241,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone.png" alt="Sensors tab on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-dark.png" alt="Sensors tab on a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-options.png" alt="The options of a sensor on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-options-dark.png" alt="The options of a sensor on a phone, dark" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-phone.png" alt="Activity tab on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-phone-dark.png" alt="Activity tab on a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ### Animations
@@ -262,7 +264,8 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 - A tap on a camera opens it fullscreen, a second one leaves it. **Zoom**: pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. The zoom is digital: HD shows more detail
 - **All in fullscreen**, in the Cameras tab, fills the screen with every camera; a tap on one shows it alone, and leaving it goes back to them all. With more than four, the ones that have a lighter stream (SD) play it, to spare the network
 - Fullscreen plays in **HD**, whatever the HD / SD switch of the Cameras tab says, with a switch of its own for that camera alone. A Tapo camera has a single stream for everyone: its **Stream quality** is changed for the time of the fullscreen, then put back
-- The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
+- The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it; the states when the period starts, from its recorder
+- A moment gathers a door and its lock within 5 minutes, or someone's return or departure with the door and the alarm around it; opened, it lists each change
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
 
 To debug:

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { filmed, inventory, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { defined_elements, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
@@ -21,7 +21,7 @@ const panel = async ({ st = states, inv = inventory, user = { is_admin: true }, 
     callWS: async (msg) => {
       calls.push(msg);
       if (answers[msg.type]) return answers[msg.type](msg);
-      return msg.type === "security_panel/inventory" ? inv : msg.type === "logbook/get_events" ? logbook : {};
+      return msg.type === "security_panel/inventory" ? inv : mockWS(msg) || {};
     },
     callService: async (domain, service, data) => calls.push({ service: `${domain}.${service}`, ...data }),
   };
@@ -372,8 +372,81 @@ test("activity: the days in Home Assistant's time zone, like the clock", async (
   el._hass = { ...el._hass, locale: { ...el._hass.locale, time_zone: "server" }, config: { time_zone: "Pacific/Auckland" } };
   // 21:43 UTC is already the next morning there: the whole evening is today
   const html = body("activity");
-  assert.match(html, /Today<\/div><div class="ev ok"><time>10:18/);
+  assert.match(html, /Today<\/div><div class="mo" data-moment="lock.front_door@\d+"><button[^>]*><time>10:15/);
   assert.match(html, /Yesterday/);
+  // Its week too: midnight there, 11:00 UTC
+  assert.equal(new Date(lib.secDayStart(el._hass, NOW)).toISOString(), "2026-12-02T11:00:00.000Z");
+});
+
+test("activity: a day of 23 or 25 hours starts at its own midnight", () => {
+  const paris = { locale: { time_zone: "server" }, config: { time_zone: "Europe/Paris" } };
+  const start = (t) => new Date(lib.secDayStart(paris, Date.parse(t))).toISOString();
+  assert.equal(start("2026-03-29T12:00:00Z"), "2026-03-28T23:00:00.000Z");
+  assert.equal(start("2026-10-25T12:00:00Z"), "2026-10-24T22:00:00.000Z");
+});
+
+const at = (min) => NOW - min * 60000;
+const linesOf = (list) => lib.secActivity(lib.secActivitySources(inventory), list.map(([min, entity, state]) => ({ t: at(min), entity, state })));
+
+test("activity: the spans, from the state at the start; unknown, nothing is drawn", () => {
+  const spans = (list, before) => lib.secSpans("binary_sensor.front_door", { kind: "door" }, linesOf(list.map(([m, s]) => [m, "binary_sensor.front_door", s])), before, at(100), NOW).map((s) => [(NOW - s.from) / 60000, (NOW - s.to) / 60000]);
+  assert.deepEqual(spans([[60, "on"], [50, "off"], [10, "on"]], "off"), [[60, 50], [10, 0]]);
+  assert.deepEqual(spans([[50, "off"]], "on"), [[100, 50]]);
+  assert.deepEqual(spans([[50, "off"]], undefined), []);
+  assert.deepEqual(spans([[60, "on"], [40, "unavailable"], [20, "off"]], "off"), [[60, 40]]);
+});
+
+test("activity: the moments: a door and its lock, someone's return, what stays alone", () => {
+  const doors = new Map([["lock.front_door", "binary_sensor.front_door"]]);
+  const [door, lock] = ["binary_sensor.front_door", "lock.front_door"];
+  const of = (list, before) => lib.secMoments(linesOf(list), doors, before).map((m) => [m.kind, m.name, m.lines.length, !!m.open, Math.round(m.lasted / 60000)]);
+  assert.deepEqual(of([[28, lock, "unlocked"], [27, door, "on"], [26, door, "off"], [25, lock, "locked"]]), [["opening", "Front door", 4, false, 1]]);
+  // Shut much later: the same opening; not shut: still open
+  assert.deepEqual(of([[90, door, "on"], [40, door, "off"], [10, door, "on"]]), [["opening", "Front door", 1, true, 0], ["opening", "Front door", 2, false, 50]]);
+  // Two who come home, with the door and the alarm; an opening that lasts keeps its own moment
+  const home = [[62, door, "on"], [61, door, "off"], [60, "person.sam", "home"], [59, "person.alex", "home"], [58, "alarm_control_panel.home", "disarmed"], [57, "cover.garage_door", "open"]];
+  assert.deepEqual(of(home), [["opening", "Garage door", 1, true, 0], ["home", "Sam, Alex", 5, false, 0]]);
+  // An alarm that goes off is never put away with someone's move
+  assert.equal(of([[60, "person.sam", "home"], [59, "alarm_control_panel.home", "triggered"]]).length, 2);
+  // From work to school is not leaving home; a place without knowing where from, neither
+  assert.deepEqual(of([[60, "person.sam", "School"]], { "person.sam": "Work" }).map((m) => m[0]), ["one"]);
+  assert.deepEqual(of([[60, "person.sam", "Work"]], {}).map((m) => m[0]), ["one"]);
+  assert.deepEqual(of([[60, "person.sam", "Work"]], { "person.sam": "home" }).map((m) => m[0]), ["away"]);
+});
+
+test("activity: the timeline and its moments, the filters, the week", async () => {
+  const { el, body } = await panel();
+  const html = body("activity");
+  assert.match(html, /The last 24 hours/);
+  assert.match(html, /Still open<small class="warn">2</);
+  const [, id] = html.match(/data-act="a-bar" data-arg="(binary_sensor\.bathroom_window@\d+)"/);
+  click(el, "a-bar", id);
+  assert.match(body("activity"), new RegExp(`class="mo on" data-moment="${id}"`));
+  assert.match(body("activity"), /class="steps"|aria-expanded="true"/);
+  click(el, "filter", "alarm");
+  assert.equal(body("activity").match(/class="lane"/g).length, 1);
+  click(el, "filter", "all");
+  click(el, "hours", "168");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(body("activity").match(/data-act="a-day"/g).length, 7);
+  click(el, "a-day", "2026-11-30");
+  assert.match(body("activity"), /<div class="h">Monday/);
+});
+
+test("activity: without a line in the logbook, open since its last change and no longer", async () => {
+  const id = "binary_sensor.office_window";
+  const { el } = await panel({ st: { ...states, [id]: { ...states[id], state: "on", last_changed: new Date(at(5)).toISOString() } } });
+  const lane = () => el._lanes(el._model(), at(1440), NOW).find((l) => l.entity === id).spans.map((s) => Math.round((s.to - s.from) / 60000));
+  assert.deepEqual(lane(), [5]);
+  // The recorder had it open at the start: a restart of Home Assistant changed the date, not the window
+  el._before = { ...el._before, [id]: "on" };
+  assert.deepEqual(lane(), [1440]);
+});
+
+test("activity: the place of people is not on the timeline of the other users when it is hidden", async () => {
+  const inv = { ...inventory, settings: { ...inventory.settings, people_admin_only: true } };
+  assert.match((await panel({ inv })).body("activity"), /Work/);
+  assert.doesNotMatch((await panel({ inv, user: { is_admin: false } })).body("activity"), /Work/);
 });
 
 test("leaving: cancelled while closing, the alarm is not armed", async () => {
