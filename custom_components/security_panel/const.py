@@ -44,7 +44,9 @@ TITLES: Final = {
 CONF_ALARM: Final = "alarm"
 CONF_SHUTTERS: Final = "shutters"
 CONF_EXCLUDED: Final = "excluded"
-SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: []}
+CONF_EXCLUDED_AREAS: Final = "excluded_areas"
+CONF_EXCLUDED_INTEGRATIONS: Final = "excluded_integrations"
+SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: [], CONF_EXCLUDED_AREAS: [], CONF_EXCLUDED_INTEGRATIONS: []}
 
 # Settings (also options of the entry), changed in the panel's Settings tab
 CONF_ADMIN_ONLY: Final = "admin_only"
