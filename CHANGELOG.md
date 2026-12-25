@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-25
+
+### Features
+- Choose the cameras of the overview in Settings, with three cameras or more: the one in the large view and the two in the small ones, each left to the panel by default.
+
 ## 1.1.0 - 2026-12-22
 
 ### Features

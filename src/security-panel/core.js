@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "1.1.0";
+export const SECURITY_PANEL_VERSION = "1.2.0";
 export const SECURITY_TABS = ["overview", "openings", "cameras", "detectors", "activity", "settings"];
 
 export const SECURITY_PANEL_EN = {
@@ -166,6 +166,12 @@ export const SECURITY_PANEL_EN = {
   phone_header: "Header on phones",
   phone_normal: "Normal",
   phone_tall: "Tall",
+  places: "Cameras on the overview",
+  place_large: "Large view",
+  place_left: "Small view, left",
+  place_right: "Small view, right",
+  place_auto: "Automatic",
+  places_hint: "Automatic: the first cameras that are online. They all stay in the Cameras tab.",
   found: "Found in Home Assistant",
   found_hint: "The main alarm, the roller shutters and the entities to leave out are chosen in the integration's options.",
   options: "Options",

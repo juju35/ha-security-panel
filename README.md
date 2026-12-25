@@ -48,7 +48,7 @@ them all by itself, whatever their brand.
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
-- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD, lamp, siren and privacy when they have them
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
@@ -138,6 +138,7 @@ In the panel's **Settings** tab, for administrators:
 | Setting | Default | Description |
 |---|---|---|
 | Show the cameras on the overview | on | Off, they only play in their tab |
+| Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |

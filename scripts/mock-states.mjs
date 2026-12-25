@@ -49,7 +49,7 @@ export const inventory = {
   cameras: [camera("driveway", "Driveway", "drive"), camera("front_door", "Front door", "door"), camera("garden", "Garden", "garden", { privacy: "switch.garden_privacy" })],
   doorbells: [add("event.doorbell", "Doorbell", at(176), 176, { device_class: "doorbell" })],
   people: [add("person.alex", "Alex", "home", 150), add("person.robin", "Robin", "not_home", 400), add("person.sam", "Sam", "home", 85)],
-  settings: { show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false },
+  settings: { show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
 };
 
 const log = (minutes, entity_id, state) => ({ when: (NOW - minutes * MIN) / 1000, entity_id, state });

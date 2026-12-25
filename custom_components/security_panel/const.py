@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -51,12 +51,16 @@ CONF_ADMIN_ONLY: Final = "admin_only"
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
 PHONE_HEADERS: Final = ("normal", "tall")
+# The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
+CONF_OVERVIEW_CAMERAS: Final = "overview_cameras"
+OVERVIEW_PLACES: Final = 3
 DEFAULTS: Final = {
     "show_cameras": True,
     "show_people": True,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,
     CONF_PHONE_HEADER: "normal",
+    CONF_OVERVIEW_CAMERAS: [],
 }
 
 # Device classes read, and the kind each one is in the panel

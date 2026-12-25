@@ -19,13 +19,16 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
+    CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
     DEFAULTS,
     DOMAIN,
+    OVERVIEW_PLACES,
     PANEL_ICON,
     PANEL_PATH,
     PANEL_URL,
@@ -46,6 +49,14 @@ def settings(entry: ConfigEntry) -> dict[str, Any]:
 def sources(entry: ConfigEntry) -> dict[str, Any]:
     """The options that say what is watched, defaults filled in."""
     return {key: entry.options.get(key, default) for key, default in SOURCE_DEFAULTS.items()}
+
+
+def _each_once(cameras: list[str]) -> list[str]:
+    """A camera has one place at most; several places may be left to the panel ("")."""
+    chosen = [camera for camera in cameras if camera]
+    if len(chosen) != len(set(chosen)):
+        raise vol.Invalid("a camera is chosen twice")
+    return cameras
 
 
 def _entry(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> ConfigEntry | None:
@@ -97,7 +108,9 @@ def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         role: [i for i in items if may_read(i.get("entity") or i["camera"], POLICY_READ)]
         for role, items in async_inventory(hass, sources(entry)).items()
     }
-    connection.send_result(msg["id"], {**inventory, "settings": current})
+    # The cameras chosen for the overview, too: a place whose camera this user may not see is left to the panel
+    chosen = [c if c and may_read(c, POLICY_READ) else "" for c in current[CONF_OVERVIEW_CAMERAS]]
+    connection.send_result(msg["id"], {**inventory, "settings": {**current, CONF_OVERVIEW_CAMERAS: chosen}})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
@@ -116,8 +129,11 @@ def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/update_settings",
-        **{vol.Optional(key): bool for key in DEFAULTS if key != CONF_PHONE_HEADER},
+        **{vol.Optional(key): bool for key in DEFAULTS if key not in (CONF_PHONE_HEADER, CONF_OVERVIEW_CAMERAS)},
         vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
+        vol.Optional(CONF_OVERVIEW_CAMERAS): vol.All(
+            [vol.Any("", cv.entity_domain("camera"))], vol.Length(max=OVERVIEW_PLACES), _each_once
+        ),
     }
 )
 @websocket_api.require_admin
