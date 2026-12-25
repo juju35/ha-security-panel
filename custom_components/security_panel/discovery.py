@@ -18,7 +18,16 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .cameras import discover
-from .const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS, DETECTORS, OPENING_COVERS, OPENING_SENSORS
+from .const import (
+    CONF_ALARM,
+    CONF_EXCLUDED,
+    CONF_EXCLUDED_AREAS,
+    CONF_EXCLUDED_INTEGRATIONS,
+    CONF_SHUTTERS,
+    DETECTORS,
+    OPENING_COVERS,
+    OPENING_SENSORS,
+)
 
 # Its zones and objects give dozens of occupancy sensors: its cameras already show what they detect
 FRIGATE = "frigate"
@@ -43,10 +52,33 @@ class _Home:
         found = (entry.device_class or entry.original_device_class) if entry else None
         return state.attributes.get("device_class") or found
 
-    def watched(self, state: State) -> bool:
+    def watched(self, state: State, excluded_areas: Any, excluded_integrations: Any, config_entries: Any) -> bool:
         """Whether an entity is one of the home's own: not hidden, not a setting of its device, not a group."""
         if isinstance(state.attributes.get("entity_id"), (list, tuple, set)):
             return False
+        # Exclude by area
+        if excluded_areas:
+            entity_entry = self.entities.async_get(state.entity_id)
+            if entity_entry:
+                # Check if entity is in excluded area
+                if entity_entry.area_id and str(entity_entry.area_id) in str(excluded_areas):
+                    return False
+            # Also check state context
+            if hasattr(state, "context"):
+                context_areas = state.context.get("areas") if isinstance(state.context, dict) else None
+                if context_areas and not set(context_areas).isdisjoint(excluded_areas):
+                    return False
+        # Exclude by integration
+        if excluded_integrations:
+            # Check context
+            if hasattr(state, "context"):
+                context_integration = state.context.get("integration") if isinstance(state.context, dict) else None
+                if context_integration and str(context_integration) in str(excluded_integrations):
+                    return False
+            # Check platform
+            source_domain = state.context.source_domain if (hasattr(state, "context") and hasattr(state.context, "source_domain")) else None
+            if source_domain and str(source_domain) in str(excluded_integrations):
+                return False
         entry = self.entities.async_get(state.entity_id)
         if entry is None:
             return True
@@ -101,9 +133,12 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     """Every entity of the panel, by role."""
     home = _Home(hass)
     excluded = set(options.get(CONF_EXCLUDED) or [])
+    excluded_areas = set(options.get(CONF_EXCLUDED_AREAS) or [])
+    excluded_integrations = set(options.get(CONF_EXCLUDED_INTEGRATIONS) or [])
+    config_entries = getattr(hass.config, "entries", {})
 
     def states(domain: str) -> list[State]:
-        return [s for s in hass.states.async_all(domain) if s.entity_id not in excluded and home.watched(s)]
+        return [s for s in hass.states.async_all(domain) if s.entity_id not in excluded and home.watched(s, excluded_areas, excluded_integrations, config_entries)]
 
     covers = {**OPENING_COVERS, **({"shutter": "shutter"} if options.get(CONF_SHUTTERS) else {})}
     openings = [
