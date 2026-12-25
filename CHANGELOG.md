@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 - 2026-12-25
+## 2.0.0 - 2026-12-25
 
 ### Features
 - Zoom in on a camera, as on ha-camera, on the overview, in the Cameras tab and in fullscreen: pinch with two fingers or on a trackpad, or double-tap a point of the image for 2.5×, up to 5×. One finger or the mouse moves the image (past its top or bottom, the finger scrolls the page), the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. A single tap still opens and leaves fullscreen, after a short wait (0.28 s) for a second tap (juju35/ha-camera#145).
