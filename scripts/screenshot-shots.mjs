@@ -7,7 +7,9 @@ const twins = (shot) => [
 export const shots = [
   { file: "panel-overview", tab: "overview", width: 1200 },
   { file: "panel-sensors", tab: "sensors", width: 1200, click: '.hit[data-arg="binary_sensor.bathroom_window"]' },
+  { file: "panel-sensors-room", tab: "sensors", width: 1200, click: '[data-act="s-by"][data-arg="room"]' },
   { file: "panel-sensors-phone", tab: "sensors", width: 390, height: 844 },
+  { file: "panel-sensors-phone-options", tab: "sensors", width: 390, height: 844, click: '.hit[data-arg="binary_sensor.bathroom_window"]' },
   { file: "panel-sensors-plain", tab: "sensors", width: 1200, plain: true },
   { file: "panel-cameras", tab: "cameras", width: 1200 },
   { file: "panel-events", tab: "cameras", width: 1200, scenario: "filmed", click: '[data-act="view"][data-arg="events"]', wait: 1500 },

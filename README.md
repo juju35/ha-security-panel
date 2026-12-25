@@ -51,7 +51,7 @@ them all by itself, whatever their brand.
 - **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
 - **Every camera at once**: side by side in fullscreen, all on the overview, or their recordings played at the same moment
 - **Frigate events** and **recordings** of the cameras: the events of the day as a timeline with their clips; the recordings over the 24 hours of the day, with speed, zoom, download and favourites
-- **Sensors**: one row per door, window, lock and detector, a door and its lock together, with filters and a search
+- **Sensors**: what is still open first, then a tile per door, window, lock and detector, by type or by room, a door and its lock together, with filters and a search
 - **Alarmo**: for administrators, what keeps the alarm from arming, and the options of each sensor and group, in the same rows
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
@@ -122,6 +122,8 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 | **Activity** | `/security-panel/activity` | What happened over 24 hours or 7 days, by day, with filters: openings, alarm, detectors, people |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
 
+In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.
+
 The addresses of the former tabs, `/security-panel/openings` and `/security-panel/detectors`, lead to **Sensors**. A tab with nothing to show is hidden. The alarm's modes are in the top bar of them all. The integration creates no entity.
 
 ### Options
@@ -162,11 +164,11 @@ With [Alarmo](https://github.com/nielsfaber/alarmo), an administrator sets up th
 In **Sensors**:
 
 
-- A row says the modes the sensor watches in, its delay and its groups, and **Blocks arming** when it keeps the alarm from arming as it is now
-- Unfolded, it has every option of the sensor: modes, groups, area, type, delays, arm on close, bypass (and in which modes), allow open, trigger when unavailable, always on. Nothing changes before **Save**
-- **Add** puts a sensor in the alarm with the options Alarmo gives its type, in the first area, and unfolds it for you to check. **Another sensor** lists the other binary sensors of Home Assistant
+- A tile says the modes the sensor watches in, and **Blocks arming** when it keeps the alarm from arming as it is now
+- Pressed, it opens every option of the sensor at its side, over the page on a phone: modes, groups, area, type, delays, arm on close, bypass (and in which modes), allow open, trigger when unavailable, always on. Nothing changes before **Save**
+- **Add** puts a sensor in the alarm with the options Alarmo gives its type, in the first area, and opens its options for you to check. **Another sensor** lists the other binary sensors of Home Assistant
 - **Sensor groups** trigger only when several of their sensors detect within a time window. Alarmo deletes a group left with one sensor: the panel says so before
-- A door and its lock share a row when they are on the same device, or have the same name in the same area; otherwise each has its own
+- A door and its lock share a tile when they are on the same device, or have the same name in the same area; otherwise each has its own
 
 In **Alarm**, a switch applies at once; the fields of an unfolded row wait for **Save**:
 
@@ -211,7 +213,8 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 
 | Light | Dark |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors.png" alt="Sensors tab with Alarmo, a window unfolded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-dark.png" alt="Sensors tab with Alarmo, a window unfolded, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors.png" alt="Sensors tab with Alarmo, the options of a window" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-dark.png" alt="Sensors tab with Alarmo, the options of a window, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-room.png" alt="Sensors tab, by room" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-room-dark.png" alt="Sensors tab, by room, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-plain.png" alt="Sensors tab without Alarmo" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-plain-dark.png" alt="Sensors tab without Alarmo, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events.png" alt="Events of the Frigate cameras" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events-dark.png" alt="Events of the Frigate cameras, dark" width="400"> |
@@ -236,6 +239,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone.png" alt="Panel on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-dark.png" alt="Panel on a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone.png" alt="Sensors tab on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-dark.png" alt="Sensors tab on a phone, dark" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-options.png" alt="The options of a sensor on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-sensors-phone-options-dark.png" alt="The options of a sensor on a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ### Animations

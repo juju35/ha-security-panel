@@ -1,5 +1,6 @@
-// The Sensors tab: one row per door, window, lock and detector, with its state and its button. For an administrator of
-// a home with Alarmo, the row also says what the alarm makes of it, and unfolds on its options; the groups follow.
+// The Sensors tab: what is still open first, then one tile per door, window, lock and detector, by type or by room, with
+// its state and its button. For an administrator of a home with Alarmo, the tile also says what the alarm makes of it and
+// opens its options in a panel at the side (over the page where it is narrow); the groups follow.
 import { SECURITY_ALERT_KINDS } from "./model.js";
 import { SecAlarm, SEC_ALARM_FLAGS, SEC_ALARM_MODES, SEC_ALARM_TYPES, secAlarmNew, secAreaModes, secBlocks, secGroupSave, secGroupsEdited, secGroupsLeft, secGroupsOf, secOtherSensors, secSensorRows, secSensorSave } from "./alarm.js";
 import { secEsc } from "./core.js";
@@ -15,6 +16,14 @@ const SEC_FILTERS = {
 };
 const SEC_FILTER_NAMES = { all: "f_all", close: "sf_close", openings: "f_openings", locks: "k_locks", motion: "k_motion", alerts: "sf_alerts" };
 const SEC_OTHERS_SHOWN = 40;
+// By type or by room: kept in this browser
+const SEC_BY_KEY = "security-panel-sensors-by";
+const SEC_BY = { type: "sb_type", room: "sb_room" };
+const SEC_TYPES = {
+  k_door: (r) => r.card === "openings" && r.item.kind !== "window",
+  k_window: (r) => r.card === "openings" && r.item.kind === "window",
+  f_detectors: (r) => r.card === "detectors",
+};
 export const secMdi = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
 /** What the panel's element gains for this tab. */
@@ -29,12 +38,18 @@ export const SecSensorsTab = (Base) =>
       this._sFilter = "all";
       this._sQuery = "";
       this._sOpen = new Set();
+      try {
+        this._sBy = localStorage.getItem(SEC_BY_KEY);
+      } catch (_err) {
+        // No storage: by type
+      }
       this._drafts = {};
     }
 
     /** What was edited or unfolded and is no longer in the alarm. */
     _forget() {
-      const gone = (id) => !id.includes(":new") && !this._lookup(id);
+      // "+…": a sensor that is not in the alarm, its panel open to add it
+      const gone = (id) => !id.includes(":new") && !id.startsWith("+") && !this._lookup(id);
       for (const id of Object.keys(this._drafts)) if (gone(id)) delete this._drafts[id];
       for (const id of this._sOpen) if (gone(id)) this._sOpen.delete(id);
     }
@@ -82,31 +97,66 @@ export const SecSensorsTab = (Base) =>
       const q = this._sQuery.trim().toLowerCase();
       const has = Object.keys(SEC_FILTERS).filter((f) => f === "all" || all.some(SEC_FILTERS[f]));
       const filter = has.includes(this._sFilter) ? this._sFilter : "all";
-      const count = { all: all.length, close: model.open.length };
+      const count = { all: all.length, close: all.filter(SEC_FILTERS.close).length };
       const pills = has.map((f) => `<button class="b${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-act="s-filter" data-arg="${f}">${this._e(SEC_FILTER_NAMES[f])}${count[f] ? ` · ${count[f]}` : ""}</button>`).join("");
-      const bar = `<div class="bar"><span class="pills">${pills}</span><label class="search">${secMdi("mdi:magnify")}<input type="search" data-search="tab" placeholder="${this._e("al_search")}" aria-label="${this._e("al_search")}"></label></div>`;
+      const rooms = all.some((r) => r.item.area);
+      const by = rooms && this._sBy === "room" ? "room" : "type";
+      const choice = rooms ? `<span class="seg" role="group" aria-label="${this._e("sb_by")}">${Object.keys(SEC_BY).map((k) => `<button aria-pressed="${k === by}" data-act="s-by" data-arg="${k}">${this._e(SEC_BY[k])}</button>`).join("")}</span>` : "";
+      const bar = `<div class="bar"><span class="pills">${pills}</span><label class="search">${secMdi("mdi:magnify")}<input type="search" data-search="tab" placeholder="${this._e("al_search")}" aria-label="${this._e("al_search")}"></label>${choice}</div>`;
       const failed = error && !data ? `<p class="note">${this._e("error", { error })} <button class="b" data-act="s-retry">${this._e("retry")}</button></p>` : "";
       const said = (r) => [r.item.name, r.item.area, r.id, r.lock?.name, r.lock?.entity].some((v) => v?.toLowerCase().includes(q));
-      // An unfolded row stays, whatever becomes of it, and the order waits for the last one to be folded
-      const rows = this._ordered(all).filter((r) => (SEC_FILTERS[filter](r) && (!q || said(r))) || this._sOpen.has(r.sensor));
-      const card = (key, end) => {
-        const list = rows.filter((r) => r.card === key);
-        if (!list.length && !end) return "";
-        const [tone, text] = this._cardState(model, key);
-        return `<div class="c group"><div class="h">${this._e(`f_${key}`)}<span class="views">${list.length ? `<small class="${tone}">${secEsc(text)}</small>` : ""}${end}</span></div><div class="${data ? "list" : "tiles w"}">${list.map((r) => this._sensorRow(r)).join("")}</div></div>`;
-      };
+      const rows = this._ordered(all).filter((r) => SEC_FILTERS[filter](r) && (!q || said(r)));
       const whole = data && filter === "all" && !q;
-      const cards = card("openings", "") + card("detectors", whole ? `<button class="b" data-act="s-others">${secMdi("mdi:plus")}${this._e("al_other")}</button>` : "");
-      return `<div>${bar}${failed}${cards || `<div class="c empty">${this._e("al_no_match")}</div>`}${whole ? this._groupsCard() : ""}</div>`;
+      const hot = rows.filter(SEC_FILTERS.close);
+      const close = hot.length ? this._sensorCard(this._e("sf_close"), hot, hot, "", "close") : "";
+      const rest = filter === "close" ? "" : by === "room" ? this._byRoom(rows) : this._byType(rows, whole);
+      const cards = close + rest || `<div class="c empty">${this._e("al_no_match")}</div>`;
+      const picked = all.find((r) => this._isPicked(r));
+      return `<div>${bar}${failed}<div class="split${picked ? " on" : ""}"><div class="lists">${cards}${whole ? this._groupsCard() : ""}</div>${picked ? this._side(picked) : ""}</div></div>`;
     }
 
-    _cardState(model, key) {
-      if (key === "openings") {
-        if (model.open.length) return ["warn", this._t("n_open", { n: model.open.length })];
-        return model.silent.length ? ["warn", this._t("n_silent", { n: model.silent.length })] : ["ok", this._t("all_closed")];
-      }
-      const off = model.detectors.filter((d) => d.on === null).length;
-      return model.alerts.length ? ["bad", this._t("n_alert", { n: model.alerts.length })] : off ? ["warn", this._t("n_offline", { n: off })] : ["ok", this._t("all_clear")];
+    /** A card of tiles: `shown` among the rows it is about, whose state it says at its top. */
+    _sensorCard(title, rows, shown, end = "", cls = "") {
+      const [tone, text] = this._cardState(rows);
+      return `<div class="c group ${cls}"><div class="h">${title}<span class="views">${rows.length ? `<small class="${tone}">${secEsc(text)}</small>` : ""}${end}</span></div><div class="tiles s">${shown.map((r) => this._sensorTile(r, cls === "close")).join("")}</div></div>`;
+    }
+
+    /** Doors, windows, detectors; what is open is in its own card, above. */
+    _byType(rows, whole) {
+      const other = whole ? `<button class="b" data-act="s-others">${secMdi("mdi:plus")}${this._e("al_other")}</button>` : "";
+      const cards = Object.entries(SEC_TYPES).map(([key, of]) => {
+        const list = rows.filter(of);
+        const shown = list.filter((r) => !SEC_FILTERS.close(r));
+        const end = key === "f_detectors" ? other : "";
+        return shown.length || end ? this._sensorCard(this._e(key), list, shown, end, key === "f_detectors" ? "" : "half") : "";
+      });
+      const [doors, windows, detectors] = cards;
+      return (doors || windows ? `<div class="halves">${doors}${windows}</div>` : "") + detectors;
+    }
+
+    /** A card per room, by name, each one whole: what is open is in it too. */
+    _byRoom(rows) {
+      const rooms = new Map();
+      for (const r of rows) rooms.set(r.item.area || "", [...(rooms.get(r.item.area || "") || []), r]);
+      // The room is the card's title: not said again on each tile
+      const bare = (r) => ({ ...r, item: { ...r.item, area: null }, lock: r.lock && { ...r.lock, area: null } });
+      const names = [...rooms.keys()].sort((a, b) => !a - !b || a.localeCompare(b));
+      return names.length ? `<div class="rooms">${names.map((n) => `<div class="room">${this._sensorCard(n ? secEsc(n) : this._e("sb_none"), rooms.get(n), rooms.get(n).map(bare))}</div>`).join("")}</div>` : "";
+    }
+
+    /** What a card says of its rows: an alert, what is open, what does not answer; else that all is well. */
+    _cardState(rows) {
+      const openings = rows.filter((r) => r.card === "openings");
+      const detectors = rows.filter((r) => r.card === "detectors");
+      const alerts = detectors.filter((r) => r.item.on && (r.alert || SECURITY_ALERT_KINDS.includes(r.item.kind))).length;
+      const open = openings.filter(SEC_FILTERS.close).length;
+      const silent = openings.filter((r) => r.item.open === null || r.lock?.open === null).length;
+      const off = detectors.filter((r) => r.item.on === null).length;
+      if (alerts) return ["bad", this._t("n_alert", { n: alerts })];
+      if (open) return ["warn", this._t("n_open", { n: open })];
+      if (silent) return ["warn", this._t("n_silent", { n: silent })];
+      if (off) return ["warn", this._t("n_offline", { n: off })];
+      return ["ok", this._t(openings.length ? "all_closed" : "all_clear")];
     }
 
     /** What needs an eye first, then by name; as it was while a row is unfolded, so that nothing moves under a finger. */
@@ -137,22 +187,41 @@ export const SecSensorsTab = (Base) =>
       return { ...a, tone: worst, text, note: a.note || b.note, end: [a, b].map((p) => (p.end.startsWith("<button") ? p.end : "")).join("") };
     }
 
-    _sensorRow(row) {
+    _isPicked(r) {
+      return (!!r.sensor && this._sOpen.has(r.sensor)) || this._sOpen.has(`+${r.id}`);
+    }
+
+    _sensorTile(row, hot = false) {
       const { data } = this._alarm;
       const { item, sensor, addable } = row;
       const s = sensor && data.sensors[sensor];
       const { tone, icon, text, note, end } = this._rowState(row);
-      const open = !!s && this._sOpen.has(sensor);
-      const blocks = !!s && secBlocks(s, data.areas[s.area], this._hass.states[sensor]);
+      const picked = this._isPicked(row);
       const calm = data && !s && tone === "ok" && item.kind !== "lock";
-      const tags = s ? this._sensorTags(s, blocks) : "";
-      const chip = blocks ? `<span class="chip warn wide">${this._e("al_blocks")}</span>` : calm ? `<span class="chip idle wide">${this._e("al_not_in")}</span>` : "";
-      const add = addable ? `<button class="b" data-act="s-add" data-arg="${secEsc(addable)}" aria-label="${this._e("al_add")} · ${secEsc(item.name)}">${secMdi("mdi:plus")}${this._e("al_add")}</button>` : "";
-      const act = s ? `data-act="s-open" data-arg="${secEsc(sensor)}" aria-expanded="${open}"` : `data-act="more" data-arg="${secEsc(item.entity)}"`;
+      const tags = data ? this._sensorTags(row, s) : "";
+      const button = end.startsWith("<button") ? end : "";
+      const add = addable && !button ? `<button class="b" data-act="s-add" data-arg="${secEsc(addable)}" aria-label="${this._e("al_add")} · ${secEsc(item.name)}">${secMdi("mdi:plus")}${this._e("al_add")}</button>` : "";
+      const act = data ? `data-act="s-open" data-arg="${secEsc(s ? sensor : `+${row.id}`)}" aria-expanded="${picked}"` : `data-act="more" data-arg="${secEsc(item.entity)}"`;
       return (
-        `<div class="t row ${calm ? "idle" : tone}"><button class="hit" ${act}><span class="i">${secMdi(icon)}</span>` +
+        `<div class="t row ${calm ? "idle" : tone}${hot ? " hot" : ""}${picked ? " picked" : ""}"><button class="hit" ${act}><span class="i">${secMdi(icon)}</span>` +
         `<span class="x"><b>${secEsc(item.name)}</b><span>${secEsc(text)}${note ? ` <i>· ${secEsc(note)}</i>` : ""}</span>${tags}</span></button>` +
-        `${chip}${calm && !end.startsWith("<button") ? "" : end}${add}${s ? this._chevron(sensor, open) : ""}${open ? this._sensorForm(row, s) : ""}</div>`
+        `${button}${add}${button || add ? "" : data ? secMdi("mdi:chevron-right") : end}</div>`
+      );
+    }
+
+    /** The panel at the side: the state of the sensor picked and its options in the alarm, or how to put it in. */
+    _side(row) {
+      const { item, sensor, addable } = row;
+      const s = sensor && this._alarm.data?.sensors[sensor];
+      const { tone, icon, text, note } = this._rowState(row);
+      const id = s && this._sOpen.has(sensor) ? sensor : `+${row.id}`;
+      const where = [note, item.area && item.area !== note ? item.area : ""].filter(Boolean).join(" · ");
+      const more = `<button class="b" data-act="more" data-arg="${secEsc(item.entity)}">${this._e("cam_details")}</button>`;
+      const add = addable ? `<button class="b on" data-act="s-add" data-arg="${secEsc(addable)}"${this._saving ? " disabled" : ""}>${secMdi("mdi:plus")}${this._e("al_add")}</button>` : "";
+      return (
+        `<section class="c side" aria-label="${secEsc(item.name)}"><div class="h">${secEsc(item.name)}<button class="x-close" data-act="s-open" data-arg="${secEsc(id)}" aria-label="${this._e("close")}">${secMdi("mdi:close")}</button></div>` +
+        `<div class="t ${tone}"><span class="i">${secMdi(icon)}</span><span class="x"><b>${secEsc(text)}</b>${where ? `<span><i>${secEsc(where)}</i></span>` : ""}${s ? this._sensorTags(row, s, true) : ""}</span></div>` +
+        `${s ? this._sensorForm(row, s) : `<p class="note">${this._e(addable ? "al_not_in_hint" : "al_not_in")}</p><div class="more"><div class="end">${more}${add}</div></div>`}</section>`
       );
     }
 
@@ -160,16 +229,15 @@ export const SecSensorsTab = (Base) =>
       return `<span class="chev${open ? " o" : ""}" data-act="s-open" data-arg="${secEsc(id)}" aria-hidden="true">${secMdi("mdi:chevron-right")}</span>`;
     }
 
-    _sensorTags(s, blocks) {
-      const { groups } = this._alarm.data;
+    /** Whether it keeps the alarm from arming, and the modes it watches in; its delay and its groups are in its options. */
+    _sensorTags(row, s, short = false) {
+      const { areas } = this._alarm.data;
       const tag = (text, cls = "") => `<em class="tag ${cls}">${secEsc(text)}</em>`;
-      const modes = s.modes || [];
+      if (!s) return `<span class="tags">${tag(this._t("al_not_in"))}</span>`;
       const tags = [
-        ...(blocks ? [tag(this._t("al_blocks"), "w")] : []),
-        ...(s.enabled === false ? [tag(this._t("al_disabled"), "k")] : []),
-        ...(s.always_on ? [tag(this._t("al_always_on"))] : modes.map((m) => tag(this._t(`al_${m}`)))),
-        ...(modes.length && !s.always_on ? [tag(this._t(s.use_entry_delay ? "al_use_entry_delay" : "al_immediate"))] : []),
-        ...secGroupsOf(s).filter((g) => groups[g]).map((g) => tag(groups[g].name || g, "g")),
+        ...(secBlocks(s, areas[s.area], this._hass.states[row.sensor]) ? [tag(this._t("al_blocks"), "w")] : []),
+        ...(s.enabled === false ? [tag(this._t("al_disabled"))] : []),
+        ...(short ? [] : s.always_on ? [tag(this._t("al_always_on"))] : (s.modes || []).map((m) => tag(this._t(`al_${m}`)))),
       ];
       return `<span class="tags">${tags.join("")}</span>`;
     }
@@ -297,7 +365,16 @@ export const SecSensorsTab = (Base) =>
       const toggled = (list) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
       if (act === "s-filter") this._sFilter = arg;
       else if (act === "s-retry") this._alarm.load(this._hass);
-      else if (act === "s-open") this._sOpen.delete(arg) || this._sOpen.add(arg);
+      else if (act === "s-by") {
+        this._sBy = arg;
+        try {
+          localStorage.setItem(SEC_BY_KEY, arg);
+        } catch (_err) {
+          // No storage: until the page is left
+        }
+      } else if (act === "s-open") {
+        if (!this._sOpen.delete(arg)) this._pick(arg);
+      }
       else if (act === "s-switch") {
         const on = f === "enabled" ? this._val(arg, f) === false : !this._val(arg, f);
         // Alarmo bypasses in the modes listed, none at first: those the sensor watches
@@ -323,6 +400,12 @@ export const SecSensorsTab = (Base) =>
       } else if (act === "s-gnew") this._newGroup([]);
       else if (act === "s-others") this._dlg = { kind: "others", query: "" };
       this._render();
+    }
+
+    /** One sensor at a time in the panel at the side; what was edited in the last one stays for when it is back. */
+    _pick(id) {
+      if (!id.startsWith("g:")) for (const other of this._sOpen) if (!other.includes(":")) this._sOpen.delete(other);
+      this._sOpen.add(id);
     }
 
     _onSensorField(el, type) {
@@ -365,7 +448,7 @@ export const SecSensorsTab = (Base) =>
       this._render();
     }
 
-    /** In the alarm with the options Alarmo gives its type, then unfolded: they are the user's to check. */
+    /** In the alarm with the options Alarmo gives its type, then opened at the side: they are the user's to check. */
     async _addSensor(entity) {
       const { areas } = this._alarm.data;
       const area = Object.values(areas)[0];
@@ -373,7 +456,7 @@ export const SecSensorsTab = (Base) =>
       const entry = secAlarmNew(entity, this._hass.states[entity]?.attributes?.device_class, area);
       if (!(await this._write(entity, [["sensors", entry]]))) return;
       if (this._dlg?.kind === "others") this._dlg = null;
-      this._sOpen.add(entity);
+      this._pick(entity);
       this._render();
     }
 
