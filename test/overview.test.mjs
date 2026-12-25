@@ -139,3 +139,11 @@ test("places: outside is not in the house; without floors the bedrooms are upsta
   // Six rooms on a floor: two rows of three
   assert.deepEqual(of(["A1", "A2", "A3", "A4", "A5", "A6"]).floors.map((f) => f.rooms.length), [3, 3]);
 });
+
+test("with a dark theme, the whole house is darkened, not only its sky", () => {
+  const draw = (style, night) => hmHouseSvg({ floors: [{ rooms: [{ type: "living", on: true }] }], style, night, u: "t", label: "" }).svg;
+  for (const style of ["chalet", "coastal", "country", "modern", "apartment", "cabin"]) {
+    assert.match(draw(style, true), /^<svg [^>]*style="filter:brightness/, style);
+    assert.doesNotMatch(draw(style, false), /filter:/, style);
+  }
+});
