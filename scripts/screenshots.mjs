@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
+import { alarmo, filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
 import { gifs, shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
@@ -92,9 +92,9 @@ const open = async (s) => {
   await page.addScriptTag({ content: elements });
   await page.addScriptTag({ url: "/panel.js", type: "module" });
   await page.evaluate(
-    async ({ s, states, inventory, logbook }) => {
+    async ({ s, states, inventory, logbook, alarmo }) => {
       if (s.phone) inventory.settings.phone_header = s.phone;
-      const answers = { "security_panel/inventory": inventory, "logbook/get_events": logbook, "camera/capabilities": { frontend_stream_types: ["hls"] } };
+      const answers = { "security_panel/inventory": inventory, "logbook/get_events": logbook, ...alarmo, "camera/capabilities": { frontend_stream_types: ["hls"] } };
       await customElements.whenDefined("security-panel");
       const el = document.createElement("security-panel");
       el.panel = { url_path: "security-panel" };
@@ -105,13 +105,14 @@ const open = async (s) => {
         language: "en",
         locale: { language: "en", time_format: "24" },
         user: { is_admin: true },
+        config: { components: s.plain ? [] : ["alarmo"] },
         themes: { darkMode: s.theme === "dark" },
         callWS: async (msg) => answers[msg.type] || (await window.mockWS(msg)) || {},
         callService: async () => {},
       };
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, logbook },
+    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, logbook, alarmo },
   );
   await page.waitForTimeout(600);
   // The wall covers the page itself, as where the browser has no fullscreen

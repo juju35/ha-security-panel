@@ -31,6 +31,7 @@ export const SECURITY_KIND_ICONS = {
   leak: ["mdi:water-check", "mdi:water-alert"],
   motion: ["mdi:motion-sensor-off", "mdi:motion-sensor"],
   tamper: ["mdi:shield-check", "mdi:shield-alert"],
+  other: ["mdi:check-circle-outline", "mdi:alert-circle-outline"],
 };
 /** The icon of a kind, at rest or active (open, detected). */
 export const secKindIcon = (kind, on = false) => (SECURITY_KIND_ICONS[kind] || SECURITY_KIND_ICONS.opening)[on ? 1 : 0];
