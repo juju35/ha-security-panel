@@ -63,6 +63,9 @@ export const secEvent = (entity, item, state) => {
   return { key: on ? "e_opened" : "e_closed", icon: secKindIcon(kind, on), tone: on ? "warn" : "ok" };
 };
 
+/** A person's state without the name of the zone they are in (Work, School): away, as anywhere else but home. */
+export const secHomeOrAway = (state) => (["home", "unavailable", "unknown"].includes(state) ? state : "not_home");
+
 /** The lines of raw logbook (or history) entries, the latest first; the same state twice in a row is one line. */
 export const secActivity = (sources, entries) => {
   const last = new Map();

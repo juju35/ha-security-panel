@@ -139,6 +139,7 @@
   "display": "Afișare",
   "set_show_cameras": "Arată camerele în prezentare",
   "set_show_people": "Arată cine este acasă",
+  "set_people_admin_only": "Locația persoanelor doar pentru administratori",
   "set_sidebar_badge": "Numărul de lucruri deschise în bara laterală",
   "set_admin_only": "Doar administratori",
   "phone_header": "Antet pe telefon",

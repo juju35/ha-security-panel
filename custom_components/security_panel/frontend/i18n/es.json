@@ -139,6 +139,7 @@
   "display": "Visualización",
   "set_show_cameras": "Mostrar las cámaras en el resumen",
   "set_show_people": "Mostrar quién está en casa",
+  "set_people_admin_only": "Ubicación de las personas solo para administradores",
   "set_sidebar_badge": "Número de cosas abiertas en la barra lateral",
   "set_admin_only": "Solo administradores",
   "phone_header": "Encabezado en el móvil",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 - 2026-12-25
+
+### Features
+- **Location of people for administrators only**, in Settings, off by default: the other users see who is home or away, without the name of the place, and a click on a person no longer opens their location. It hides it in the panel; Home Assistant's own pages, such as the map, still show it.
+
 ## 2.1.0 - 2026-12-25
 
 ### Features

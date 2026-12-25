@@ -150,6 +150,7 @@ In the panel's **Settings** tab, for administrators:
 | Recordings | none | The folder of each camera's recordings, see [Recordings](#recordings). Tapo cameras are left out: theirs are found by themselves |
 | Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Show who is home | on | The people on the overview |
+| Location of people for administrators only | off | The other users see who is home or away, not the name of the place, on the overview and in the activity, and a click on a person no longer opens their location. It hides it in the panel, it is not an access right: Home Assistant's own pages, such as the map, still show it |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 134 px header on phones, with the scene of the tab under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |

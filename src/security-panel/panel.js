@@ -3,7 +3,7 @@
 // shadow root through data-act attributes.
 import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./model.js";
 import { SECURITY_TABS, secAgo, secClock, secDay, secDayName, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
-import { secActivity, secActivitySources, secFetchActivity, secKindIcon } from "./activity.js";
+import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKindIcon } from "./activity.js";
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
 import { hcCamera } from "./camera/frigate.js";
@@ -187,7 +187,9 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
     const hours = this._hours;
     let rows = this._activity;
     try {
-      rows = secActivity(this._sources, await secFetchActivity(this._hass, this._sources, hours));
+      let entries = await secFetchActivity(this._hass, this._sources, hours);
+      if (this._placesHidden()) entries = entries.map((e) => (e.entity.startsWith("person.") ? { ...e, state: secHomeOrAway(e.state) } : e));
+      rows = secActivity(this._sources, entries);
     } catch (_err) {
       rows ||= [];
     }
@@ -731,13 +733,19 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
     return `<div class="c o4"><div class="h">${this._e("f_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
   }
 
+  /** Where people are is for administrators only, and this user is not one: home or away, nothing more. */
+  _placesHidden() {
+    return !!this._inv?.settings?.people_admin_only && !this._hass?.user?.is_admin;
+  }
+
   _people(model) {
     if (!model.people.length) return "";
+    const hidden = this._placesHidden();
     const home = model.people.filter((p) => p.st.state === "home").length;
     const tiles = model.people.map((p) => {
-      const s = p.st.state;
+      const s = hidden ? secHomeOrAway(p.st.state) : p.st.state;
       const text = s === "home" ? this._t("home") : s === "not_home" ? this._t("away") : secDead(p.st) ? this._t("unavailable") : s;
-      return this._tile({ tone: s === "home" ? "ok" : "idle", icon: s === "home" ? "mdi:account" : "mdi:account-off", img: p.st.attributes?.entity_picture, name: p.name, text, act: "more", arg: p.entity });
+      return this._tile({ tone: s === "home" ? "ok" : "idle", icon: s === "home" ? "mdi:account" : "mdi:account-off", img: p.st.attributes?.entity_picture, name: p.name, text, act: hidden ? "" : "more", arg: p.entity });
     });
     return `<div class="c o3"><div class="h">${this._e("people")}<small>${this._e("n_home", { n: home, total: model.people.length })}</small></div><div class="tiles p">${tiles.join("")}</div></div>`;
   }
@@ -902,7 +910,7 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
     );

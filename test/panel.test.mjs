@@ -678,3 +678,21 @@ test("recordings for administrators only: no view for the others", async () => {
   other.el._hass = { ...other.el._hass, user: { is_admin: false } };
   assert.doesNotMatch(other.body("cameras"), /data-arg="recordings"/);
 });
+
+test("location of people for administrators only: home or away for the others, without a click", async () => {
+  const inv = { ...inventory, settings: { ...inventory.settings, people_admin_only: true } };
+  const st = { ...states, "person.robin": { ...states["person.robin"], state: "Work" } };
+  const people = (p) => p.body("overview").split('class="tiles p"')[1].split('class="c ')[0];
+  const admin = await panel({ inv, st });
+  assert.match(admin.body("settings"), /data-set="people_admin_only" checked/);
+  assert.match(people(admin), /data-act="more" data-arg="person.robin".*Work/s);
+  const other = await panel({ inv, st, user: { is_admin: false } });
+  assert.doesNotMatch(people(other), /data-act|Work/);
+  assert.match(people(other), /Robin<\/b><span>Away/);
+  // Off, as before: every user opens them
+  assert.match(people(await panel({ st, user: { is_admin: false } })), /data-act="more" data-arg="person.robin"/);
+});
+
+test("a person's place without its name", () => {
+  assert.deepEqual(["home", "not_home", "Work", "unavailable", "unknown"].map(lib.secHomeOrAway), ["home", "not_home", "not_home", "unavailable", "unknown"]);
+});

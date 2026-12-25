@@ -139,6 +139,7 @@
   "display": "Visualizzazione",
   "set_show_cameras": "Mostra le telecamere nella panoramica",
   "set_show_people": "Mostra chi è in casa",
+  "set_people_admin_only": "Posizione delle persone solo per gli amministratori",
   "set_sidebar_badge": "Numero di cose aperte nella barra laterale",
   "set_admin_only": "Solo amministratori",
   "phone_header": "Intestazione sul telefono",

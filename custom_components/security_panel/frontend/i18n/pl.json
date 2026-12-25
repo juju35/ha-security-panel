@@ -139,6 +139,7 @@
   "display": "Wyświetlanie",
   "set_show_cameras": "Pokaż kamery w przeglądzie",
   "set_show_people": "Pokaż, kto jest w domu",
+  "set_people_admin_only": "Lokalizacja osób tylko dla administratorów",
   "set_sidebar_badge": "Liczba otwartych rzeczy na pasku bocznym",
   "set_admin_only": "Tylko administratorzy",
   "phone_header": "Nagłówek na telefonie",

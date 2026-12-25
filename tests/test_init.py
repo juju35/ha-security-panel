@@ -160,6 +160,7 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
     [
         ("overview_all", True, True),
         ("recordings_admin_only", True, True),
+        ("people_admin_only", True, True),
         ("overview_all", "yes", None),
         (CONF_OVERLAY_TIMEOUT, 5, 5),
         (CONF_OVERLAY_TIMEOUT, 7, None),

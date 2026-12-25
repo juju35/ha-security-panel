@@ -139,6 +139,7 @@
   "display": "Attēlošana",
   "set_show_cameras": "Rādīt kameras pārskatā",
   "set_show_people": "Rādīt, kas ir mājās",
+  "set_people_admin_only": "Cilvēku atrašanās vieta tikai administratoriem",
   "set_sidebar_badge": "Atvērto lietu skaits sānjoslā",
   "set_admin_only": "Tikai administratori",
   "phone_header": "Galvene tālrunī",

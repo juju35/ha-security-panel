@@ -139,6 +139,7 @@
   "display": "Visning",
   "set_show_cameras": "Vis kameraerne i oversigten",
   "set_show_people": "Vis hvem der er hjemme",
+  "set_people_admin_only": "Personers placering kun for administratorer",
   "set_sidebar_badge": "Antal åbne ting i sidebjælken",
   "set_admin_only": "Kun administratorer",
   "phone_header": "Sidehoved på telefon",

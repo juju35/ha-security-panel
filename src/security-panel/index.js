@@ -28,7 +28,7 @@ import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { SECURITY_LANGS, SECURITY_PANEL_EN, SECURITY_PANEL_VERSION, SECURITY_TABS, secDuration, secT } from "./core.js";
 export { SECURITY_MODES, secBadge, secModel, secModes, secPlan } from "./model.js";
-export { secActivity, secActivitySources } from "./activity.js";
+export { secActivity, secActivitySources, secHomeOrAway } from "./activity.js";
 export { secPhone } from "./phone.js";
 export { secSceneSvg } from "./scene.js";
 export { hcDuration, hcFetchEvents, hcLabelGroup, hcLabelName } from "./camera/events.js";

@@ -139,6 +139,7 @@
   "display": "Weergave",
   "set_show_cameras": "Camera's tonen in het overzicht",
   "set_show_people": "Tonen wie er thuis is",
+  "set_people_admin_only": "Locatie van personen alleen voor beheerders",
   "set_sidebar_badge": "Aantal open dingen in de zijbalk",
   "set_admin_only": "Alleen beheerders",
   "phone_header": "Koptekst op telefoons",
