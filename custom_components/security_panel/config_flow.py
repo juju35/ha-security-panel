@@ -9,7 +9,16 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS, DEFAULTS, DOMAIN, SOURCE_DEFAULTS
+from .const import (
+    CONF_ALARM,
+    CONF_EXCLUDED,
+    CONF_EXCLUDED_AREAS,
+    CONF_EXCLUDED_INTEGRATIONS,
+    CONF_SHUTTERS,
+    DEFAULTS,
+    DOMAIN,
+    SOURCE_DEFAULTS,
+)
 
 EXCLUDABLE = ["alarm_control_panel", "binary_sensor", "camera", "cover", "event", "lock", "person"]
 
@@ -26,6 +35,12 @@ def _schema(current: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_SHUTTERS, default=values[CONF_SHUTTERS]): selector.BooleanSelector(),
             vol.Optional(CONF_EXCLUDED, default=list(values[CONF_EXCLUDED])): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=EXCLUDABLE, multiple=True)
+            ),
+            vol.Optional(CONF_EXCLUDED_AREAS, default=values[CONF_EXCLUDED_AREAS]): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="area", multiple=True)
+            ),
+            vol.Optional(CONF_EXCLUDED_INTEGRATIONS, default=values[CONF_EXCLUDED_INTEGRATIONS]): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="integration", multiple=True)
             ),
         }
     )
