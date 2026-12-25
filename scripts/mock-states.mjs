@@ -80,6 +80,32 @@ export const scenarios = {
   alarm: { ...states, ...change("alarm_control_panel.home", "triggered", 1), ...change("cover.garage_door", "closed", 70), ...change("binary_sensor.bathroom_window", "off", 30), ...change("binary_sensor.side_door", "on", 1) },
 };
 
+// ── The alarm of the same home, as Alarmo tells it ──
+const mode = (enabled, exit_time = 60) => ({ enabled, exit_time, entry_time: 30, trigger_time: 180 });
+const alarmArea = (area_id, name) => ({ area_id, name, modes: { armed_away: mode(true), armed_home: mode(true, 0), armed_night: mode(true, 0), armed_vacation: mode(false), armed_custom_bypass: mode(false) } });
+const PERIMETER = ["binary_sensor.front_door", "binary_sensor.kitchen_door", "binary_sensor.kitchen_window", "binary_sensor.bathroom_window", "binary_sensor.bedroom_window", "binary_sensor.living_room_window"];
+const watched = (entity_id, type, modes, more = {}) => ({
+  entity_id, type, modes, area: "house", enabled: true, use_exit_delay: false, use_entry_delay: false, arm_on_close: false, allow_open: false, auto_bypass: false, auto_bypass_modes: [], trigger_unavailable: false, always_on: false, entry_delay: null, delay_on: null,
+  groups: PERIMETER.includes(entity_id) ? ["1"] : [],
+  ...more,
+});
+const delayed = { use_exit_delay: true, use_entry_delay: true };
+export const alarmo = {
+  "alarmo/areas": { house: alarmArea("house", "House"), garage: alarmArea("garage", "Garage") },
+  "alarmo/sensors": Object.fromEntries(
+    [
+      ...["bathroom", "bedroom", "kitchen", "living_room"].map((w) => watched(`binary_sensor.${w}_window`, "window", ["armed_away", "armed_night"])),
+      watched("binary_sensor.front_door", "door", ["armed_away", "armed_night"], delayed),
+      watched("binary_sensor.kitchen_door", "door", ["armed_away", "armed_night"]),
+      watched("binary_sensor.side_door", "door", ["armed_away"], { ...delayed, area: "garage" }),
+      watched("cover.garage_door", "door", ["armed_away"], { ...delayed, area: "garage" }),
+      watched("binary_sensor.hallway_motion", "motion", ["armed_away"], { ...delayed, allow_open: true }),
+      ...["bedroom_smoke", "hallway_smoke", "kitchen_smoke", "boiler_co", "washer_leak"].map((e) => watched(`binary_sensor.${e}`, "environmental", ["armed_away", "armed_home", "armed_night"], { always_on: true })),
+    ].map((s) => [s.entity_id, s]),
+  ),
+  "alarmo/sensor_groups": { 1: { group_id: "1", name: "Perimeter", entities: PERIMETER, timeout: 300, event_count: 2 } },
+};
+
 // ── The same home filmed by Frigate, with recordings of its front door: a folder per day, a file and its picture each ──
 const FILMED = Object.keys(states).filter((id) => id.startsWith("camera."));
 scenarios.filmed = { ...states, ...Object.fromEntries(FILMED.map((id) => [id, { ...states[id], attributes: { ...states[id].attributes, camera_name: id.slice(7), client_id: "frigate" } }])) };

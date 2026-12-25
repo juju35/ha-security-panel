@@ -221,7 +221,7 @@ test("settings: the cameras of the overview, only when there is a choice, their 
 
 test("tabs: the settings for administrators, and only what the home has", async () => {
   const { el } = await panel({ user: { is_admin: false }, inv: { ...inventory, cameras: [], detectors: [] } });
-  assert.deepEqual(el._tabs(el._model()), ["overview", "openings", "activity"]);
+  assert.deepEqual(el._tabs(el._model()), ["overview", "sensors", "activity"]);
   el._tab = "settings";
   assert.equal(el._current(el._model()), "overview");
 });
@@ -229,7 +229,7 @@ test("tabs: the settings for administrators, and only what the home has", async 
 test("names from Home Assistant are escaped", async () => {
   const inv = { ...inventory, openings: [{ ...inventory.openings[0], name: '<img src=x onerror="a">' }] };
   const { body } = await panel({ inv });
-  for (const tab of ["overview", "openings", "activity"]) assert.doesNotMatch(body(tab), /<img src=x/);
+  for (const tab of ["overview", "sensors", "activity"]) assert.doesNotMatch(body(tab), /<img src=x/);
 });
 
 test("locks and covers: locking at once, unlocking, opening and closing confirmed", async () => {

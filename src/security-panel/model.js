@@ -60,7 +60,8 @@ export const secLock = (item, st) => {
 // The kinds whose detection is an alert (a motion or an occupancy is not one)
 export const SECURITY_ALERT_KINDS = ["smoke", "co", "gas", "leak", "tamper"];
 
-const secDetector = (item, st) => ({ ...item, st, since: secSince(st), on: secDead(st) ? null : st.state === "on" });
+/** A detector with its state: on (true, false, null when it does not say). */
+export const secDetector = (item, st) => ({ ...item, st, since: secSince(st), on: secDead(st) ? null : st.state === "on" });
 
 const secByOpen = (a, b) => (b.word === "jammed") - (a.word === "jammed") || (b.since || 0) - (a.since || 0);
 

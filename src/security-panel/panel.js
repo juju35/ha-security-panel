@@ -9,6 +9,7 @@ import { hcHidden } from "./camera/entity-discovery.js";
 import { hcCamera } from "./camera/frigate.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
+import { SecSensorsTab } from "./sensors.js";
 import { secSceneSvg } from "./scene.js";
 import { SECURITY_PANEL_STYLE } from "./styles.js";
 import { securityPanelFold } from "./fold.js";
@@ -16,12 +17,13 @@ import { SECURITY_PHONE_CSS, secPhoneWatch } from "./phone.js";
 
 const SEC_TAB_ICONS = {
   overview: "mdi:view-dashboard-outline",
-  openings: "mdi:door-open",
+  sensors: "mdi:motion-sensor",
   cameras: "mdi:cctv",
-  detectors: "mdi:smoke-detector-variant",
   activity: "mdi:history",
   settings: "mdi:cog",
 };
+// The tabs of the former versions, still in a link or a dashboard
+const SEC_OLD_TABS = { openings: "sensors", detectors: "sensors" };
 /** A camera of the inventory, as a camera of a wall. */
 const secCameraEntry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
 /** A phone: three pictures side by side would be too small. */
@@ -39,7 +41,7 @@ const SEC_LATEST = 5;
 
 const secIcon = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
-export class SecurityPanel extends HTMLElement {
+export class SecurityPanel extends SecSensorsTab(HTMLElement) {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -52,6 +54,7 @@ export class SecurityPanel extends HTMLElement {
     this._filter = "all";
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+    this.shadowRoot.addEventListener("input", (ev) => this._onSensorField(ev.composedPath()[0], "input"));
     this.shadowRoot.addEventListener("keydown", (ev) => this._onKey(ev));
   }
 
@@ -65,7 +68,8 @@ export class SecurityPanel extends HTMLElement {
   }
 
   set route(r) {
-    const tab = (r?.path || "").split("/").filter(Boolean)[0];
+    const path = (r?.path || "").split("/").filter(Boolean)[0];
+    const tab = SEC_OLD_TABS[path] || path;
     if (SECURITY_TABS.includes(tab)) this._tab = tab;
     this._render();
   }
@@ -85,13 +89,14 @@ export class SecurityPanel extends HTMLElement {
     }
     if (first) {
       this._load();
+      this._alarm.load(h);
       if (this.isConnected) this._subscribe();
     }
     this.classList.toggle("night", !!h?.themes?.darkMode);
     if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
     // Home Assistant sends every state of the home: the page is drawn again only for its own entities. The camera
     // walls follow more of them (motion, sound, lamps) and skip what does not concern them.
-    if (first || !this._ids || this._ids.some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
+    if (first || !this._ids || [...this._ids, ...Object.keys(this._alarm.data?.sensors || {})].some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
     else this._feedWalls();
     this._themes = h.themes;
   }
@@ -103,11 +108,14 @@ export class SecurityPanel extends HTMLElement {
   connectedCallback() {
     this._timer ??= setInterval(() => document.visibilityState !== "hidden" && this._render(), SEC_TICK_MS);
     this._subscribe();
+    // Back on the page: what changed in the alarm meanwhile was not heard
+    if (this._alarm.data) this._alarm.load(this._hass);
     this._render();
   }
 
   /** The options changed (from their page, another window or another user): what is watched is read again. */
   _subscribe() {
+    if (this._hass) this._alarm.subscribe(this._hass);
     if (this._sub || !this._hass?.connection?.subscribeMessage) return;
     this._sub = this._hass.connection.subscribeMessage(
       () => {
@@ -128,6 +136,7 @@ export class SecurityPanel extends HTMLElement {
     this._timer = this._actTimer = null;
     this._sub?.then((off) => off()).catch(() => {});
     this._sub = null;
+    this._alarm.unsubscribe();
     this._fold?.detach();
     this._fold = null;
     // A code typed or a plan under way does not outlive the page
@@ -297,8 +306,15 @@ export class SecurityPanel extends HTMLElement {
     const el = path.find((n) => n?.dataset?.act);
     if (!el) return;
     const { act, arg } = el.dataset;
-    if (act === "tab") this._go(arg);
-    else if (act === "menu") this._fire("hass-toggle-menu");
+    if (act.startsWith("s-")) this._onSensors(act, arg, el.dataset);
+    else if (act === "tab") {
+      // From another tab, all of them: a filter left there would hide some
+      if (this._tab !== arg) this._sFilter = "all";
+      this._go(arg);
+    } else if (act === "sensors") {
+      this._sFilter = arg;
+      this._go("sensors");
+    } else if (act === "menu") this._fire("hass-toggle-menu");
     else if (act === "retry") this._load();
     else if (act === "more") this._fire("hass-more-info", { entityId: arg });
     else if (act === "mode") {
@@ -350,7 +366,8 @@ export class SecurityPanel extends HTMLElement {
       this._planRun(code);
       return;
     }
-    if (d.kind === "code" && !code) return;
+    if (d.kind === "group") this._saveGroup("g:new");
+    if (["group", "others"].includes(d.kind) || (d.kind === "code" && !code)) return;
     this._dlg = null;
     d.run(code);
     this._render();
@@ -362,7 +379,8 @@ export class SecurityPanel extends HTMLElement {
 
   _onChange(ev) {
     const el = ev.composedPath()[0];
-    if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
+    if (el?.dataset?.group) this._onSensorField(el, "change");
+    else if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
     else if (el?.dataset?.place) this._placeCamera(Number(el.dataset.place), el.value);
     else if (el?.dataset?.recordings) this._setting("recordings", { ...this._inv.settings?.recordings, [el.dataset.recordings]: el.value.trim() });
   }
@@ -371,7 +389,7 @@ export class SecurityPanel extends HTMLElement {
     if (!this._dlg) return;
     if (ev.key === "Tab") {
       // The keyboard stays in the dialog, from its last control back to its first
-      const all = [...this.shadowRoot.querySelectorAll(".ask input, .ask button")];
+      const all = [...this.shadowRoot.querySelectorAll(".ask input, .ask button:not(:disabled)")];
       const at = all.indexOf(this.shadowRoot.activeElement);
       const to = ev.shiftKey ? (at <= 0 ? all.at(-1) : null) : at < 0 || at === all.length - 1 ? all[0] : null;
       if (!to) return;
@@ -411,7 +429,8 @@ export class SecurityPanel extends HTMLElement {
     const chosen = this._chosenCameras(model);
     for (const el of root.querySelectorAll("select[data-place]")) if (el.value !== chosen[el.dataset.place]) el.value = chosen[el.dataset.place];
     for (const el of root.querySelectorAll("input[data-recordings]")) if (el !== root.activeElement) el.value = this._inv.settings?.recordings?.[el.dataset.recordings] || "";
-    if (this._dlg && !hadDialog) root.querySelector(".ask input.code, .ask .end .b")?.focus();
+    this._syncFields(root);
+    if (this._dlg && !hadDialog) (root.querySelector(".ask input") || root.querySelector(".ask .end .b"))?.focus();
     // Closed: the keyboard goes back to the button that opened it
     if (!this._dlg && hadDialog) {
       if (this._focusBack?.isConnected) this._focusBack.focus({ preventScroll: true });
@@ -513,9 +532,8 @@ export class SecurityPanel extends HTMLElement {
   _tabs(model) {
     const has = {
       overview: true,
-      openings: model.openings.length + model.locks.length,
+      sensors: model.openings.length + model.locks.length + model.detectors.length || this._alarm.data,
       cameras: model.cameras.length,
-      detectors: model.detectors.length,
       activity: this._watched?.length,
       settings: this._hass?.user?.is_admin,
     };
@@ -523,7 +541,8 @@ export class SecurityPanel extends HTMLElement {
   }
 
   _tabsHtml(model) {
-    const counts = { openings: [model.open.length, "warn"], detectors: [model.alerts.length, "bad"] };
+    // A detector in alert comes before what is only open
+    const counts = { sensors: model.alerts.length ? [model.alerts.length, "bad"] : [model.open.length, "warn"] };
     const shown = this._current(model);
     return this._tabs(model)
       .map((t) => {
@@ -580,7 +599,7 @@ export class SecurityPanel extends HTMLElement {
         const n = list.filter((i) => i.open).length;
         const off = list.filter((i) => i.open === null).length;
         const text = n ? this._t(k === "locks" ? "n_unlocked" : "n_open", { n }) : off ? this._t("n_silent", { n: off }) : this._t(`all_${word}`);
-        return this._tile({ tone: n || off ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "tab", arg: "openings" });
+        return this._tile({ tone: n || off ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "sensors", arg: k === "locks" ? "locks" : "openings" });
       });
     if (model.cameras.length) {
       const off = model.cameras.filter((c) => !c.online).length;
@@ -605,7 +624,8 @@ export class SecurityPanel extends HTMLElement {
     return n < 20 ? this._t("battery", { n: Math.round(n) }) : "";
   }
 
-  _openRow(i) {
+  /** An opening or a lock in words: { tone, icon, text, note, end }, `end` its button. */
+  _openParts(i) {
     const now = Date.now();
     const lock = i.kind === "lock";
     const tone = i.open === null ? "idle" : i.word === "jammed" ? "bad" : i.open ? "warn" : "ok";
@@ -618,7 +638,11 @@ export class SecurityPanel extends HTMLElement {
     else if (i.canClose) end = button("close", "close");
     else if (i.canOpen) end = button("open", "open_it");
     const note = [i.area && !i.name.toLowerCase().includes(i.area.toLowerCase()) ? i.area : "", this._battery(i)].filter(Boolean).join(" · ");
-    return this._tile({ tone, icon: secKindIcon(i.kind, !!i.open), name: i.name, text, note, end });
+    return { tone, icon: secKindIcon(i.kind, !!i.open), text, note, end };
+  }
+
+  _openRow(i) {
+    return this._tile({ name: i.name, ...this._openParts(i) });
   }
 
   /** The camera chosen for each place of the overview, the large view first; "" for a place left to the panel. */
@@ -676,14 +700,14 @@ export class SecurityPanel extends HTMLElement {
       if (kind === "motion") {
         const latest = on[0] || [...list].filter((d) => d.since && d.on !== null).sort((a, b) => b.since - a.since)[0];
         const text = !latest ? this._t("unavailable") : `${latest.area || latest.name} · ${on.length ? this._t("detected") : secAgo(this._lang, latest.since, Date.now())}`;
-        return this._tile({ tone: latest ? (on.length ? "info" : "ok") : "idle", icon: secKindIcon(kind, true), name: this._t("k_motion"), text, act: "tab", arg: "detectors" });
+        return this._tile({ tone: latest ? (on.length ? "info" : "ok") : "idle", icon: secKindIcon(kind, true), name: this._t("k_motion"), text, act: "sensors", arg: "motion" });
       }
       const text = on.length ? this._t("n_alert", { n: on.length }) : off ? this._t("n_offline", { n: off }) : this._t(list.length > 1 ? "all_clear" : "clear");
-      return this._tile({ tone: on.length ? "bad" : off ? "warn" : "ok", icon: secKindIcon(kind, on.length > 0), name: `${this._t(`k_${kind}`)} · ${list.length}`, text, act: "tab", arg: "detectors" });
+      return this._tile({ tone: on.length ? "bad" : off ? "warn" : "ok", icon: secKindIcon(kind, on.length > 0), name: `${this._t(`k_${kind}`)} · ${list.length}`, text, act: "sensors", arg: kind === "tamper" ? "all" : "alerts" });
     });
     const off = model.detectors.filter((d) => d.on === null).length;
     const [tone, text] = model.alerts.length ? ["bad", this._t("n_alert", { n: model.alerts.length })] : off ? ["warn", this._t("n_offline", { n: off })] : ["ok", this._t("all_clear")];
-    return `<div class="c o4"><div class="h">${this._e("tab_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
+    return `<div class="c o4"><div class="h">${this._e("f_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
   }
 
   _people(model) {
@@ -705,18 +729,6 @@ export class SecurityPanel extends HTMLElement {
     if (!this._watched?.length) return "";
     const rows = (this._activity || []).slice(0, SEC_LATEST).map((e) => this._eventRow(e)).join("");
     return `<div class="c o5"><div class="h">${this._e("latest")}<button class="b" data-act="tab" data-arg="activity">${this._e("see_all")}</button></div>${rows || `<div class="empty">${this._e(this._activity ? "no_activity" : "loading")}</div>`}</div>`;
-  }
-
-  _tab_openings(model) {
-    const group = (key, list) => {
-      if (!list.length) return "";
-      const n = list.filter((i) => i.open).length;
-      const off = list.filter((i) => i.open === null).length;
-      const text = n ? this._t(key === "locks" ? "n_unlocked" : "n_open", { n }) : off ? this._t("n_silent", { n: off }) : this._t(key === "locks" ? "all_locked" : "all_closed");
-      const order = [...list].sort((a, b) => (a.open === false) - (b.open === false) || a.name.localeCompare(b.name));
-      return `<div class="c group"><div class="h">${this._e(`k_${key}`)}<small class="${n || off ? "warn" : "ok"}">${secEsc(text)}</small></div><div class="tiles w">${order.map((i) => this._openRow(i)).join("")}</div></div>`;
-    };
-    return group("locks", model.locks) + SEC_OPENING_KINDS.map((k) => group(k, model.openings.filter((o) => o.kind === k))).join("");
   }
 
   /** The views of the Cameras tab: live, the events of the Frigate cameras, and the recordings, when there are some. */
@@ -818,22 +830,16 @@ export class SecurityPanel extends HTMLElement {
     return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
   }
 
-  _detectorRow(d) {
-    const alerting = SECURITY_ALERT_KINDS.includes(d.kind);
+  _detectorParts(d, alerting) {
     const tone = d.on === null ? "idle" : d.on ? (alerting ? "bad" : "info") : "ok";
     const word = this._t(d.on === null ? "unavailable" : d.on ? "detected" : "clear");
     const text = d.kind === "motion" && d.on === false && d.since ? secAgo(this._lang, d.since, Date.now()) : word;
     const note = [d.area && !d.name.toLowerCase().includes(d.area.toLowerCase()) ? d.area : "", this._battery(d)].filter(Boolean).join(" · ");
-    return this._tile({ tone, icon: secKindIcon(d.kind, !!d.on), name: d.name, text, note, act: "more", arg: d.entity });
+    return { tone, icon: secKindIcon(d.kind, !!d.on), text, note };
   }
 
-  _tab_detectors(model) {
-    return this._detectorKinds(model)
-      .map(([kind, list]) => {
-        const order = [...list].sort((a, b) => (b.on === true) - (a.on === true) || (a.on !== null) - (b.on !== null) || a.name.localeCompare(b.name));
-        return `<div class="c group"><div class="h">${this._e(`k_${kind}`)}<small>${list.length}</small></div><div class="tiles w">${order.map((d) => this._detectorRow(d)).join("")}</div></div>`;
-      })
-      .join("");
+  _detectorRow(d) {
+    return this._tile({ name: d.name, act: "more", arg: d.entity, ...this._detectorParts(d, SECURITY_ALERT_KINDS.includes(d.kind)) });
   }
 
   _tab_activity() {
@@ -866,11 +872,11 @@ export class SecurityPanel extends HTMLElement {
     const fade = settings.overlay_timeout || 0;
     const overlay = model.cameras.length ? `<div class="phone">${this._e("overlay")}<span>${[0, 5].map((s) => `<button class="b" data-act="overlay" data-arg="${s}" aria-pressed="${s === fade}">${this._e(s ? "overlay_auto" : "overlay_on")}</button>`).join("")}</span></div>` : "";
     const found = [
-      ["tab_openings", model.openings.length],
+      ["f_openings", model.openings.length],
       ["k_locks", model.locks.length],
       ["f_alarm", this._inv.alarms?.length || 0],
       ["cameras", model.cameras.length],
-      ["tab_detectors", model.detectors.length],
+      ["f_detectors", model.detectors.length],
       ["doorbells", this._inv.doorbells?.length || 0],
       ["people", model.people.length],
     ];
@@ -924,7 +930,8 @@ export class SecurityPanel extends HTMLElement {
         (doing ? `<h3>${this._e("plan_do")}</h3><div class="list">${doing}</div>` : "") +
         (left || doing ? "" : `<p class="note">${this._e("plan_none")}</p>`) +
         (d.running ? `<p class="note">${this._e("plan_wait")}</p><div class="end"><button class="b" data-act="cancel">${this._e("cancel")}</button></div>` : doing ? (arm && this._needsCode(alarm.st, arm) ? input(alarm.st.attributes.code_format === "number") : "") + end("plan_go") : `<div class="end"><button class="b on" data-act="cancel">${this._e("ok")}</button></div>`);
-    } else html = `<h2>${secEsc(d.title)}</h2>${d.kind === "code" ? input(d.number) : ""}${end("confirm")}`;
+    } else if (d.kind === "group" || d.kind === "others") html = this._sensorDialog(d);
+    else html = `<h2>${secEsc(d.title)}</h2>${(d.notes || []).map((n) => `<p class="note">${secEsc(n)}</p>`).join("")}${d.kind === "code" ? input(d.number) : ""}${end("confirm")}`;
     return `<div class="ask" data-act="veil"><div class="c" role="dialog" aria-modal="true">${html}</div></div>`;
   }
 }

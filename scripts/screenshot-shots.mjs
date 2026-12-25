@@ -1,4 +1,4 @@
-// The README captures, light and dark (screenshots/<file>.png and <file>-dark.png): every tab of the panel, the views of its cameras, the phone,
+// The README captures, light and dark (screenshots/<file>.png and <file>-dark.png): every tab of the panel, the sensors with and without Alarmo, the views of its cameras, the phone,
 // the « Leaving » plan and an alert; and one animation per state of the top bar (screenshots/<file>.gif).
 const twins = (shot) => [
   { ...shot, theme: "light" },
@@ -6,14 +6,15 @@ const twins = (shot) => [
 ];
 export const shots = [
   { file: "panel-overview", tab: "overview", width: 1200 },
-  { file: "panel-openings", tab: "openings", width: 1200 },
+  { file: "panel-sensors", tab: "sensors", width: 1200, click: '.hit[data-arg="binary_sensor.bathroom_window"]' },
+  { file: "panel-sensors-phone", tab: "sensors", width: 390, height: 844 },
+  { file: "panel-sensors-plain", tab: "sensors", width: 1200, plain: true },
   { file: "panel-cameras", tab: "cameras", width: 1200 },
   { file: "panel-events", tab: "cameras", width: 1200, scenario: "filmed", click: '[data-act="view"][data-arg="events"]', wait: 1500 },
   { file: "panel-recordings", tab: "cameras", width: 1200, scenario: "filmed", click: '[data-act="view"][data-arg="recordings"]', wait: 1500 },
   { file: "panel-recordings-all", tab: "cameras", width: 1200, scenario: "many", click: ['[data-act="view"][data-arg="recordings"]', '[data-act="all"]'], wait: 1500 },
   { file: "panel-wall", tab: "cameras", width: 1200, height: 675, scenario: "many", click: '[data-act="wall"]', wait: 600 },
   { file: "panel-overview-all", tab: "overview", width: 1200, scenario: "many" },
-  { file: "panel-detectors", tab: "detectors", width: 1200 },
   { file: "panel-activity", tab: "activity", width: 1200 },
   { file: "panel-settings", tab: "settings", width: 1200 },
   { file: "panel-phone", tab: "overview", width: 390, height: 844 },
