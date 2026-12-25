@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 - 2026-12-25
 
 ### Features
 - **Sensors** tab, in place of Openings and Detectors: one row per door, window, lock and detector, with filters (to close, openings, locks, motion, smoke / gas / water) and a search. A door and its lock are one row, *Closed and locked*, when they are on the same device or have the same name in the same area. The addresses of the two former tabs lead there.
