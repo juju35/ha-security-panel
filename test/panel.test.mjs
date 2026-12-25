@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { inventory, logbook, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { defined_elements, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
@@ -434,4 +434,220 @@ test("phones: the header is drawn up to the screen's edges, taller when chosen",
   } finally {
     globalThis.getComputedStyle = before;
   }
+});
+
+/** A camera wall fed with `cams`, and one of its tiles, without a page. */
+const wall = (cam, { full = false, st = {}, config = {} } = {}) => {
+  const Wall = defined_elements.get("sp-camera-wall");
+  const el = Object.create(Wall.prototype);
+  const calls = [];
+  const log = [];
+  const tile = { _cam: cam, _hd: false, _stream: {}, classList: { contains: () => false, remove() {} }, querySelector: () => null };
+  Object.assign(el, { _config: { fullscreen_quality: "hd", ...config }, _hass: { states: st, callService: async (_domain, _service, data) => calls.push([data.entity_id, data.option]) } });
+  el._fullscreen = () => full;
+  el._frigateSource = (_cam, hd) => (hd ? "main" : "sub");
+  el._toggleFullscreen = () => log.push("full");
+  el._syncTiles = () => {};
+  tile._zoom = { moved: false, toggle: (x, y) => log.push(["zoom", x, y]) };
+  return { el, tile, calls, log, set: (v) => { full = v; } };
+};
+
+test("cameras: fullscreen in HD, its own switch, and the panel's stream on the way out", () => {
+  const { el, tile, set } = wall({ camera: "camera.a_hd", sd: "camera.a_sd" });
+  el._pickStream(tile);
+  assert.equal(tile._entity, "camera.a_sd");
+  set(true);
+  el._pickStream(tile, true);
+  assert.deepEqual([tile._entity, tile._stream.frigate, tile._keepSound], ["camera.a_hd", "main", true]);
+  el._pickQuality(tile, "sd");
+  assert.equal(tile._entity, "camera.a_sd");
+  set(false);
+  tile._pick = null;
+  el._pickStream(tile, true);
+  assert.equal(tile._entity, "camera.a_sd");
+});
+
+test("cameras: a camera with a quality select of its own gets it back after fullscreen", () => {
+  const id = "select.a_stream_quality";
+  const { el, tile, calls } = wall({ camera: "camera.a", quality: id }, { full: true, st: { [id]: { state: "sd" } } });
+  el._fullQuality(tile, true);
+  el._fullQuality(tile, true);
+  el._fullQuality(tile, false);
+  el._fullQuality(tile, false);
+  assert.deepEqual(calls, [[id, "hd"], [id, "sd"]]);
+  // Already in HD, or unavailable: left alone
+  for (const state of ["hd", "unavailable"]) {
+    const w = wall({ camera: "camera.a", quality: id }, { full: true, st: { [id]: { state } } });
+    w.el._fullQuality(w.tile, true);
+    w.el._fullQuality(w.tile, false);
+    assert.deepEqual(w.calls, []);
+  }
+});
+
+test("cameras: one tap opens fullscreen, two zoom in, the end of a drag does nothing, the keyboard does not wait", async () => {
+  const { el, tile, log } = wall({ camera: "camera.a" });
+  const tap = (detail = 1) => el._tapImage(tile, { type: "click", detail, clientX: 3, clientY: 4 });
+  const later = () => new Promise((r) => setTimeout(r, 320));
+  tap();
+  assert.deepEqual(log, []);
+  await later();
+  tap();
+  tap(2);
+  await later();
+  assert.deepEqual(log.splice(0), ["full", ["zoom", 3, 4]]);
+  tile._zoom.moved = true;
+  tap();
+  await later();
+  assert.deepEqual(log, []);
+  tap(0);
+  assert.deepEqual(log, ["full"]);
+});
+
+test("zoom: on the point tapped, never a gap at the edges, five times at most, and back", () => {
+  const box = { offsetLeft: 0, offsetTop: 0, offsetWidth: 400, offsetHeight: 200, style: {} };
+  const tile = { addEventListener() {}, clientWidth: 400, clientHeight: 200, classList: { toggle() {}, add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+  let shown;
+  const zoom = new lib.HcTileZoom(tile, box, { full: () => false, changed: (k) => { shown = k; }, gesture() {} });
+  zoom.toggle(0, 0);
+  assert.equal(box.style.transform, "translate(0.00px, 0.00px) scale(2.5000)");
+  zoom._zoomAt(9, 400, 200);
+  assert.equal(shown, 5);
+  zoom._pan(-9999, -9999);
+  assert.equal(box.style.transform, "translate(-1600.00px, -800.00px) scale(5.0000)");
+  zoom.toggle(10, 10);
+  assert.deepEqual([shown, box.style.transform], [1, ""]);
+});
+
+test("cameras: Events with Frigate cameras, Recordings with a folder, nothing to choose without them", async () => {
+  const plainHome = await panel();
+  assert.doesNotMatch(plainHome.body("cameras"), /data-act="view"/);
+  // (the day of the mock home, not today)
+  const answers = { "frigate/events/get": (msg) => mockWS({ ...msg, after: 0 }), "media_source/browse_media": mockWS };
+  const { el, calls, body } = await panel({ inv: filmed, st: scenarios.filmed, answers });
+  el._tab = "cameras";
+  el._feedView();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(calls.filter((c) => c.type === "frigate/events/get").length, 1);
+  assert.match(body("cameras"), /aria-pressed="true" data-act="view" data-arg="live">Live<.*Events · 6<.*Recordings</);
+  assert.match(body("cameras"), /<sp-camera-wall/);
+  el._feedView();
+  assert.equal(calls.filter((c) => c.type === "frigate/events/get").length, 1, "not asked again at once");
+  click(el, "view", "events");
+  assert.match(body("cameras"), /<sp-frigate-timeline data-keep/);
+  assert.deepEqual(el._walls, {}, "no camera plays behind");
+  click(el, "view", "recordings");
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  // The folder taken away while it is shown: back to live
+  el._inv = inventory;
+  el._hass = { ...el._hass, states };
+  assert.match(body("cameras"), /<sp-camera-wall/);
+});
+
+test("settings: the folders of the recordings, but for the Tapo cameras, and the fading of what is over the images", async () => {
+  const { el, calls, body } = await panel({ inv: { ...filmed, settings: { ...filmed.settings, recordings: { "camera.front_door": '"><img src=x>' } } } });
+  el._hass = { ...el._hass, entities: { "camera.garden": { entity_id: "camera.garden", platform: "tapo_cameras", device_id: "g" } }, devices: { g: { primary_config_entry: "E" } } };
+  const html = body("settings");
+  assert.deepEqual([...html.matchAll(/data-recordings="([^"]+)"/g)].map((m) => m[1]), ["camera.driveway", "camera.front_door"]);
+  assert.doesNotMatch(html, /<img src=x/);
+  el._onChange({ composedPath: () => [{ dataset: { recordings: "camera.driveway" }, value: " /media/drive " }] });
+  assert.equal(calls.at(-1).recordings["camera.driveway"], "/media/drive");
+  click(el, "overlay", "5");
+  assert.equal(calls.at(-1).overlay_timeout, 5);
+  body("overview");
+  assert.equal(el._walls.main.overlay_timeout, 5);
+});
+
+test("cameras: what is over the images fades out, and the tap that brings it back does nothing else", async () => {
+  const classes = new Set();
+  const on = {};
+  const tile = { addEventListener: (type, fn) => { on[type] = fn; }, classList: { add: (...c) => { for (const x of c) classes.add(x); }, remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
+  let after = 10;
+  const idle = new lib.HcTileIdle(tile, { after: () => after, busy: () => false });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  idle.wake();
+  await wait(25);
+  assert.deepEqual([...classes].sort(), ["idle", "locked"]);
+  on.pointerdown({ type: "pointerdown", pointerType: "touch" });
+  assert.deepEqual([idle.revealed, classes.has("idle"), classes.has("locked")], [true, false, true], "shown, not to be pressed yet");
+  const { el, tile: t, log } = wall({ camera: "camera.a" });
+  el._tapImage(t, { type: "click", detail: 1 }, true);
+  await wait(320);
+  assert.deepEqual(log, []);
+  after = 0;
+  idle.stop();
+  idle.wake();
+  await wait(20);
+  assert.equal(classes.size, 0, "never, by default");
+});
+
+test("events: one request per Frigate, the latest first, a failed one gives none; objects by group, named", async () => {
+  const asked = [];
+  const callWS = async (msg) => {
+    asked.push(msg);
+    if (msg.instance_id === "broken") throw new Error("unknown instance");
+    return msg.instance_id === "nas" ? JSON.stringify([{ id: "n", start_time: 300 }]) : [{ id: "a", start_time: 100 }, { id: "b", start_time: 500 }];
+  };
+  const events = await lib.hcFetchEvents({ callWS }, [{ name: "door", instance: "frigate" }, { name: "drive", instance: "frigate" }, { name: "garden", instance: "nas" }, { name: "attic", instance: "broken" }], { after: 50.7 });
+  assert.deepEqual(events.map((e) => [e.id, e.instance]), [["b", "frigate"], ["n", "nas"], ["a", "frigate"]]);
+  assert.deepEqual([asked.length, asked[0].cameras, asked[0].after], [3, ["door", "drive"], 50]);
+  assert.deepEqual(["person", "dog", "car", "garbage_can"].map(lib.hcLabelGroup), ["person", "animal", "vehicle", "other"]);
+  const t = (key) => lib.SECURITY_PANEL_EN[key] ?? key;
+  assert.deepEqual([lib.hcLabelName(t, "dog"), lib.hcLabelName(t, "garbage_can")], ["Dog", "Garbage can"]);
+  assert.equal(lib.hcDuration("en", t, { start_time: 0 }), "in progress");
+});
+
+test("overview: every camera when chosen, the small ones in their light stream; three by default", async () => {
+  const { el, calls, body } = await panel({ inv: many, st: scenarios.many });
+  body("overview");
+  assert.deepEqual([el._walls.main.cameras.length, el._walls.more.cameras.length, el._walls.more.columns], [1, 10, 3]);
+  assert.deepEqual([el._walls.main.quality, el._walls.more.quality], [undefined, "sd"]);
+  assert.match(body("settings"), /data-act="shown" data-arg="1" aria-pressed="true"/);
+  click(el, "shown", "0");
+  assert.equal(calls.at(-1).overview_all, false);
+  body("overview");
+  assert.deepEqual([el._walls.more.cameras.length, el._walls.more.quality], [2, undefined]);
+  // Three cameras: nothing to choose
+  const few = await panel();
+  assert.doesNotMatch(few.body("settings"), /data-act="shown"/);
+});
+
+test("cameras: all in fullscreen from two cameras on, as many columns as make them the largest", async () => {
+  const { body } = await panel();
+  assert.match(body("cameras"), /data-act="wall"/);
+  const one = await panel({ inv: { ...inventory, cameras: inventory.cameras.slice(0, 1) } });
+  assert.doesNotMatch(one.body("cameras"), /data-act="wall"/);
+  assert.deepEqual([[1920, 1080, 11], [1920, 1080, 4], [390, 844, 11], [390, 844, 2], [1920, 1080, 1]].map((a) => lib.hcWallColumns(...a)), [4, 2, 2, 1, 1]);
+});
+
+test("recordings: from every camera to one, at the same moment", async () => {
+  const { el, calls, body } = await panel({ inv: many, st: scenarios.many });
+  const heard = {};
+  el.shadowRoot.addEventListener = (type, fn) => { heard[type] = fn; };
+  el._tab = "cameras";
+  el._view = "recordings";
+  el._heard = false;
+  el._feedView();
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  // A button of the player is not one of the panel's
+  el._onClick({ composedPath: () => [{ dataset: { act: "shown", arg: "0" } }, { nodeName: "SP-RECORDINGS" }] });
+  assert.ok(!calls.some((c) => c.type === "security_panel/update_settings"));
+  heard["sp-recordings-all"]();
+  assert.match(body("cameras"), /<sp-recordings-all data-keep/);
+  heard["sp-recordings-camera"]({ detail: { key: "camera.gate", day: "2026-12-02", at: 5 } });
+  assert.match(body("cameras"), /<sp-recordings data-keep/);
+  const opened = [];
+  el.shadowRoot.querySelector = (sel) => (sel.startsWith("sp-recordings") ? { setup() {}, open: (v) => opened.push(v) } : null);
+  el._feedView();
+  el._feedView();
+  assert.deepEqual(opened, [{ key: "camera.gate", day: "2026-12-02", at: 5 }], "once");
+});
+
+test("recordings for administrators only: no view for the others", async () => {
+  const inv = { ...filmed, settings: { ...filmed.settings, recordings_admin_only: true } };
+  const admin = await panel({ inv, st: scenarios.filmed });
+  assert.match(admin.body("cameras"), /data-arg="recordings"/);
+  assert.match(admin.body("settings"), /data-set="recordings_admin_only" checked/);
+  const other = await panel({ inv, st: scenarios.filmed });
+  other.el._hass = { ...other.el._hass, user: { is_admin: false } };
+  assert.doesNotMatch(other.body("cameras"), /data-arg="recordings"/);
 });

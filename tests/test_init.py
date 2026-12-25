@@ -12,7 +12,9 @@ from custom_components.security_panel.const import (
     CONF_ADMIN_ONLY,
     CONF_ALARM,
     CONF_EXCLUDED,
+    CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
+    CONF_RECORDINGS,
     CONF_SHUTTERS,
     DEFAULTS,
     DOMAIN,
@@ -135,6 +137,29 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
     assert entry.options[CONF_OVERVIEW_CAMERAS] == (cameras if accepted else [])
 
 
+@pytest.mark.parametrize(
+    ("setting", "value", "saved"),
+    [
+        ("overview_all", True, True),
+        ("recordings_admin_only", True, True),
+        ("overview_all", "yes", None),
+        (CONF_OVERLAY_TIMEOUT, 5, 5),
+        (CONF_OVERLAY_TIMEOUT, 7, None),
+        (CONF_RECORDINGS, {"camera.a": "/media/a", "camera.b": ""}, {"camera.a": "/media/a"}),
+        (CONF_RECORDINGS, {"lock.door": "/media/a"}, None),
+        (CONF_RECORDINGS, {"camera.a": "x" * 501}, None),
+        (CONF_RECORDINGS, {"camera.a": 3}, None),
+    ],
+)
+async def test_settings_of_the_cameras(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client, setting, value, saved
+):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", setting: value})
+    assert (await client.receive_json())["success"] is (saved is not None)
+    assert entry.options[setting] == (DEFAULTS[setting] if saved is None else saved)
+
+
 async def test_open_panels_hear_of_the_options(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client):
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
@@ -154,7 +179,12 @@ async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_
     )
     hass_admin_user.__dict__["permissions"] = hass_admin_user._permissions
     hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_OVERVIEW_CAMERAS: ["camera.secret", "camera.garden"]}
+        entry,
+        options={
+            **entry.options,
+            CONF_OVERVIEW_CAMERAS: ["camera.secret", "camera.garden"],
+            CONF_RECORDINGS: {"camera.secret": "/media/secret", "camera.garden": "/media/garden"},
+        },
     )
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
@@ -163,6 +193,11 @@ async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_
     assert result["openings"] == []
     # Nor the name of a camera chosen for the overview: its place only
     assert result["settings"][CONF_OVERVIEW_CAMERAS] == ["", "camera.garden"]
+    assert result["settings"][CONF_RECORDINGS] == {"camera.garden": "/media/garden"}
+    # Recordings for administrators only: no folder at all
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "recordings_admin_only": True})
+    await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
+    assert (await client.receive_json())["result"]["settings"][CONF_RECORDINGS] == {}
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_ADMIN_ONLY: True})
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
@@ -182,11 +217,17 @@ async def test_commands_once_the_entry_is_removed(hass: HomeAssistant, entry: Mo
 
 async def test_diagnostics_carry_no_name(hass: HomeAssistant, entry: MockConfigEntry):
     hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_OVERVIEW_CAMERAS: ["camera.garden", "", ""]}
+        entry,
+        options={
+            **entry.options,
+            CONF_OVERVIEW_CAMERAS: ["camera.garden", "", ""],
+            CONF_RECORDINGS: {"camera.garden": "/media/garden"},
+        },
     )
     data = await async_get_config_entry_diagnostics(hass, entry)
     assert data["settings"][CONF_OVERVIEW_CAMERAS] == 1
-    assert "camera.garden" not in str(data)
+    assert data["settings"][CONF_RECORDINGS] == 1
+    assert "garden" not in str(data)
     assert data["found"]["openings"] == {"window": 1}
     assert data["found"]["locks"] == {"all": 1}
     assert "Window" not in str(data) and "lock.door" not in str(data)

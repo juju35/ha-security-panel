@@ -5,10 +5,12 @@
 // offers WebRTC plays it alone here (ha-web-rtc-player: one session in go2rtc, under a second of latency);
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
-import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT } from "./helpers.js";
+import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
+import { HcTileIdle } from "./idle.js";
+import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./zoom.js";
 
 // The HD / SD choice of this browser, and the event the walls of the page follow it with
 export const HC_QUALITY_KEY = 'security-panel-quality';
@@ -521,7 +523,7 @@ export class SecurityCameraWall extends HTMLElement {
     this._config = Object.assign({}, HC_DEFAULTS, config);
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
-      this.shadowRoot.innerHTML = `<style>${HC_WALL_STYLE}</style><div class="head"></div><div class="view"></div>`;
+      this.shadowRoot.innerHTML = `<style>${HC_WALL_STYLE}</style><div class="head"></div><div class="view"></div><span class="btn wallx" data-wall role="button" tabindex="0"><ha-icon icon="mdi:fullscreen-exit"></ha-icon></span>`;
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
@@ -544,13 +546,20 @@ export class SecurityCameraWall extends HTMLElement {
       };
       // Escape leaves the card's own fullscreen (the browser handles its native one).
       this._onEscape = (ev) => {
-        if (ev.key === 'Escape' && this._pseudo) this._setPseudo(this._pseudo, false);
+        if (ev.key !== 'Escape') return;
+        if (this._pseudo) this._setPseudo(this._pseudo, false);
+        else if (this._wallPseudo) this._setWallPseudo(false);
       };
+      this._onWall = () => this._wallChanged();
     }
     window.addEventListener('storage', this._onQuality);
     window.addEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.addEventListener('visibilitychange', this._onVisibility);
     window.addEventListener('keydown', this._onEscape);
+    window.addEventListener('resize', this._onWall);
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) this.addEventListener(type, this._onWall);
+    // Taken off the page in fullscreen, then put back: no longer on the whole screen
+    this._wallChanged();
     // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
     // the card shows again. Without IntersectionObserver the card counts as always on screen.
     if (!this._observer && window.IntersectionObserver) {
@@ -563,6 +572,7 @@ export class SecurityCameraWall extends HTMLElement {
     }
     this._observer?.observe(this);
     this._syncLive();
+    for (const tile of this._tiles?.values() || []) tile._idle.wake();
     // The HD/SD choice may have changed while detached (listeners removed): catch up. _update() is
     // a no-op before setConfig/hass, and the signatures skip the render when nothing changed.
     this._update();
@@ -573,14 +583,24 @@ export class SecurityCameraWall extends HTMLElement {
     window.removeEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.removeEventListener('visibilitychange', this._onVisibility);
     window.removeEventListener('keydown', this._onEscape);
+    window.removeEventListener('resize', this._onWall);
     this._observer?.disconnect();
     this._stopRepeat();
     // Privacy badges waiting for their switch: drop their timers so none fires on the detached card.
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
     this._pending?.clear();
     if (this._pseudo) this._setPseudo(this._pseudo, false);
+    if (this._wallPseudo) this._setWallPseudo(false);
     this._keepAwake(false);
     this._stopPipCanvas();
+    // Back to the whole image, and no fullscreen from a tap that was still waiting
+    for (const tile of this._tiles?.values() || []) {
+      clearTimeout(tile._tap);
+      tile._tap = null;
+      tile._zoom.reset();
+      tile._idle.stop();
+      this._fullQuality(tile, false);
+    }
   }
 
   set hass(hass) {
@@ -662,6 +682,7 @@ export class SecurityCameraWall extends HTMLElement {
   // The local choice is read from storage each time, so every card of the dashboard agrees.
   _hd() {
     const c = this._config;
+    if (c.quality) return c.quality !== 'sd';
     if (c.quality_entity) return this._state(c.quality_entity) !== c.sd_option;
     // Tapo Cameras: what the cameras' own stream quality selects say (the first one; the switch sets them all)
     const select = this._qualitySelects()[0];
@@ -767,7 +788,7 @@ export class SecurityCameraWall extends HTMLElement {
       this._config.columns,
       this._config.aspect_ratio,
       cams.length,
-      visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
+      visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
     ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -912,6 +933,8 @@ export class SecurityCameraWall extends HTMLElement {
       !this._config.columns
         ? 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))'
         : `repeat(${hcColumns(this._config, visible.length)}, minmax(0, 1fr))`;
+    this._grid = { el: grid, columns: grid.style.gridTemplateColumns };
+    this._fitWall();
     grid.style.setProperty('--hc-ratio', String(hcRatio(this._config.aspect_ratio)));
 
     const keys = new Set(visible.map((cam) => cam.key));
@@ -931,6 +954,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (grid.children[i] !== tile) grid.insertBefore(tile, grid.children[i] || null);
     });
     this._syncTiles();
+    if (this._wallOn) this._fitWall();
   }
 
   // Every tile goes (all cameras hidden): their players close with them.
@@ -942,8 +966,12 @@ export class SecurityCameraWall extends HTMLElement {
 
   // A tile leaving the grid: it gives back the page scroll if it covered the screen, and stops a held arrow.
   _dropTile(tile) {
+    clearTimeout(tile._tap);
+    tile._tap = null;
     if (tile === this._pseudo) this._setPseudo(tile, false);
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
+    this._fullQuality(tile, false);
+    tile._idle.stop();
   }
 
   _tile() {
@@ -955,13 +983,31 @@ export class SecurityCameraWall extends HTMLElement {
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
-      '<div class="tools"></div><div class="pad"></div>';
+      '<div class="tools"></div><div class="pad"></div>' +
+      '<span class="btn unzoom" data-action="unzoom" role="button" tabindex="0" hidden></span>';
     const stream = document.createElement('sp-camera-stream');
     stream.muted = true;
     stream.fitMode = 'cover';
     tile.prepend(stream);
     tile._stream = stream;
     tile._audio = false;
+    const badge = tile.querySelector('.unzoom');
+    tile._zoom = new HcTileZoom(tile, stream, {
+      full: () => this._fullscreen(tile),
+      changed: (k) => {
+        badge.hidden = k === 1;
+        badge.textContent = `${k.toLocaleString(this._hass?.language || 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
+      },
+      // Not a tap followed by a fullscreen under the finger
+      gesture: () => {
+        clearTimeout(tile._tap);
+        tile._tap = null;
+      },
+    });
+    tile._idle = new HcTileIdle(tile, {
+      after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
+      busy: () => tile.classList.contains('asking') || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+    });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
     // The players report their first frame (load) and whether the stream carries sound (streams).
@@ -998,12 +1044,15 @@ export class SecurityCameraWall extends HTMLElement {
   // Name and buttons of a tile; the stream element itself is left alone.
   _fillTile(tile, cam, hd) {
     tile._cam = cam;
-    tile._entity = hd || !cam.sd ? cam.camera : cam.sd;
-    tile._stream.frigate = this._frigateSource(cam, hd);
+    tile._hd = hd;
+    this._pickStream(tile);
     tile.dataset.cam = cam.key;
     tile.setAttribute('aria-label', cam.name);
     tile.querySelector('.open').title = cam.name;
     tile.querySelector('.label .text').textContent = cam.name;
+    const unzoom = tile.querySelector('.unzoom');
+    unzoom.title = this._t('zoom_reset');
+    unzoom.setAttribute('aria-label', this._t('zoom_reset'));
     tile.querySelector('.na span').textContent = this._t('unavailable');
     tile.dataset.motion = cam.motion.join(' ');
     tile.dataset.sound = cam.sound.join(' ');
@@ -1011,6 +1060,99 @@ export class SecurityCameraWall extends HTMLElement {
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
     this._renderKind(tile);
+    tile._idle.wake();
+  }
+
+  // ── The stream of a tile (juju35/ha-camera#148) ──
+  // hd or sd, the stream of a camera in fullscreen: picked there, else the wall's `fullscreen_quality`; null: the grid's.
+  _fullWant(tile) {
+    if (tile._pick) return tile._pick;
+    const q = String(this._config.fullscreen_quality || '').toLowerCase();
+    return q === 'hd' || q === 'sd' ? q : null;
+  }
+
+  // The camera entity and the Frigate stream a tile plays, in the grid's quality or the fullscreen one. In picture in
+  // picture, the stream stays as it is: another one would close the window. `same`: the camera was playing in its other
+  // stream, its sound goes on.
+  _pickStream(tile, same = false) {
+    const cam = tile._cam;
+    if (!cam) return;
+    const want = this._fullWant(tile);
+    const full = want && this._fullscreen(tile);
+    if (want && tile === this._pipTile && tile._entity) return;
+    const hd = full ? want === 'hd' : tile._hd && (!this._light() || this._fullscreen(tile));
+    const entity = hd || !cam.sd ? cam.camera : cam.sd;
+    const frigate = this._frigateSource(cam, hd);
+    if (same && entity !== tile._entity) tile._keepSound = true;
+    tile._entity = entity;
+    tile._stream.frigate = frigate;
+  }
+
+  // A camera that switches its stream itself (Tapo Cameras): its own select goes to the fullscreen quality, and back to
+  // what it was on the way out, for every viewer.
+  _fullQuality(tile, on) {
+    const want = this._fullWant(tile);
+    const id = tile._cam?.quality;
+    if (on) {
+      if (!want || !id || tile._before || !this._usable(id) || this._state(id) === want) return;
+      tile._before = { id, option: this._state(id) };
+      this._call('select', 'select_option', { entity_id: id, option: want }).catch(() => {});
+    } else if (tile._before && tile !== this._pipTile) {
+      const { id: entity_id, option } = tile._before;
+      tile._before = null;
+      this._call('select', 'select_option', { entity_id, option }).catch(() => {});
+    }
+  }
+
+  // HD or SD picked in fullscreen: for this camera, until it leaves fullscreen.
+  _pickQuality(tile, q) {
+    if (q === this._fullShown(tile)) return;
+    tile._pick = q;
+    const id = tile._cam.quality;
+    if (id && this._usable(id)) {
+      tile._before ||= { id, option: this._state(id) };
+      this._call('select', 'select_option', { entity_id: id, option: q }).catch(() => {});
+    }
+    this._pickStream(tile, true);
+    this._syncTiles();
+  }
+
+  // The quality a tile shows in fullscreen
+  _fullShown(tile) {
+    const id = tile._cam?.quality;
+    if (!tile._pick && id && this._usable(id)) return this._state(id) === 'sd' ? 'sd' : 'hd';
+    return this._fullWant(tile) || (tile._hd ? 'hd' : 'sd');
+  }
+
+  // Its HD / SD switch there: only for a camera that has both
+  _renderFullQuality(tile, full) {
+    const cam = tile._cam;
+    const has = full && !!(cam.sd || cam.sdStream || cam.quality);
+    let el = tile.querySelector('.fullq');
+    if (!has) {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'fullq';
+      el.setAttribute('role', 'group');
+      tile.querySelector('.label').append(el);
+    }
+    el.setAttribute('aria-label', this._strings?.quality);
+    el.innerHTML = ['hd', 'sd']
+      .map((q) => `<span class="fq" data-action="fullq" data-q="${q}" role="button" tabindex="0">${hcEsc(this._strings?.[q])}</span>`)
+      .join('');
+    this._syncFullQuality(tile);
+  }
+
+  _syncFullQuality(tile) {
+    const on = tile.querySelector('.fullq') ? this._fullShown(tile) : null;
+    if (!on) return;
+    for (const b of tile.querySelectorAll('.fq')) {
+      b.classList.toggle('on', b.dataset.q === on);
+      b.setAttribute('aria-pressed', String(b.dataset.q === on));
+    }
   }
 
   // Buttons of a tile: pan & tilt, sound (when the stream has some), and the camera dialog. In
@@ -1022,9 +1164,10 @@ export class SecurityCameraWall extends HTMLElement {
     const full = this._fullscreen(tile);
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
-    const sig = JSON.stringify([cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets]);
+    const sig = JSON.stringify([cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets, !!(cam.sd || cam.sdStream || cam.quality)]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
+    this._renderFullQuality(tile, full);
 
     tile.querySelector('.open').setAttribute('aria-label', full ? this._t('exit_fullscreen') : this._t('open', { c: cam.name }));
     const btn = (cls, attrs, icon, label) =>
@@ -1102,6 +1245,7 @@ export class SecurityCameraWall extends HTMLElement {
       const st = this._hass.states[tile._entity];
       const ok = !!st && st.state !== 'unavailable';
       tile.classList.toggle('off', !ok);
+      if (!ok && tile._zoom.k > 1) tile._zoom.reset();
       const stream = tile._stream;
       // Older Home Assistant versions take hass; newer ones read it from the page (Lit context) and
       // do not declare it, so it is only given to a player that asks for it.
@@ -1112,13 +1256,15 @@ export class SecurityCameraWall extends HTMLElement {
       // (Not while a replay has emptied the player on purpose.)
       if (!tile._replaying && obj?.entity_id !== stream.stateObj?.entity_id) {
         tile.classList.toggle('loading', !!obj);
-        tile._webrtc = false;
-        if (tile._audio) {
+        const keep = tile._keepSound && !!obj;
+        if (!keep) tile._webrtc = false;
+        if (tile._audio && !keep) {
           tile._audio = false;
           stream.muted = true;
           this._renderTools(tile);
         }
       }
+      if (obj) tile._keepSound = false;
       // A camera that switched its stream itself (Tapo Cameras: the stream_quality attribute) plays again,
       // so the player negotiates the new stream instead of keeping the old one.
       const q = obj?.attributes?.stream_quality;
@@ -1128,6 +1274,7 @@ export class SecurityCameraWall extends HTMLElement {
       else if (stream.stateObj !== obj && !tile._replaying) stream.stateObj = obj;
       this._syncPtz(tile);
       this._syncFrigate(tile);
+      this._syncFullQuality(tile);
     }
   }
 
@@ -1139,6 +1286,73 @@ export class SecurityCameraWall extends HTMLElement {
   }
 
   // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
+  // ── Every camera in fullscreen, side by side ──
+  // The wall itself is the fullscreen element, or covers the page where the browser has none (iPhone). A tap on a
+  // camera still puts it fullscreen alone, over the wall, and leaves it back to the wall.
+  toggleWall() {
+    if (this._wallPseudo) this._setWallPseudo(false);
+    else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    else {
+      const fallback = () => this._setWallPseudo(true);
+      const request = this.requestFullscreen || this.webkitRequestFullscreen;
+      if (!request) fallback();
+      else {
+        try {
+          Promise.resolve(request.call(this)).catch(fallback);
+        } catch (_e) {
+          fallback();
+        }
+      }
+    }
+  }
+
+  // More than four cameras on the whole screen: their pictures are small, their SD stream spares the network. One alone
+  // plays its fullscreen quality.
+  _light() {
+    return !!this._wallOn && (this._tiles?.size || 0) > 4;
+  }
+
+  _wallFull() {
+    if (this._wallPseudo) return true;
+    // The wall stays in fullscreen under a camera alone
+    return !!this.matches?.(':fullscreen') || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
+  }
+
+  _setWallPseudo(on) {
+    this._wallPseudo = on;
+    this._topLayer(this, on);
+    const styles = [document.documentElement.style, document.body.style];
+    if (on) this._overflow ||= styles.map((s) => s.overflow);
+    styles.forEach((s, i) => {
+      s.overflow = on ? 'hidden' : this._overflow?.[i] || '';
+    });
+    if (!on) this._overflow = null;
+    this._wallChanged();
+  }
+
+  _wallChanged() {
+    const on = this._wallFull();
+    if (on !== !!this._wallOn) {
+      this._wallOn = on;
+      this.toggleAttribute('wall', on);
+      this._keepAwake(on);
+      for (const tile of this._tiles?.values() || []) this._pickStream(tile, true);
+      this._syncTiles();
+    }
+    this._fitWall();
+  }
+
+  // As many columns as make the pictures the largest
+  _fitWall() {
+    const { el, columns } = this._grid || {};
+    if (!el) return;
+    el.style.gridTemplateColumns = this._wallOn ? `repeat(${hcWallColumns(window.innerWidth, window.innerHeight, el.children.length || 1)}, minmax(0, 1fr))` : columns;
+    const label = this._t('exit_fullscreen');
+    const exit = this.shadowRoot.querySelector('.wallx');
+    exit.title = label;
+    exit.setAttribute('aria-label', label);
+  }
+
   _fullscreen(tile) {
     const root = this.shadowRoot;
     return (
@@ -1161,7 +1375,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (!this._overflow) this._overflow = [html.overflow, body.overflow];
       html.overflow = 'hidden';
       body.overflow = 'hidden';
-    } else if (this._overflow) {
+    } else if (this._overflow && !this._wallPseudo) {
       [html.overflow, body.overflow] = this._overflow;
       this._overflow = null;
     }
@@ -1218,6 +1432,10 @@ export class SecurityCameraWall extends HTMLElement {
       const left = () => {
         if (this._pipTile !== tile) return;
         this._pipTile = null;
+        // Left fullscreen meanwhile: back to the grid's stream
+        if (!this._fullscreen(tile)) this._fullQuality(tile, false);
+        if (!this._fullscreen(tile)) tile._pick = null;
+        this._pickStream(tile, true);
         this._syncLive();
       };
       video.addEventListener('leavepictureinpicture', left, { once: true });
@@ -1273,7 +1491,7 @@ export class SecurityCameraWall extends HTMLElement {
     navigator.wakeLock
       .request('screen')
       .then((lock) => {
-        if (this._pseudo || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
+        if (this._pseudo || this._wallFull() || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
         else lock.release().catch(() => {});
       })
       .catch(() => {});
@@ -1281,12 +1499,22 @@ export class SecurityCameraWall extends HTMLElement {
 
   _fullscreenChanged(tile) {
     const on = this._fullscreen(tile);
-    this._keepAwake(on);
+    // Escape or the button right after a tap: that tap does not turn it round again
+    clearTimeout(tile._tap);
+    tile._tap = null;
+    // Fullscreen, in and out, starts from the whole image
+    tile._zoom.reset();
+    this._keepAwake(on || this._wallFull());
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
     tile.classList.remove('ptz-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
     tile._stream.aspectRatio = on ? undefined : hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
+    this._fullQuality(tile, on);
+    if (!on && tile !== this._pipTile) tile._pick = null;
+    this._pickStream(tile, true);
+    this._syncTiles();
+    tile._idle.wake();
   }
 
   // The tile goes fullscreen with its buttons and its pan & tilt arrows. Where the browser cannot put
@@ -1544,6 +1772,10 @@ export class SecurityCameraWall extends HTMLElement {
     const path = ev.composedPath();
     // The preset list is a native select: its clicks are its own
     if (path.some((n) => n.localName === 'select')) return;
+    if (path.some((n) => n.dataset?.wall !== undefined)) {
+      this.toggleWall();
+      return;
+    }
     const toggle = path.find((n) => n.dataset?.toggle);
     if (toggle) {
       const id = toggle.dataset.toggle;
@@ -1567,12 +1799,17 @@ export class SecurityCameraWall extends HTMLElement {
     }
     const tile = path.find((n) => n.dataset?.cam);
     if (!tile) return;
+    // The tap that brings the faded controls back does nothing else; a second one right after still zooms in
+    const revealed = tile._idle?.revealed && ev.type === 'click' && !!ev.detail;
     const btn = path.find((n) => n.dataset?.action);
     const action = btn?.dataset.action;
+    if (revealed && action !== 'open') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
+    else if (action === 'fullq') this._pickQuality(tile, btn.dataset.q);
+    else if (action === 'unzoom') tile._zoom.reset();
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'sirenask') {
       // A tap on the confirmation's text: nothing (no fullscreen behind it)
@@ -1600,9 +1837,29 @@ export class SecurityCameraWall extends HTMLElement {
         this._move(btn);
         if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
       }
-    } else if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
-    // A tap on the image: fullscreen, and out of it again (arrows or not).
-    else this._toggleFullscreen(tile);
+    } else this._tapImage(tile, ev, revealed);
+  }
+
+  // A tap on the image: fullscreen, and out of it again (arrows or not); a double tap zooms in on that point, and back.
+  // A tap waits a moment for a second one; the keyboard and assistive tools (no pointer: detail 0) do not.
+  _tapImage(tile, ev, revealed = false) {
+    const single = () => {
+      tile._tap = null;
+      if (revealed) return;
+      if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
+      else this._toggleFullscreen(tile);
+    };
+    if (ev.type !== 'click' || !ev.detail || tile.classList.contains('off')) {
+      single();
+      return;
+    }
+    // The end of a pinch or of a drag, not a tap
+    if (tile._zoom.moved) return;
+    if (tile._tap) {
+      clearTimeout(tile._tap);
+      tile._tap = null;
+      tile._zoom.toggle(ev.clientX, ev.clientY);
+    } else tile._tap = setTimeout(single, HC_DOUBLE_TAP_MS);
   }
 
   // The stream quality selects of the cameras that switch their stream themselves (Tapo Cameras)

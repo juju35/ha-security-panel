@@ -48,7 +48,9 @@ them all by itself, whatever their brand.
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
-- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
+- **Every camera at once**: side by side in fullscreen, all on the overview, or their recordings played at the same moment
+- **Frigate events** and **recordings** of the cameras: the events of the day as a timeline with their clips; the recordings over the 24 hours of the day, with speed, zoom, download and favourites
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
@@ -114,7 +116,7 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 |---|---|---|
 | **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
 | **Openings** | `/security-panel/openings` | Every lock, door, window, garage door and gate, by kind, with its state, how long it has been open, a low battery and its button |
-| **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls |
+| **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls; **Events** and **Recordings** when there are some |
 | **Detectors** | `/security-panel/detectors` | Smoke, carbon monoxide, gas, water leaks, motion and tampering, those in alert first |
 | **Activity** | `/security-panel/activity` | What happened over 24 hours or 7 days, by day, with filters: openings, alarm, detectors, people |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
@@ -139,10 +141,29 @@ In the panel's **Settings** tab, for administrators:
 |---|---|---|
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
+| Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |
+| Names and buttons on the cameras | Shown | Gone after 5 s: they fade out, in the panel as in fullscreen, and come back with a touch, a mouse move or a key. A motion or a sound heard stays on screen |
+| Recordings | none | The folder of each camera's recordings, see [Recordings](#recordings). Tapo cameras are left out: theirs are found by themselves |
+| Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Show who is home | on | The people on the overview |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 118 px header on phones, with the scene under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
+
+### Events
+
+With [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) cameras, the **Cameras** tab has an **Events** view: the events of the day by hour, a filter by camera and by object (person, animal, vehicle), and the clip of the one chosen, its camera live or the download. A clip is only loaded once it is played.
+
+### Recordings
+
+The **Recordings** view shows a camera's recordings from Home Assistant's media: the day, its 24 hours with a block per recording (a tap plays that moment), and the recordings side by side; play / pause, position, speed, zoom, sound, a picture of the moment, download, fullscreen and **Live**. A star keeps a recording in the **Favourites**, saved with your Home Assistant user. No video is loaded before it is chosen.
+
+**All cameras** plays them together: a picture per camera, one clock and one play button, and a line per camera over the day. A tap on a line goes to that moment; only the cameras that filmed then play, without their sound until you ask for it, and a moment nobody filmed is skipped. A tap on a picture opens that camera alone at the same moment.
+
+- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played: count 25 s or so for 1:40. Played again, it starts at once
+- With anything else that writes its recordings in Home Assistant's media, give each camera its folder in the **Settings** tab: `/media/front_door`, or a `media-source://…` address of the media browser
+
+The days and the hours are read from the names: a folder per day (`2026-12-23`, `20261223`, `23.12.2026`) or year / month / day folders, or files that say their day (`2026-12-23_10-15-00.mp4`); files named after their start, and their end when they say it (`10-15-00_10-16-02.mp4`, `101500.mp4`). A picture with the same start (`10-15-00.jpg`) is the thumbnail. The browser must be able to play the files (MP4 with H.264; H.265 depends on the device).
 
 ### Diagnostics
 
@@ -164,6 +185,11 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings.png" alt="Openings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-openings-dark.png" alt="Openings tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras.png" alt="Cameras tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-cameras-dark.png" alt="Cameras tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events.png" alt="Events of the Frigate cameras" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-events-dark.png" alt="Events of the Frigate cameras, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings.png" alt="Recordings of a camera on a timeline" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-dark.png" alt="Recordings of a camera on a timeline, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-all.png" alt="Recordings of every camera at the same moment" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-recordings-all-dark.png" alt="Recordings of every camera at the same moment, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-wall.png" alt="Every camera in fullscreen" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-wall-dark.png" alt="Every camera in fullscreen, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-all.png" alt="Overview with every camera" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-overview-all-dark.png" alt="Overview with every camera, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors.png" alt="Detectors tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-detectors-dark.png" alt="Detectors tab, dark" width="400"> |
 
 ### Activity and settings
@@ -197,6 +223,9 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 - **Leaving** arms away, **Going to bed** arms night (home when the alarm has no night mode); an alarm already armed is left as it is. The panel waits, open, for what it closes: closing or cancelling it before the end leaves the alarm as it is
 - A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
 - Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise; they stop when they are off screen
+- A tap on a camera opens it fullscreen, a second one leaves it. **Zoom**: pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. The zoom is digital: HD shows more detail
+- **All in fullscreen**, in the Cameras tab, fills the screen with every camera; a tap on one shows it alone, and leaving it goes back to them all. With more than four, the ones that have a lighter stream (SD) play it, to spare the network
+- Fullscreen plays in **HD**, whatever the HD / SD switch of the Cameras tab says, with a switch of its own for that camera alone. A Tapo camera has a single stream for everyone: its **Stream quality** is changed for the time of the fullscreen, then put back
 - The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
 

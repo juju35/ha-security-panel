@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "1.2.0"
+VERSION = "2.0.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -54,13 +54,23 @@ PHONE_HEADERS: Final = ("normal", "tall")
 # The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
 CONF_OVERVIEW_CAMERAS: Final = "overview_cameras"
 OVERVIEW_PLACES: Final = 3
+# The seconds before the names and the buttons over the cameras fade out (0: never)
+CONF_OVERLAY_TIMEOUT: Final = "overlay_timeout"
+OVERLAY_TIMEOUTS: Final = (0, 5)
+# Camera -> the folder of its recordings in the media browser
+CONF_RECORDINGS: Final = "recordings"
+CONF_RECORDINGS_ADMIN: Final = "recordings_admin_only"
 DEFAULTS: Final = {
     "show_cameras": True,
+    "overview_all": False,
     "show_people": True,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,
     CONF_PHONE_HEADER: "normal",
     CONF_OVERVIEW_CAMERAS: [],
+    CONF_OVERLAY_TIMEOUT: 0,
+    CONF_RECORDINGS: {},
+    CONF_RECORDINGS_ADMIN: False,
 }
 
 # Device classes read, and the kind each one is in the panel

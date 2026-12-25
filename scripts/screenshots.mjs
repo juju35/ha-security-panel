@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { inventory, logbook, NOW, scenarios, states } from "./mock-states.mjs";
+import { filmed, inventory, logbook, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
 import { gifs, shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
@@ -87,6 +87,7 @@ const open = async (s) => {
     if (path === "/panel.js") return route.fulfill({ contentType: "text/javascript", body: panel });
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width) });
   });
+  await page.exposeFunction("mockWS", mockWS);
   await page.goto(`${ORIGIN}/`);
   await page.addScriptTag({ content: elements });
   await page.addScriptTag({ url: "/panel.js", type: "module" });
@@ -105,17 +106,22 @@ const open = async (s) => {
         locale: { language: "en", time_format: "24" },
         user: { is_admin: true },
         themes: { darkMode: s.theme === "dark" },
-        callWS: async (msg) => answers[msg.type] || {},
+        callWS: async (msg) => answers[msg.type] || (await window.mockWS(msg)) || {},
         callService: async () => {},
       };
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scenarios[s.scenario] || states, inventory, logbook },
+    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, logbook },
   );
   await page.waitForTimeout(600);
-  if (s.click) {
-    await page.locator("security-panel").locator(s.click).click();
-    await page.waitForTimeout(200);
+  // The wall covers the page itself, as where the browser has no fullscreen
+  await page.evaluate(() => {
+    delete Element.prototype.requestFullscreen;
+    delete Element.prototype.webkitRequestFullscreen;
+  });
+  for (const click of [s.click || []].flat()) {
+    await page.locator("security-panel").locator(click).click();
+    await page.waitForTimeout(s.wait || 200);
   }
   return page;
 };

@@ -24,10 +24,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
+    CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
+    CONF_RECORDINGS,
+    CONF_RECORDINGS_ADMIN,
     DEFAULTS,
     DOMAIN,
+    OVERLAY_TIMEOUTS,
     OVERVIEW_PLACES,
     PANEL_ICON,
     PANEL_PATH,
@@ -49,6 +53,18 @@ def settings(entry: ConfigEntry) -> dict[str, Any]:
 def sources(entry: ConfigEntry) -> dict[str, Any]:
     """The options that say what is watched, defaults filled in."""
     return {key: entry.options.get(key, default) for key, default in SOURCE_DEFAULTS.items()}
+
+
+# The settings that are not a switch, and what each one accepts
+_ACCEPTED = {
+    CONF_PHONE_HEADER: vol.In(PHONE_HEADERS),
+    CONF_OVERLAY_TIMEOUT: vol.In(OVERLAY_TIMEOUTS),
+    # An empty folder is dropped
+    CONF_RECORDINGS: vol.All(
+        {cv.entity_domain("camera"): vol.All(str, vol.Length(max=500))},
+        lambda folders: {camera: folder for camera, folder in folders.items() if folder},
+    ),
+}
 
 
 def _each_once(cameras: list[str]) -> list[str]:
@@ -108,9 +124,12 @@ def _ws_inventory(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         role: [i for i in items if may_read(i.get("entity") or i["camera"], POLICY_READ)]
         for role, items in async_inventory(hass, sources(entry)).items()
     }
-    # The cameras chosen for the overview, too: a place whose camera this user may not see is left to the panel
+    # The settings that name cameras, too: a place whose camera this user may not see is left to the panel
     chosen = [c if c and may_read(c, POLICY_READ) else "" for c in current[CONF_OVERVIEW_CAMERAS]]
-    connection.send_result(msg["id"], {**inventory, "settings": {**current, CONF_OVERVIEW_CAMERAS: chosen}})
+    hidden = current[CONF_RECORDINGS_ADMIN] and not connection.user.is_admin
+    folders = {} if hidden else {c: path for c, path in current[CONF_RECORDINGS].items() if may_read(c, POLICY_READ)}
+    seen = {**current, CONF_OVERVIEW_CAMERAS: chosen, CONF_RECORDINGS: folders}
+    connection.send_result(msg["id"], {**inventory, "settings": seen})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
@@ -129,8 +148,8 @@ def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/update_settings",
-        **{vol.Optional(key): bool for key in DEFAULTS if key not in (CONF_PHONE_HEADER, CONF_OVERVIEW_CAMERAS)},
-        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
+        **{vol.Optional(key): bool for key in DEFAULTS if key not in (*_ACCEPTED, CONF_OVERVIEW_CAMERAS)},
+        **{vol.Optional(key): accepted for key, accepted in _ACCEPTED.items()},
         vol.Optional(CONF_OVERVIEW_CAMERAS): vol.All(
             [vol.Any("", cv.entity_domain("camera"))], vol.Length(max=OVERVIEW_PLACES), _each_once
         ),

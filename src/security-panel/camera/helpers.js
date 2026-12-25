@@ -48,8 +48,9 @@ export function hcEsc(s) {
   );
 }
 
-// Defaults of a wall's configuration (the HD / SD options of a `quality_entity`)
-export const HC_DEFAULTS = { hd_option: 'HD', sd_option: 'SD' };
+// Defaults of a wall's configuration: the HD / SD options of a `quality_entity`, and the stream of a camera in
+// fullscreen (hd, sd, or same: the grid's), and the seconds before what is over the images fades out (0: never)
+export const HC_DEFAULTS = { hd_option: 'HD', sd_option: 'SD', fullscreen_quality: 'hd', overlay_timeout: 0 };
 
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
 // PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
@@ -58,3 +59,14 @@ export const HC_PTZ_REPEAT_MS = 350;
 // How long a privacy badge waits for its switch to answer before giving up.
 export const HC_PENDING_MS = 15000;
 export const HC_PTZ_ICONS = { left: 'mdi:chevron-left', right: 'mdi:chevron-right', up: 'mdi:chevron-up', down: 'mdi:chevron-down' };
+
+/** How many columns make `n` pictures the largest in a screen of w × h. */
+export function hcWallColumns(w, h, n, ratio = 16 / 9) {
+  let best = 1;
+  let size = 0;
+  for (let cols = 1; cols <= n; cols++) {
+    const width = Math.min(w / cols, (h / Math.ceil(n / cols)) * ratio);
+    if (width >= size) [best, size] = [cols, width];
+  }
+  return best;
+}
