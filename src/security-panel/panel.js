@@ -9,6 +9,7 @@ import { hcHidden } from "./camera/entity-discovery.js";
 import { hcCamera } from "./camera/frigate.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
+import { SecAlarmTab } from "./alarm-tab.js";
 import { SecSensorsTab } from "./sensors.js";
 import { secSceneSvg } from "./scene.js";
 import { SECURITY_PANEL_STYLE } from "./styles.js";
@@ -19,6 +20,7 @@ const SEC_TAB_ICONS = {
   overview: "mdi:view-dashboard-outline",
   sensors: "mdi:motion-sensor",
   cameras: "mdi:cctv",
+  alarm: "mdi:shield-home",
   activity: "mdi:history",
   settings: "mdi:cog",
 };
@@ -41,7 +43,7 @@ const SEC_LATEST = 5;
 
 const secIcon = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
-export class SecurityPanel extends SecSensorsTab(HTMLElement) {
+export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -96,7 +98,7 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
     if (this._watched?.some((id) => before?.[id]?.state !== h.states[id]?.state)) this._activitySoon();
     // Home Assistant sends every state of the home: the page is drawn again only for its own entities. The camera
     // walls follow more of them (motion, sound, lamps) and skip what does not concern them.
-    if (first || !this._ids || [...this._ids, ...Object.keys(this._alarm.data?.sensors || {})].some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
+    if (first || !this._ids || [...this._ids, ...Object.keys(this._alarm.data?.sensors || {}), ...(this._alarm.data?.entities || []).map((e) => e.entity_id)].some((id) => before[id] !== h.states[id]) || h.themes !== this._themes) this._render();
     else this._feedWalls();
     this._themes = h.themes;
   }
@@ -141,6 +143,7 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
     this._fold = null;
     // A code typed or a plan under way does not outlive the page
     this._dlg = null;
+    this._dropCodes();
   }
 
   _t(key, vars) {
@@ -307,9 +310,13 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
     if (!el) return;
     const { act, arg } = el.dataset;
     if (act.startsWith("s-")) this._onSensors(act, arg, el.dataset);
+    else if (act.startsWith("t-")) this._onAlarm(act, arg);
     else if (act === "tab") {
       // From another tab, all of them: a filter left there would hide some
-      if (this._tab !== arg) this._sFilter = "all";
+      if (this._tab !== arg) {
+        this._sFilter = "all";
+        this._dropCodes();
+      }
       this._go(arg);
     } else if (act === "sensors") {
       this._sFilter = arg;
@@ -330,6 +337,7 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
       this._dlg = { kind: "plan", mode: arg };
       this._render();
     } else if (act === "cancel" || (act === "veil" && ev.composedPath()[0] === el)) {
+      if (this._dlg?.kind === "form") delete this._drafts[this._dlg.id];
       this._dlg = null;
       this._render();
     } else if (act === "confirm") this._confirm();
@@ -367,7 +375,8 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
       return;
     }
     if (d.kind === "group") this._saveGroup("g:new");
-    if (["group", "others"].includes(d.kind) || (d.kind === "code" && !code)) return;
+    if (d.kind === "form") this._saveForm(d.id);
+    if (["group", "others", "form"].includes(d.kind) || (d.kind === "code" && !code)) return;
     this._dlg = null;
     d.run(code);
     this._render();
@@ -545,6 +554,7 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
       overview: true,
       sensors: model.openings.length + model.locks.length + model.detectors.length || this._alarm.data,
       cameras: model.cameras.length,
+      alarm: this._alarm.data,
       activity: this._watched?.length,
       settings: this._hass?.user?.is_admin,
     };
@@ -941,7 +951,8 @@ export class SecurityPanel extends SecSensorsTab(HTMLElement) {
         (doing ? `<h3>${this._e("plan_do")}</h3><div class="list">${doing}</div>` : "") +
         (left || doing ? "" : `<p class="note">${this._e("plan_none")}</p>`) +
         (d.running ? `<p class="note">${this._e("plan_wait")}</p><div class="end"><button class="b" data-act="cancel">${this._e("cancel")}</button></div>` : doing ? (arm && this._needsCode(alarm.st, arm) ? input(alarm.st.attributes.code_format === "number") : "") + end("plan_go") : `<div class="end"><button class="b on" data-act="cancel">${this._e("ok")}</button></div>`);
-    } else if (d.kind === "group" || d.kind === "others") html = this._sensorDialog(d);
+    } else if (d.kind === "form") html = this._formDialog(d);
+    else if (d.kind === "group" || d.kind === "others") html = this._sensorDialog(d);
     else html = `<h2>${secEsc(d.title)}</h2>${(d.notes || []).map((n) => `<p class="note">${secEsc(n)}</p>`).join("")}${d.kind === "code" ? input(d.number) : ""}${end("confirm")}`;
     return `<div class="ask" data-act="veil"><div class="c" role="dialog" aria-modal="true">${html}</div></div>`;
   }

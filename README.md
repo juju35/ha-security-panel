@@ -153,13 +153,24 @@ In the panel's **Settings** tab, for administrators:
 
 ### Alarmo
 
-With [Alarmo](https://github.com/nielsfaber/alarmo), an administrator sets up the sensors of the alarm in the **Sensors** tab. The other users, and a home without Alarmo, have the same rows without these options.
+With [Alarmo](https://github.com/nielsfaber/alarmo), an administrator sets up the whole alarm in the panel: its sensors in the **Sensors** tab, the rest in the **Alarm** tab. The other users, and a home without Alarmo, have the same sensors without these options, and no Alarm tab.
+
+In **Sensors**:
+
 
 - A row says the modes the sensor watches in, its delay and its groups, and **Blocks arming** when it keeps the alarm from arming as it is now
 - Unfolded, it has every option of the sensor: modes, groups, area, type, delays, arm on close, bypass (and in which modes), allow open, trigger when unavailable, always on. Nothing changes before **Save**
 - **Add** puts a sensor in the alarm with the options Alarmo gives its type, in the first area, and unfolds it for you to check. **Another sensor** lists the other binary sensors of Home Assistant
 - **Sensor groups** trigger only when several of their sensors detect within a time window. Alarmo deletes a group left with one sensor: the panel says so before
 - A door and its lock share a row when they are on the same device, or have the same name in the same area; otherwise each has its own
+
+In **Alarm**, a switch applies at once; the fields of an unfolded row wait for **Save**:
+
+- **Modes**: the modes of each area with their exit delay, entry delay and alarm duration; the areas; the master alarm, disarm after an alarm, ignore the open sensors after an alarm; MQTT and its topics
+- **Codes**: when a code is asked, its format, and the users: rights, override code, areas. To change a code, Alarmo asks for the current one. The panel never shows a code
+- **Notifications**: who is told, on which event, in which modes and with which message (**Try it** sends it), and the actions on an entity: a siren, a light, a lock, a cover…
+
+Deleting asks first, and says what goes with it: Alarmo deletes the sensors, the notifications and the actions of an area with the area.
 
 Alarmo keeps the configuration: its own panel, its entities and your automations go on as before.
 
@@ -209,6 +220,9 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 
 | Light | Dark |
 |---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm.png" alt="Alarm tab, the modes and their delays" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-dark.png" alt="Alarm tab, the modes and their delays, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-codes.png" alt="Alarm tab, the codes and the users" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-codes-dark.png" alt="Alarm tab, the codes and the users, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-notifications.png" alt="Alarm tab, the notifications and the actions" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-alarm-notifications-dark.png" alt="Alarm tab, the notifications and the actions, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
 

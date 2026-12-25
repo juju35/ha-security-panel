@@ -105,6 +105,105 @@ export const secGroupSave = (g) => {
   return { name, entities, timeout: n(g.timeout, 0), event_count: Math.min(n(g.event_count, 2), entities.length) };
 };
 
+// ----- the areas, the codes and the automations, as Alarmo wants them written -----
+
+/** Seconds typed: a whole number, or `empty` when there is none. */
+const secSeconds = (v, empty) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? empty : Math.max(0, Math.round(Number(v))));
+
+/** The modes of an area, all of them (Alarmo replaces the whole map): as stored, but for `patch` in one of them. */
+export const secModesSave = (area, mode, patch) => {
+  const one = (m, p) => {
+    // A delay left empty in Alarmo stays so; one cleared here is 0
+    const delay = (f) => (f in p ? secSeconds(p[f], 0) : secSeconds(m[f], null));
+    return { enabled: !!(p.enabled ?? m.enabled), exit_time: delay("exit_time"), entry_time: delay("entry_time"), trigger_time: delay("trigger_time") };
+  };
+  const stored = { [mode]: {}, ...area.modes };
+  return { area_id: area.area_id, modes: Object.fromEntries(Object.entries(stored).map(([k, m]) => [k, one(m || {}, k === mode ? patch : {})])) };
+};
+
+const SEC_TOPICS = { state_topic: "alarmo/state", command_topic: "alarmo/command", event_topic: "alarmo/event" };
+/** MQTT as written: every topic, and the payloads set in Alarmo, which this panel does not show. */
+export const secMqttSave = (stored, patch) => {
+  const m = { ...stored, ...patch };
+  const topics = Object.fromEntries(Object.entries(SEC_TOPICS).map(([f, usual]) => [f, String(m[f] || "").trim() || usual]));
+  const payloads = Object.fromEntries(["state_payload", "command_payload"].filter((f) => Object.keys(m[f] || {}).length).map((f) => [f, m[f]]));
+  return { mqtt: { enabled: !!m.enabled, ...topics, require_code: m.require_code !== false, ...payloads } };
+};
+
+/** A user as written; null without a name, or without a code for a new one. A code only when it is typed. */
+export const secUserSave = (stored, draft) => {
+  const u = { ...stored, ...draft };
+  const name = String(u.name || "").trim();
+  const code = String(draft?.code || "");
+  if (!name || !(stored?.user_id || code)) return null;
+  const rights = { name, can_arm: !!u.can_arm, can_disarm: !!u.can_disarm, is_override_code: !!u.is_override_code, area_limit: u.area_limit || [] };
+  if (!stored?.user_id) return { ...rights, code, enabled: true };
+  return { ...rights, user_id: stored.user_id, ...(code ? { code, old_code: String(draft.old_code || "") } : {}) };
+};
+
+export const SEC_ALARM_EVENTS = ["triggered", "untriggered", "armed", "disarmed", "arm_failure", "arming", "pending"];
+/** What an action can do to an entity, by domain; `turn_on` and `turn_off` for the others. */
+const SEC_ACTIONS = { cover: ["close_cover", "open_cover"], lock: ["lock", "unlock"], scene: ["turn_on"] };
+const SEC_ACTION_DOMAINS = ["switch", "light", "siren", "input_boolean", "script", "scene", "fan", "cover", "lock"];
+export const secActionsOf = (entity) => SEC_ACTIONS[entity.split(".")[0]] || ["turn_on", "turn_off"];
+export const secActionEntities = (hass) => Object.keys(hass.states).filter((id) => SEC_ACTION_DOMAINS.includes(id.split(".")[0]));
+
+/** An automation as its form shows it: its first trigger and its first action. */
+export const secAutomation = (a) => {
+  const [tr = {}] = a.triggers || [];
+  const [ac = {}] = a.actions || [];
+  const entity = ac.entity_id || "";
+  return {
+    name: a.name || "",
+    enabled: a.enabled,
+    event: tr.event || "triggered",
+    area: tr.area ? String(tr.area) : "0",
+    modes: tr.modes || [],
+    // A notify entity is called through notify.send_message: the form shows the entity itself
+    target: ac.service === "notify.send_message" ? entity || ac.service : ac.service || "",
+    title: ac.data?.title || "",
+    message: ac.data?.message || "",
+    entity_id: entity,
+    action: ac.service?.split(".")[1] || "",
+  };
+};
+
+/** The notify entity a target names; "" for a notify service. One not loaded now stays what it was saved as. */
+export const secNotifyEntity = (hass, target, stored) => {
+  if (!target.startsWith("notify.") || hass.services?.notify?.[target.slice(7)]) return "";
+  if (hass.states[target]) return target;
+  const [old] = stored?.actions || [];
+  return old?.service === "notify.send_message" && old.entity_id === target ? target : "";
+};
+
+/**
+ * An automation as written, null when it has nobody to tell or nothing to act on. Alarmo replaces the triggers and the
+ * actions with those it is sent: the ones the form does not show go back as they were, and so do the other data of the
+ * first action (push buttons, a sound…) while it calls the same thing.
+ */
+export const secAutomationSave = (hass, type, f, stored, usual) => {
+  const trigger = { event: f.event, area: f.area === "0" ? 0 : f.area, modes: f.modes || [] };
+  let action;
+  if (type === "notification") {
+    if (!f.target) return null;
+    const entity = secNotifyEntity(hass, f.target, stored);
+    action = { ...(entity ? { service: "notify.send_message", entity_id: entity } : { service: f.target }), data: { title: f.title || "", message: f.message || "" } };
+  } else {
+    if (!f.entity_id) return null;
+    const known = [...secActionsOf(f.entity_id), ...(stored?.actions?.[0]?.entity_id === f.entity_id ? [stored.actions[0].service.split(".")[1]] : [])];
+    action = { service: `${f.entity_id.split(".")[0]}.${known.includes(f.action) ? f.action : known[0]}`, entity_id: f.entity_id };
+  }
+  const [old] = stored?.actions || [];
+  if (old?.data && old.service === action.service && (old.entity_id || "") === (action.entity_id || "")) action.data = { ...old.data, ...action.data };
+  return {
+    type,
+    name: String(f.name || "").trim() || usual,
+    triggers: [trigger, ...(stored?.triggers || []).slice(1)],
+    actions: [action, ...(stored?.actions || []).slice(1)],
+    ...(stored ? { automation_id: stored.automation_id } : { enabled: true }),
+  };
+};
+
 // ----- the rows of the Sensors tab -----
 
 const SEC_CLASS_KINDS = { garage_door: "garage", carbon_monoxide: "co", moisture: "leak", occupancy: "motion", presence: "motion", moving: "motion", vibration: "tamper", sound: "tamper", lock: "opening" };
@@ -206,8 +305,10 @@ export class SecAlarm {
     let data = this.data;
     let error = null;
     try {
-      const [areas, sensors, groups] = await Promise.all(["areas", "sensors", "sensor_groups"].map((what) => hass.callWS({ type: `alarmo/${what}` })));
-      data = { areas: areas || {}, sensors: sensors || {}, groups: groups || {} };
+      const [areas, sensors, groups, config, users, automations, entities] = await Promise.all(["areas", "sensors", "sensor_groups", "config", "users", "automations", "entities"].map((what) => hass.callWS({ type: `alarmo/${what}` })));
+      // Alarmo sends the codes too, hashed: they are not kept
+      const known = Object.fromEntries(Object.entries(users || {}).map(([id, { code: _c, ...u }]) => [id, u]));
+      data = { areas: areas || {}, sensors: sensors || {}, groups: groups || {}, config: config || {}, users: known, automations: automations || {}, entities: Array.isArray(entities) ? entities : [] };
     } catch (err) {
       error = err?.message || String(err);
     }
