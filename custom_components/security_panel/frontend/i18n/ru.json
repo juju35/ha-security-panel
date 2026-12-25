@@ -177,6 +177,7 @@
   "cam_sound_on": "Включить звук",
   "cam_sound_off": "Выключить звук",
   "cam_unavailable": "Недоступна",
+  "cam_zoom_reset": "Вернуться ко всему изображению",
   "cam_move_left": "Влево",
   "cam_move_right": "Вправо",
   "cam_move_up": "Вверх",

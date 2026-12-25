@@ -36,8 +36,16 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo)::after { display: none; }
 .open { position: absolute; inset: 0; outline: none; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
 .open:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4); }
+.tile { touch-action: pan-x pan-y; }
+.tile.zoomed { touch-action: none; }
+.open { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tile > sp-camera-stream { transform-origin: 0 0; }
+.tile.zoom-ease > sp-camera-stream { transition: transform 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tile.zoom-ease > sp-camera-stream { transition: none; } }
 .open { cursor: zoom-in; }
 :is(.tile:fullscreen, .tile.pseudo) .open { cursor: zoom-out; }
+.tile.zoomed .open { cursor: grab; }
+.tile.zoomed .open:active { cursor: grabbing; }
 .tile :is(sp-camera-stream, ha-camera-stream, ha-web-rtc-player, sp-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }
 :is(.tile:fullscreen, .tile.pseudo) { display: flex; align-items: center; justify-content: center; border-radius: 0; background: #000; }
 .tile.pseudo { position: fixed; inset: 0; z-index: 10000; aspect-ratio: auto; }
@@ -56,6 +64,11 @@ export const HC_WALL_STYLE = `
 .label .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .label .kind { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 500; letter-spacing: 0.02em; background: rgba(255,255,255,0.18); }
 .label .kind[hidden] { display: none; }
+.fullq { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); display: inline-flex; padding: 2px; gap: 2px; border-radius: 12px; pointer-events: auto; background: rgba(15,15,22,0.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.fq { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; line-height: 18px; padding: 0 8px; border-radius: 10px; cursor: pointer; color: rgba(255,255,255,0.8); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.fq.on { background: #fff; color: #1b1b22; box-shadow: 0 1px 2px rgba(0,0,0,0.18); cursor: default; }
+.fq:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
+@media (max-width: 600px) { .tile.has-ptz .fullq { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; } }
 .tile.off .tools .btn.pip { display: none; }
 :is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }
 :is(.tile:fullscreen, .tile.pseudo) .label { font-size: 15px; padding: 5px 14px 5px 12px; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -66,6 +79,11 @@ export const HC_WALL_STYLE = `
 .btn:active { transform: scale(0.94); }
 .btn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
 .btn ha-icon { --mdc-icon-size: 17px; }
+.tile .btn.unzoom:not(.move) { position: absolute; z-index: 1; top: 8px; left: 8px; width: auto; min-width: 46px; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tile .btn.unzoom[hidden] { display: none; }
+:is(.tile:fullscreen, .tile.pseudo) .btn.unzoom:not(.move) { top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); width: auto; font-size: 15px; }
+.tile.ptz-open:has(.presetsel) .btn.unzoom:not(.move) { top: 44px; }
+:is(.tile:fullscreen, .tile.pseudo).has-ptz:has(.presetsel) .btn.unzoom:not(.move) { top: calc(max(16px, env(safe-area-inset-top)) + 50px); }
 .tile.ptz-open .btn.ptz, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }
 .tile.ptz-open .tools .btn:not(.ptz) { display: none; }
 .tile { --pad: min(120px, 58cqh); }
@@ -119,7 +137,7 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo) .frs { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
 :is(.tile:fullscreen, .tile.pseudo).has-ptz .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }
 .tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }
-@container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }
+@container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }
 @container (max-width: 279px) or (max-height: 157px) { .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }
 .sirenask { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 18px; border: 1px solid var(--hc-glass-line); background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .tile.asking .tools { visibility: hidden; }
