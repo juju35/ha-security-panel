@@ -12,6 +12,7 @@ from custom_components.security_panel.const import (
     CONF_ADMIN_ONLY,
     CONF_ALARM,
     CONF_EXCLUDED,
+    CONF_OVERVIEW_CAMERAS,
     CONF_SHUTTERS,
     DEFAULTS,
     DOMAIN,
@@ -113,6 +114,27 @@ async def test_inventory_and_settings(hass: HomeAssistant, entry: MockConfigEntr
     assert not (await client.receive_json())["success"]
 
 
+@pytest.mark.parametrize(
+    ("cameras", "accepted"),
+    [
+        (["camera.a", "camera.b", "camera.c"], True),
+        (["", "camera.b", ""], True),
+        ([], True),
+        (["camera.a", "camera.a"], False),
+        (["camera.a", "camera.b", "camera.c", "camera.d"], False),
+        (["lock.door"], False),
+        (["<img src=x>"], False),
+        ("camera.a", False),
+    ],
+)
+async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client, cameras, accepted):
+    """Three cameras at most, each one once; anything else is refused and changes nothing."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_OVERVIEW_CAMERAS: cameras})
+    assert (await client.receive_json())["success"] is accepted
+    assert entry.options[CONF_OVERVIEW_CAMERAS] == (cameras if accepted else [])
+
+
 async def test_open_panels_hear_of_the_options(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client):
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
@@ -128,14 +150,19 @@ async def test_other_users(hass: HomeAssistant, entry: MockConfigEntry, hass_ws_
     hass_admin_user.groups = []
     hass_admin_user.is_owner = False
     hass_admin_user._permissions = PolicyPermissions(
-        {"entities": {"entity_ids": {"lock.door": True}}}, PermissionLookup(None, None)
+        {"entities": {"entity_ids": {"lock.door": True, "camera.garden": True}}}, PermissionLookup(None, None)
     )
     hass_admin_user.__dict__["permissions"] = hass_admin_user._permissions
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_OVERVIEW_CAMERAS: ["camera.secret", "camera.garden"]}
+    )
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/inventory"})
     result = (await client.receive_json())["result"]
     assert [i["entity"] for i in result["locks"]] == ["lock.door"]
     assert result["openings"] == []
+    # Nor the name of a camera chosen for the overview: its place only
+    assert result["settings"][CONF_OVERVIEW_CAMERAS] == ["", "camera.garden"]
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", CONF_ADMIN_ONLY: True})
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
@@ -154,7 +181,12 @@ async def test_commands_once_the_entry_is_removed(hass: HomeAssistant, entry: Mo
 
 
 async def test_diagnostics_carry_no_name(hass: HomeAssistant, entry: MockConfigEntry):
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_OVERVIEW_CAMERAS: ["camera.garden", "", ""]}
+    )
     data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["settings"][CONF_OVERVIEW_CAMERAS] == 1
+    assert "camera.garden" not in str(data)
     assert data["found"]["openings"] == {"window": 1}
     assert data["found"]["locks"] == {"all": 1}
     assert "Window" not in str(data) and "lock.door" not in str(data)

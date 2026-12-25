@@ -339,6 +339,7 @@ export class SecurityPanel extends HTMLElement {
   _onChange(ev) {
     const el = ev.composedPath()[0];
     if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
+    else if (el?.dataset?.place) this._placeCamera(Number(el.dataset.place), el.value);
   }
 
   _onKey(ev) {
@@ -382,6 +383,8 @@ export class SecurityPanel extends HTMLElement {
     hcMorph(root.querySelector(".dlg"), this._dialogHtml());
     // A box follows its setting, also when saving it failed
     for (const el of root.querySelectorAll("input[data-set]")) el.checked = !!this._inv.settings?.[el.dataset.set];
+    const chosen = this._chosenCameras(model);
+    for (const el of root.querySelectorAll("select[data-place]")) if (el.value !== chosen[el.dataset.place]) el.value = chosen[el.dataset.place];
     if (this._dlg && !hadDialog) root.querySelector(".ask input.code, .ask .end .b")?.focus();
     // Closed: the keyboard goes back to the button that opened it
     if (!this._dlg && hadDialog) {
@@ -591,12 +594,30 @@ export class SecurityPanel extends HTMLElement {
     return this._tile({ tone, icon: secKindIcon(i.kind, !!i.open), name: i.name, text, note, end });
   }
 
+  /** The camera chosen for each place of the overview, the large view first; "" for a place left to the panel. */
+  _chosenCameras(model) {
+    const chosen = this._inv?.settings?.overview_cameras || [];
+    return [0, 1, 2].map((n) => (model.cameras.some((c) => c.camera === chosen[n]) ? chosen[n] : ""));
+  }
+
+  /** A camera chosen for a place; when it already had another one, the two places are swapped. */
+  _placeCamera(place, id) {
+    const chosen = this._chosenCameras(this._model());
+    const before = id ? chosen.indexOf(id) : -1;
+    if (before >= 0) chosen[before] = chosen[place];
+    chosen[place] = id;
+    return this._setting("overview_cameras", chosen);
+  }
+
   _overviewCameras(model) {
     if (!model.cameras.length) return "";
     const entry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
     // The ones that film, online first; the others are in their tab
     const shown = model.cameras.filter((c) => !hcHidden(this._hass, hcCamera(this._hass, entry(c), 0)));
-    const list = [...shown.filter((c) => c.online), ...shown.filter((c) => !c.online)].slice(0, 3).map(entry);
+    // Those chosen in Settings at their place, even offline; the other places go to the first ones left
+    const chosen = this._chosenCameras(model);
+    const others = [...shown.filter((c) => c.online), ...shown.filter((c) => !c.online)].filter((c) => !chosen.includes(c.camera));
+    const list = chosen.map((id) => shown.find((c) => c.camera === id) || others.shift()).filter(Boolean).map(entry);
     this._walls = {};
     let walls = "";
     const wall = (key, cameras, columns) => {
@@ -737,10 +758,20 @@ export class SecurityPanel extends HTMLElement {
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}</div></div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "sidebar_badge", "admin_only"].map(set).join("")}${phone}</div>${this._cameraPlaces(model)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div></div></div>`
     );
+  }
+
+  /** Which camera goes where on the overview; with one or two cameras, there is nothing to choose. */
+  _cameraPlaces(model) {
+    if (this._inv.settings?.show_cameras === false || model.cameras.length < 3) return "";
+    const chosen = this._chosenCameras(model);
+    const option = (id, name, place) => `<option value="${secEsc(id)}"${id === chosen[place] ? " selected" : ""}>${secEsc(name)}</option>`;
+    const label = (c) => (c.area && !c.name.toLowerCase().includes(c.area.toLowerCase()) ? `${c.name} · ${c.area}` : c.name);
+    const row = (key, place) => `<label class="place">${this._e(key)}<select data-place="${place}">${option("", this._t("place_auto"), place)}${model.cameras.map((c) => option(c.camera, label(c), place)).join("")}</select></label>`;
+    return `<div class="c"><div class="h">${this._e("places")}</div>${["place_large", "place_left", "place_right"].map(row).join("")}<p class="note">${this._e("places_hint")}</p></div>`;
   }
 
   _dialogHtml() {

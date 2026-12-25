@@ -150,6 +150,54 @@ test("overview: a hidden camera is left out, its tab still has it", async () => 
   assert.equal(el._walls.all.cameras.length, 3);
 });
 
+/** The mock home with a fourth camera, and the cameras chosen for the overview. */
+const chosen = (overview_cameras, extra = {}) => ({
+  ...inventory,
+  cameras: [...inventory.cameras, { ...inventory.cameras[0], camera: "camera.street", name: "Street", ...extra }],
+  settings: { ...inventory.settings, overview_cameras },
+});
+const street = { ...states, "camera.street": { ...states["camera.driveway"], entity_id: "camera.street" } };
+const onOverview = (el) => Object.values(el._walls).map((w) => w.cameras.map((c) => c.camera.slice(7)));
+
+test("overview: the cameras chosen, each at its place, the others filled in", async () => {
+  const show = async (list, st = street) => {
+    const { el, body } = await panel({ inv: chosen(list), st });
+    body("overview");
+    return onOverview(el);
+  };
+  assert.deepEqual(await show(undefined), [["driveway"], ["front_door", "garden"]]);
+  assert.deepEqual(await show(["camera.street", "camera.garden", "camera.driveway"]), [["street"], ["garden", "driveway"]]);
+  assert.deepEqual(await show(["", "camera.driveway", ""]), [["front_door"], ["driveway", "garden"]]);
+  // Offline, it keeps its place; private or gone, it leaves it
+  const off = { ...street, "camera.street": { ...street["camera.street"], state: "unavailable" } };
+  assert.deepEqual(await show(["camera.street"], off), [["street"], ["driveway", "front_door"]]);
+  const hidden = { ...street, "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "on" } };
+  assert.deepEqual(await show(["camera.garden"], hidden), [["driveway"], ["front_door", "street"]]);
+  assert.deepEqual(await show(["camera.gone"]), [["driveway"], ["front_door", "garden"]]);
+});
+
+test("settings: a camera chosen for a place, swapped with the one it had", async () => {
+  const { el, calls, body } = await panel({ inv: chosen(["camera.driveway", "camera.gone", "camera.garden"]), st: street });
+  const pick = (place, value) => {
+    el._onChange({ composedPath: () => [{ dataset: { place }, value }] });
+    return calls.at(-1);
+  };
+  assert.deepEqual(pick("0", "camera.garden"), { type: "security_panel/update_settings", overview_cameras: ["camera.garden", "", "camera.driveway"] });
+  await new Promise((r) => setTimeout(r, 5));
+  el._inv = chosen(["camera.driveway", "", "camera.garden"]);
+  assert.match(body("settings"), /data-place="0".*?value="camera.driveway" selected/);
+  assert.deepEqual(pick("0", "").overview_cameras, ["", "", "camera.garden"]);
+});
+
+test("settings: the cameras of the overview, only when there is a choice, their names escaped", async () => {
+  const bad = await panel({ inv: chosen([], { name: '"><img src=x>', area: "<b>" }), st: street });
+  assert.doesNotMatch(bad.body("settings"), /<img src=x|<b>"|· <b>/);
+  const two = await panel({ inv: { ...inventory, cameras: inventory.cameras.slice(0, 2) } });
+  assert.doesNotMatch(two.body("settings"), /data-place/);
+  const off = await panel({ inv: { ...inventory, settings: { ...inventory.settings, show_cameras: false } } });
+  assert.doesNotMatch(off.body("settings"), /data-place/);
+});
+
 test("tabs: the settings for administrators, and only what the home has", async () => {
   const { el } = await panel({ user: { is_admin: false }, inv: { ...inventory, cameras: [], detectors: [] } });
   assert.deepEqual(el._tabs(el._model()), ["overview", "openings", "activity"]);

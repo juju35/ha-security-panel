@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS, VERSION
+from .const import CONF_ALARM, CONF_EXCLUDED, CONF_OVERVIEW_CAMERAS, CONF_SHUTTERS, VERSION
 from .discovery import async_inventory
 from .panel import settings, sources
 
@@ -16,10 +16,11 @@ from .panel import settings, sources
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     options = sources(entry)
+    display = settings(entry)
     found = async_inventory(hass, options)
     return {
         "version": VERSION,
-        "settings": settings(entry),
+        "settings": {**display, CONF_OVERVIEW_CAMERAS: sum(map(bool, display[CONF_OVERVIEW_CAMERAS]))},
         "alarm_chosen": bool(options[CONF_ALARM]),
         CONF_SHUTTERS: options[CONF_SHUTTERS],
         CONF_EXCLUDED: len(options[CONF_EXCLUDED]),
