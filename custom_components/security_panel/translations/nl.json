@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Hoofdalarm",
           "shutters": "Rolluiken als openingen tellen",
-          "excluded": "Weg te laten entiteiten"
+          "excluded": "Weg te laten entiteiten",
+          "excluded_areas": "Weg te laten ruimtes",
+          "excluded_floors": "Weg te laten verdiepingen",
+          "excluded_integrations": "Weg te laten integraties"
         },
         "data_description": {
           "alarm": "Het alarm dat het paneel toont en inschakelt als er meerdere zijn. Leeg: het eerste dat wordt gevonden.",
           "shutters": "Een open rolluik telt dan als iets dat nog open is.",
-          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat."
+          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat.",
+          "excluded_areas": "Alles in deze ruimtes, bijvoorbeeld de garage.",
+          "excluded_floors": "Alle ruimtes van deze verdiepingen.",
+          "excluded_integrations": "Alles wat deze integraties leveren, bijvoorbeeld de deuren en sloten van een auto."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Hoofdalarm",
           "shutters": "Rolluiken als openingen tellen",
-          "excluded": "Weg te laten entiteiten"
+          "excluded": "Weg te laten entiteiten",
+          "excluded_areas": "Weg te laten ruimtes",
+          "excluded_floors": "Weg te laten verdiepingen",
+          "excluded_integrations": "Weg te laten integraties"
         },
         "data_description": {
           "alarm": "Het alarm dat het paneel toont en inschakelt als er meerdere zijn. Leeg: het eerste dat wordt gevonden.",
           "shutters": "Een open rolluik telt dan als iets dat nog open is.",
-          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat."
+          "excluded": "Nooit getoond of geteld, bijvoorbeeld een raam dat altijd openstaat.",
+          "excluded_areas": "Alles in deze ruimtes, bijvoorbeeld de garage.",
+          "excluded_floors": "Alle ruimtes van deze verdiepingen.",
+          "excluded_integrations": "Alles wat deze integraties leveren, bijvoorbeeld de deuren en sloten van een auto."
         }
       }
     }

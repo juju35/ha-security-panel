@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Hauptalarmanlage",
           "shutters": "Rollläden als Öffnungen zählen",
-          "excluded": "Auszulassende Entitäten"
+          "excluded": "Auszulassende Entitäten",
+          "excluded_areas": "Auszulassende Bereiche",
+          "excluded_floors": "Auszulassende Etagen",
+          "excluded_integrations": "Auszulassende Integrationen"
         },
         "data_description": {
           "alarm": "Die Alarmanlage, die das Panel anzeigt und scharf schaltet, wenn es mehrere gibt. Leer: die erste gefundene.",
           "shutters": "Ein offener Rollladen zählt dann als noch offen.",
-          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster."
+          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster.",
+          "excluded_areas": "Alles in diesen Bereichen, zum Beispiel in der Garage.",
+          "excluded_floors": "Alle Bereiche dieser Etagen.",
+          "excluded_integrations": "Alles, was diese Integrationen liefern, zum Beispiel die Türen und Schlösser eines Autos."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Hauptalarmanlage",
           "shutters": "Rollläden als Öffnungen zählen",
-          "excluded": "Auszulassende Entitäten"
+          "excluded": "Auszulassende Entitäten",
+          "excluded_areas": "Auszulassende Bereiche",
+          "excluded_floors": "Auszulassende Etagen",
+          "excluded_integrations": "Auszulassende Integrationen"
         },
         "data_description": {
           "alarm": "Die Alarmanlage, die das Panel anzeigt und scharf schaltet, wenn es mehrere gibt. Leer: die erste gefundene.",
           "shutters": "Ein offener Rollladen zählt dann als noch offen.",
-          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster."
+          "excluded": "Nie angezeigt oder gezählt, zum Beispiel ein immer offenes Fenster.",
+          "excluded_areas": "Alles in diesen Bereichen, zum Beispiel in der Garage.",
+          "excluded_floors": "Alle Bereiche dieser Etagen.",
+          "excluded_integrations": "Alles, was diese Integrationen liefern, zum Beispiel die Türen und Schlösser eines Autos."
         }
       }
     }

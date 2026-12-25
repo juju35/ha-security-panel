@@ -2,7 +2,8 @@
 
 Nothing to list by hand: an alarm, a lock, a person, a camera or a doorbell is known by its domain, an opening or a
 detector by its device class. Left out: disabled and hidden entities, diagnostic and configuration ones (but tampering,
-which is one), groups (their members are already there), and the entities chosen in the options.
+which is one), groups (their members are already there), and what the options leave out: entities, areas, floors and
+integrations.
 
 Each item is ``{"entity", "name", "area", "kind"?, "battery"?}``; a camera carries its controls (``cameras.py``).
 """
@@ -18,7 +19,17 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .cameras import discover
-from .const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS, DETECTORS, OPENING_COVERS, OPENING_SENSORS
+from .const import (
+    CONF_ALARM,
+    CONF_EXCLUDED,
+    CONF_EXCLUDED_AREAS,
+    CONF_EXCLUDED_FLOORS,
+    CONF_EXCLUDED_INTEGRATIONS,
+    CONF_SHUTTERS,
+    DETECTORS,
+    OPENING_COVERS,
+    OPENING_SENSORS,
+)
 
 # Its zones and objects give dozens of occupancy sensors: its cameras already show what they detect
 FRIGATE = "frigate"
@@ -27,8 +38,12 @@ FRIGATE = "frigate"
 class _Home:
     """The registries, and what they say of an entity."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, options: dict[str, Any]) -> None:
         self.hass = hass
+        self.excluded = set(options.get(CONF_EXCLUDED) or [])
+        self.excluded_areas = set(options.get(CONF_EXCLUDED_AREAS) or [])
+        self.excluded_floors = set(options.get(CONF_EXCLUDED_FLOORS) or [])
+        self.excluded_integrations = set(options.get(CONF_EXCLUDED_INTEGRATIONS) or [])
         self.entities = er.async_get(hass)
         self.devices = dr.async_get(hass)
         self.areas = ar.async_get(hass)
@@ -54,11 +69,23 @@ class _Home:
             return False
         return entry.entity_category is None or self.device_class(state) == "tamper"
 
-    def area(self, entity_id: str) -> str | None:
+    def left_out(self, entity_id: str) -> bool:
+        """Whether the options leave an entity out: itself, its integration, its area or the floor of its area."""
+        entry = self.entities.async_get(entity_id)
+        if entity_id in self.excluded or (entry and entry.platform in self.excluded_integrations):
+            return True
+        area = self.area_entry(entity_id)
+        return area is not None and (area.id in self.excluded_areas or area.floor_id in self.excluded_floors)
+
+    def area_entry(self, entity_id: str) -> ar.AreaEntry | None:
+        """The entity's own area, else its device's."""
         entry = self.entities.async_get(entity_id)
         device = self.devices.async_get(entry.device_id) if entry and entry.device_id else None
         area_id = (entry.area_id if entry else None) or (device.area_id if device else None)
-        area = self.areas.async_get_area(area_id) if area_id else None
+        return self.areas.async_get_area(area_id) if area_id else None
+
+    def area(self, entity_id: str) -> str | None:
+        area = self.area_entry(entity_id)
         return area.name if area else None
 
     def battery(self, entity_id: str) -> str | None:
@@ -99,11 +126,10 @@ def _sorted(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, Any]:
     """Every entity of the panel, by role."""
-    home = _Home(hass)
-    excluded = set(options.get(CONF_EXCLUDED) or [])
+    home = _Home(hass, options)
 
     def states(domain: str) -> list[State]:
-        return [s for s in hass.states.async_all(domain) if s.entity_id not in excluded and home.watched(s)]
+        return [s for s in hass.states.async_all(domain) if home.watched(s) and not home.left_out(s.entity_id)]
 
     covers = {**OPENING_COVERS, **({"shutter": "shutter"} if options.get(CONF_SHUTTERS) else {})}
     openings = [
@@ -111,7 +137,7 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     ]
     # A garage door opener with its own contact: the cover says as much, and closes it
     motorised = {device_id for item in openings if (device_id := home.device_id(item["entity"]))}
-    cameras = [c for c in discover(hass) if c["camera"] not in excluded]
+    cameras = [c for c in discover(hass, home.excluded_integrations) if not home.left_out(c["camera"])]
     filmed = {device_id for cam in cameras if (device_id := home.device_id(cam["camera"]))}
     detectors = []
     for state in states("binary_sensor"):
@@ -139,3 +165,12 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
         "doorbells": _sorted(home.item(s) for s in states("event") if home.device_class(s) == "doorbell"),
         "people": sorted((home.item(s) for s in states("person")), key=lambda p: p["name"].casefold()),
     }
+
+
+def async_platforms(hass: HomeAssistant) -> set[str]:
+    """The integrations of everything the panel can show, nothing left out: those the options offer to leave out."""
+    entities = er.async_get(hass)
+    found = async_inventory(hass, {CONF_SHUTTERS: True})
+    # A Frigate camera is listed for the two: its own integration is behind "controls_from"
+    ids = {i.get(key) for items in found.values() for i in items for key in ("entity", "camera", "controls_from")}
+    return {entry.platform for entity_id in ids if entity_id and (entry := entities.async_get(entity_id))}

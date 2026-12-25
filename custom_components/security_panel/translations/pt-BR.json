@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Alarme principal",
           "shutters": "Contar os estores como aberturas",
-          "excluded": "Entidades a ignorar"
+          "excluded": "Entidades a ignorar",
+          "excluded_areas": "Áreas a ignorar",
+          "excluded_floors": "Pisos a ignorar",
+          "excluded_integrations": "Integrações a ignorar"
         },
         "data_description": {
           "alarm": "O alarme que o painel mostra e arma, se houver vários. Vazio: o primeiro encontrado.",
           "shutters": "Um estore aberto conta então como algo ainda aberto.",
-          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta."
+          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta.",
+          "excluded_areas": "Tudo o que está nestas áreas, por exemplo a garagem.",
+          "excluded_floors": "Todas as áreas destes pisos.",
+          "excluded_integrations": "Tudo o que estas integrações trazem, por exemplo as portas e fechaduras de um carro."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Alarme principal",
           "shutters": "Contar os estores como aberturas",
-          "excluded": "Entidades a ignorar"
+          "excluded": "Entidades a ignorar",
+          "excluded_areas": "Áreas a ignorar",
+          "excluded_floors": "Pisos a ignorar",
+          "excluded_integrations": "Integrações a ignorar"
         },
         "data_description": {
           "alarm": "O alarme que o painel mostra e arma, se houver vários. Vazio: o primeiro encontrado.",
           "shutters": "Um estore aberto conta então como algo ainda aberto.",
-          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta."
+          "excluded": "Nunca mostradas nem contadas, por exemplo uma janela sempre aberta.",
+          "excluded_areas": "Tudo o que está nestas áreas, por exemplo a garagem.",
+          "excluded_floors": "Todas as áreas destes pisos.",
+          "excluded_integrations": "Tudo o que estas integrações trazem, por exemplo as portas e fechaduras de um carro."
         }
       }
     }

@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Galvenā signalizācija",
           "shutters": "Skaitīt slēģus kā atveres",
-          "excluded": "Izlaižamās entītijas"
+          "excluded": "Izlaižamās entītijas",
+          "excluded_areas": "Izlaižamās zonas",
+          "excluded_floors": "Izlaižamie stāvi",
+          "excluded_integrations": "Izlaižamās integrācijas"
         },
         "data_description": {
           "alarm": "Signalizācija, ko panelis rāda un ieslēdz, ja to ir vairākas. Tukšs: pirmā atrastā.",
           "shutters": "Atvērts slēģis tad skaitās kā vēl kaut kas atvērts.",
-          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs."
+          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs.",
+          "excluded_areas": "Viss šajās zonās, piemēram, garāžā.",
+          "excluded_floors": "Visas šo stāvu zonas.",
+          "excluded_integrations": "Viss, ko sniedz šīs integrācijas, piemēram, automašīnas durvis un slēdzenes."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Galvenā signalizācija",
           "shutters": "Skaitīt slēģus kā atveres",
-          "excluded": "Izlaižamās entītijas"
+          "excluded": "Izlaižamās entītijas",
+          "excluded_areas": "Izlaižamās zonas",
+          "excluded_floors": "Izlaižamie stāvi",
+          "excluded_integrations": "Izlaižamās integrācijas"
         },
         "data_description": {
           "alarm": "Signalizācija, ko panelis rāda un ieslēdz, ja to ir vairākas. Tukšs: pirmā atrastā.",
           "shutters": "Atvērts slēģis tad skaitās kā vēl kaut kas atvērts.",
-          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs."
+          "excluded": "Nekad netiek rādītas un skaitītas, piemēram, vienmēr atvērts logs.",
+          "excluded_areas": "Viss šajās zonās, piemēram, garāžā.",
+          "excluded_floors": "Visas šo stāvu zonas.",
+          "excluded_integrations": "Viss, ko sniedz šīs integrācijas, piemēram, automašīnas durvis un slēdzenes."
         }
       }
     }

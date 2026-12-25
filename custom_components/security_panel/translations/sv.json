@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Huvudlarm",
           "shutters": "Räkna rulljalusier som öppningar",
-          "excluded": "Entiteter som utelämnas"
+          "excluded": "Entiteter som utelämnas",
+          "excluded_areas": "Områden som utelämnas",
+          "excluded_floors": "Våningar som utelämnas",
+          "excluded_integrations": "Integrationer som utelämnas"
         },
         "data_description": {
           "alarm": "Larmet som panelen visar och larmar på, om det finns flera. Tomt: det första som hittas.",
           "shutters": "En öppen rulljalusi räknas då som något som fortfarande är öppet.",
-          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet."
+          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet.",
+          "excluded_areas": "Allt i dessa områden, till exempel garaget.",
+          "excluded_floors": "Alla områden på dessa våningar.",
+          "excluded_integrations": "Allt som dessa integrationer tillför, till exempel en bils dörrar och lås."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Huvudlarm",
           "shutters": "Räkna rulljalusier som öppningar",
-          "excluded": "Entiteter som utelämnas"
+          "excluded": "Entiteter som utelämnas",
+          "excluded_areas": "Områden som utelämnas",
+          "excluded_floors": "Våningar som utelämnas",
+          "excluded_integrations": "Integrationer som utelämnas"
         },
         "data_description": {
           "alarm": "Larmet som panelen visar och larmar på, om det finns flera. Tomt: det första som hittas.",
           "shutters": "En öppen rulljalusi räknas då som något som fortfarande är öppet.",
-          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet."
+          "excluded": "Visas eller räknas aldrig, till exempel ett fönster som alltid är öppet.",
+          "excluded_areas": "Allt i dessa områden, till exempel garaget.",
+          "excluded_floors": "Alla områden på dessa våningar.",
+          "excluded_integrations": "Allt som dessa integrationer tillför, till exempel en bils dörrar och lås."
         }
       }
     }

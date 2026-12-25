@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Collection
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -57,12 +58,13 @@ FRIGATE = "frigate"
 BIRDSEYE = "birdseye"
 
 
-def discover(hass: HomeAssistant) -> list[dict[str, Any]]:
+def discover(hass: HomeAssistant, without: Collection[str] = ()) -> list[dict[str, Any]]:
     """The cameras: ``{"camera", "name", "area", "sd", "privacy", "ptz", "motion"}``.
 
     ``sd``: the SD stream it carries; ``privacy``: switch; ``ptz``: ``{direction: button}``; ``motion``: binary sensors.
     Each is None (or empty) when not found. A Frigate camera also has ``"frigate": True`` and, when paired with its
-    native camera, ``controls_from``: that camera.
+    native camera, ``controls_from``: that camera. ``without``: the integrations whose cameras are left out, before the
+    pairing: a camera also read by Frigate stays, as its own integration's, when Frigate is left out.
     """
     entities = er.async_get(hass)
     devices = dr.async_get(hass)
@@ -70,7 +72,7 @@ def discover(hass: HomeAssistant) -> list[dict[str, Any]]:
 
     ids: set[str] = set()
     for entry in entities.entities.values():
-        if entry.domain == CAMERA and not entry.disabled_by and not entry.hidden_by:
+        if entry.domain == CAMERA and not entry.disabled_by and not entry.hidden_by and entry.platform not in without:
             ids.add(entry.entity_id)
     # Cameras without a registry entry (set up in YAML): only their state says they exist
     ids.update(eid for eid in hass.states.async_entity_ids(CAMERA) if entities.async_get(eid) is None)

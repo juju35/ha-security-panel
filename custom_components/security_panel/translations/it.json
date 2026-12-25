@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Allarme principale",
           "shutters": "Conta le tapparelle come aperture",
-          "excluded": "Entità da escludere"
+          "excluded": "Entità da escludere",
+          "excluded_areas": "Aree da escludere",
+          "excluded_floors": "Piani da escludere",
+          "excluded_integrations": "Integrazioni da escludere"
         },
         "data_description": {
           "alarm": "L'allarme che il pannello mostra e inserisce, se ce ne sono più di uno. Vuoto: il primo trovato.",
           "shutters": "Una tapparella aperta conta allora come qualcosa di ancora aperto.",
-          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta."
+          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta.",
+          "excluded_areas": "Tutto ciò che si trova in queste aree, per esempio il garage.",
+          "excluded_floors": "Tutte le aree di questi piani.",
+          "excluded_integrations": "Tutto ciò che forniscono queste integrazioni, per esempio le porte e le serrature di un'auto."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Allarme principale",
           "shutters": "Conta le tapparelle come aperture",
-          "excluded": "Entità da escludere"
+          "excluded": "Entità da escludere",
+          "excluded_areas": "Aree da escludere",
+          "excluded_floors": "Piani da escludere",
+          "excluded_integrations": "Integrazioni da escludere"
         },
         "data_description": {
           "alarm": "L'allarme che il pannello mostra e inserisce, se ce ne sono più di uno. Vuoto: il primo trovato.",
           "shutters": "Una tapparella aperta conta allora come qualcosa di ancora aperto.",
-          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta."
+          "excluded": "Mai mostrate né contate, per esempio una finestra sempre aperta.",
+          "excluded_areas": "Tutto ciò che si trova in queste aree, per esempio il garage.",
+          "excluded_floors": "Tutte le aree di questi piani.",
+          "excluded_integrations": "Tutto ciò che forniscono queste integrazioni, per esempio le porte e le serrature di un'auto."
         }
       }
     }

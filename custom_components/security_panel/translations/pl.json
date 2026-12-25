@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Główny alarm",
           "shutters": "Licz rolety jako otwarcia",
-          "excluded": "Pomijane encje"
+          "excluded": "Pomijane encje",
+          "excluded_areas": "Pomijane obszary",
+          "excluded_floors": "Pomijane piętra",
+          "excluded_integrations": "Pomijane integracje"
         },
         "data_description": {
           "alarm": "Alarm pokazywany i uzbrajany przez panel, gdy jest ich kilka. Puste: pierwszy znaleziony.",
           "shutters": "Otwarta roleta liczy się wtedy jako coś wciąż otwartego.",
-          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte."
+          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte.",
+          "excluded_areas": "Wszystko w tych obszarach, na przykład w garażu.",
+          "excluded_floors": "Wszystkie obszary tych pięter.",
+          "excluded_integrations": "Wszystko, co dostarczają te integracje, na przykład drzwi i zamki samochodu."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Główny alarm",
           "shutters": "Licz rolety jako otwarcia",
-          "excluded": "Pomijane encje"
+          "excluded": "Pomijane encje",
+          "excluded_areas": "Pomijane obszary",
+          "excluded_floors": "Pomijane piętra",
+          "excluded_integrations": "Pomijane integracje"
         },
         "data_description": {
           "alarm": "Alarm pokazywany i uzbrajany przez panel, gdy jest ich kilka. Puste: pierwszy znaleziony.",
           "shutters": "Otwarta roleta liczy się wtedy jako coś wciąż otwartego.",
-          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte."
+          "excluded": "Nigdy nie pokazywane ani liczone, na przykład okno zawsze otwarte.",
+          "excluded_areas": "Wszystko w tych obszarach, na przykład w garażu.",
+          "excluded_floors": "Wszystkie obszary tych pięter.",
+          "excluded_integrations": "Wszystko, co dostarczają te integracje, na przykład drzwi i zamki samochodu."
         }
       }
     }

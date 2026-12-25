@@ -6,10 +6,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.security_panel.const import CONF_ALARM, CONF_EXCLUDED, CONF_SHUTTERS
-from custom_components.security_panel.discovery import async_inventory
+from custom_components.security_panel.const import (
+    CONF_ALARM,
+    CONF_EXCLUDED,
+    CONF_EXCLUDED_AREAS,
+    CONF_EXCLUDED_FLOORS,
+    CONF_EXCLUDED_INTEGRATIONS,
+    CONF_SHUTTERS,
+)
+from custom_components.security_panel.discovery import async_inventory, async_platforms
 
 
 @pytest.fixture
@@ -130,6 +138,51 @@ async def test_left_out(hass: HomeAssistant, add):
     found = async_inventory(hass, {CONF_EXCLUDED: ["binary_sensor.chosen"]})
     assert found["openings"] == []
     assert _ids(found["detectors"]) == ["binary_sensor.tamper"]
+
+
+async def test_areas_and_floors_left_out(hass: HomeAssistant, add):
+    """An entity's own area comes before its device's; a floor takes its areas with it."""
+    areas = ar.async_get(hass)
+    floor = fr.async_get(hass).async_create("Outbuildings").floor_id
+    add("cover.garage", "closed", device_class="garage", device="Opener", area="Garage")
+    add("camera.garage", "streaming", device="Garage camera", area="Garage")
+    add("binary_sensor.kitchen", device_class="window", device="Kitchen window", area="Kitchen")
+    add("binary_sensor.moved", device_class="door", device="Moved", area="Garage")
+    add("binary_sensor.nowhere", device_class="door")
+    garage, kitchen = areas.async_get_area_by_name("Garage").id, areas.async_get_area_by_name("Kitchen").id
+    areas.async_update(garage, floor_id=floor)
+    er.async_get(hass).async_update_entity("binary_sensor.moved", name="Moved", area_id=kitchen)
+    for options in ({CONF_EXCLUDED_AREAS: [garage]}, {CONF_EXCLUDED_FLOORS: [floor]}):
+        found = async_inventory(hass, options)
+        assert set(_ids(found["openings"])) == {"binary_sensor.kitchen", "binary_sensor.moved", "binary_sensor.nowhere"}
+        assert found["cameras"] == []
+
+
+async def test_integrations_left_out(hass: HomeAssistant, add):
+    add("lock.car", "unlocked", platform="car")
+    add("binary_sensor.car_door", device_class="door", platform="car")
+    add("camera.car", "idle", platform="car")
+    # A name within another is another integration
+    add("binary_sensor.door", device_class="door", platform="car_port")
+    found = async_inventory(hass, {CONF_EXCLUDED_INTEGRATIONS: ["car"]})
+    assert _ids(found["openings"]) == ["binary_sensor.door"]
+    assert found["locks"] == found["cameras"] == []
+
+
+async def test_camera_stays_when_frigate_is_left_out(hass: HomeAssistant, add):
+    add("camera.garden", "streaming", device="Garden recorder", area="Garden", platform="frigate")
+    add("camera.garden_native", "streaming", device="Garden camera", area="Garden")
+    assert async_platforms(hass) == {"frigate", "test"}
+    found = async_inventory(hass, {CONF_EXCLUDED_INTEGRATIONS: ["frigate"]})
+    assert _ids(found["cameras"]) == ["camera.garden_native"]
+
+
+async def test_integrations_offered_are_those_shown(hass: HomeAssistant, add):
+    add("lock.front", "locked", platform="nuki")
+    add("cover.shutter", "open", device_class="shutter", platform="blinds")
+    add("event.backup", "unknown", platform="backup")
+    add("binary_sensor.update", device_class="update", platform="router")
+    assert async_platforms(hass) == {"nuki", "blinds"}
 
 
 async def test_garage_opener_with_its_own_contact_is_one_opening(hass: HomeAssistant, add):
