@@ -117,9 +117,10 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 | Tab | Address | What it shows |
 |---|---|---|
 | **Overview** | `/security-panel/overview` | The answer, what is still open with its button, **Leaving** and **Going to bed**, each family at a glance, the cameras, who is home and the latest activity |
-| **Sensors** | `/security-panel/sensors` | Every lock, door, window, garage door and gate with its state, how long it has been open, a low battery and its button; smoke, carbon monoxide, gas, water leaks, motion and tampering; with [Alarmo](#alarmo), their options in the alarm |
 | **Cameras** | `/security-panel/cameras` | Every camera, live, with its controls; **Events** and **Recordings** when there are some |
+| **Sensors** | `/security-panel/sensors` | Every lock, door, window, garage door and gate with its state, how long it has been open, a low battery and its button; smoke, carbon monoxide, gas, water leaks, motion and tampering; with [Alarmo](#alarmo), their options in the alarm |
 | **Activity** | `/security-panel/activity` | The last 24 hours on a timeline, a line per thing, or the last 7 days, a line per day; the moments, what is still open and the numbers of the period, with filters: openings, alarm, detectors, people |
+| **Alarm** | `/security-panel/alarm` | With [Alarmo](#alarmo), for administrators: its modes, codes and notifications |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
 
 In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.

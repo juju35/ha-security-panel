@@ -11,7 +11,8 @@
  */
 
 export const SECURITY_PANEL_VERSION = "2.2.0";
-export const SECURITY_TABS = ["overview", "sensors", "cameras", "alarm", "activity", "settings"];
+// What is looked at every day first, what is set up last
+export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
 export const SECURITY_PANEL_EN = {
   title: "Security",
