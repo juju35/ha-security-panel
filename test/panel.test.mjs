@@ -769,3 +769,7 @@ test("location of people for administrators only: home or away for the others, w
 test("a person's place without its name", () => {
   assert.deepEqual(["home", "not_home", "Work", "unavailable", "unknown"].map(lib.secHomeOrAway), ["home", "not_home", "not_home", "unavailable", "unknown"]);
 });
+
+test("the tabs: what is looked at first, what is set up last", () => {
+  assert.deepEqual(lib.SECURITY_TABS, ["overview", "cameras", "sensors", "activity", "alarm", "settings"]);
+});
