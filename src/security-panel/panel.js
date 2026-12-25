@@ -2,14 +2,16 @@
 // place (hcMorph), so that a new state never restarts a camera, an animation or a form. Clicks are handled once on the
 // shadow root through data-act attributes.
 import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./model.js";
-import { SECURITY_TABS, secAgo, secClock, secDay, secDayName, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
+import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
 import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKindIcon } from "./activity.js";
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
 import { hcCamera } from "./camera/frigate.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
+import { SecActivityTab } from "./activity-tab.js";
 import { SecAlarmTab } from "./alarm-tab.js";
+import { secFetchBefore } from "./moments.js";
 import { SecSensorsTab } from "./sensors.js";
 import { secSceneSvg } from "./scene.js";
 import { SECURITY_PANEL_STYLE } from "./styles.js";
@@ -33,7 +35,6 @@ const secNarrow = () => typeof matchMedia === "function" && matchMedia("(max-wid
 /** The clock of the user's profile: 12 or 24 hours, else as the language writes it. */
 const secHour12 = (hass) => ({ 12: true, 24: false })[hass?.locale?.time_format];
 const SEC_TONES = { ok: "ok", empty: "idle", open: "warn", silent: "warn", alert: "bad", alarm: "bad" };
-const SEC_OPENING_KINDS = ["door", "window", "garage", "gate", "shutter", "opening"];
 const SEC_DETECTOR_KINDS = ["smoke", "co", "gas", "leak", "tamper", "motion"];
 // The logbook is read again this long after a change (it writes with a delay), and at most this often
 const SEC_ACTIVITY_WAIT_MS = 4000;
@@ -43,7 +44,7 @@ const SEC_LATEST = 5;
 
 const secIcon = (icon) => `<ha-icon icon="${secEsc(icon)}"></ha-icon>`;
 
-export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
+export class SecurityPanel extends SecActivityTab(SecAlarmTab(SecSensorsTab(HTMLElement))) {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -187,9 +188,11 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
     const hours = this._hours;
     let rows = this._activity;
     try {
-      let entries = await secFetchActivity(this._hass, this._sources, hours);
-      if (this._placesHidden()) entries = entries.map((e) => (e.entity.startsWith("person.") ? { ...e, state: secHomeOrAway(e.state) } : e));
-      rows = secActivity(this._sources, entries);
+      const start = this._actAt - hours * 3600000;
+      const [entries, states] = await Promise.all([secFetchActivity(this._hass, this._sources, hours, this._actAt), secFetchBefore(this._hass, this._sources, start)]);
+      if (hours !== this._hours) return;
+      this._before = Object.fromEntries(Object.entries(states).map(([id, state]) => [id, this._placeOf(id, state)]));
+      rows = secActivity(this._sources, entries.map((e) => ({ ...e, state: this._placeOf(e.entity, e.state) })));
     } catch (_err) {
       rows ||= [];
     }
@@ -313,6 +316,7 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
     const { act, arg } = el.dataset;
     if (act.startsWith("s-")) this._onSensors(act, arg, el.dataset);
     else if (act.startsWith("t-")) this._onAlarm(act, arg);
+    else if (act.startsWith("a-")) this._onActivity(act, arg);
     else if (act === "tab") {
       // From another tab, all of them: a filter left there would hide some
       if (this._tab !== arg) {
@@ -737,6 +741,11 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
     return `<div class="c o4"><div class="h">${this._e("f_detectors")}<small class="${tone}">${secEsc(text)}</small></div><div class="tiles">${tiles.join("")}</div></div>`;
   }
 
+  /** A state as this user may see it: a person's, without the name of the place when it is hidden. */
+  _placeOf(entity, state) {
+    return state && entity.startsWith("person.") && this._placesHidden() ? secHomeOrAway(state) : state;
+  }
+
   /** Where people are is for administrators only, and this user is not one: home or away, nothing more. */
   _placesHidden() {
     return !!this._inv?.settings?.people_admin_only && !this._hass?.user?.is_admin;
@@ -873,28 +882,6 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
 
   _detectorRow(d) {
     return this._tile({ name: d.name, act: "more", arg: d.entity, ...this._detectorParts(d, SECURITY_ALERT_KINDS.includes(d.kind)) });
-  }
-
-  _tab_activity() {
-    const rows = this._activity || [];
-    const groups = ["all", ...["openings", "alarm", "detectors", "people"].filter((g) => rows.some((e) => e.group === g))];
-    const filter = groups.includes(this._filter) ? this._filter : "all";
-    const chip = (act, arg, label, on) => `<button class="b${on ? " on" : ""}" aria-pressed="${on}" data-act="${act}" data-arg="${arg}">${this._e(label)}</button>`;
-    const bar = `<div class="bar">${groups.length > 2 ? groups.map((g) => chip("filter", g, `f_${g}`, g === filter)).join("") : ""}<span class="sp"></span>${chip("hours", 24, "d_24h", this._hours === 24)}${chip("hours", 168, "d_7d", this._hours === 168)}</div>`;
-    const now = Date.now();
-    const [today, yesterday] = [secDay(this._hass, now), secDay(this._hass, now - 86400000)];
-    let last = null;
-    let html = "";
-    for (const e of rows.filter((r) => filter === "all" || r.group === filter)) {
-      const d = secDay(this._hass, e.t);
-      if (d !== last) {
-        last = d;
-        const label = d === today ? this._t("today") : d === yesterday ? this._t("yesterday") : secDayName(this._hass, e.t);
-        html += `<div class="day">${secEsc(label)}</div>`;
-      }
-      html += this._eventRow(e);
-    }
-    return `<div class="c">${bar}<div>${html || `<div class="empty">${this._e(this._activity ? "no_activity" : "loading")}</div>`}</div></div>`;
   }
 
   _tab_settings(model) {

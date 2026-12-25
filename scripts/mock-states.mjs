@@ -48,7 +48,7 @@ export const inventory = {
   ],
   cameras: [camera("driveway", "Driveway", "drive"), camera("front_door", "Front door", "door"), camera("garden", "Garden", "garden", { privacy: "switch.garden_privacy" })],
   doorbells: [add("event.doorbell", "Doorbell", at(176), 176, { device_class: "doorbell" })],
-  people: [add("person.alex", "Alex", "home", 150), add("person.robin", "Robin", "not_home", 400), add("person.sam", "Sam", "home", 85)],
+  people: [add("person.alex", "Alex", "home", 303), add("person.robin", "Robin", "Work", 400), add("person.sam", "Sam", "home", 85)],
   settings: { show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
 };
 
@@ -61,16 +61,44 @@ export const logbook = [
   log(28, "lock.front_door", "unlocked"),
   log(84, "cover.garage_door", "open"),
   log(85, "person.sam", "home"),
-  log(150, "person.alex", "home"),
   log(176, "event.doorbell", at(176)),
   log(190, "lock.side_door", "locked"),
   log(191, "binary_sensor.side_door", "off"),
   log(194, "binary_sensor.side_door", "on"),
   log(300, "alarm_control_panel.home", "disarmed"),
-  log(400, "person.robin", "not_home"),
-  log(760, "alarm_control_panel.home", "armed_night"),
-  log(1290, "alarm_control_panel.home", "disarmed"),
+  log(302, "binary_sensor.front_door", "off"),
+  log(303, "binary_sensor.front_door", "on"),
+  log(303, "person.alex", "home"),
+  log(305, "binary_sensor.kitchen_door", "off"),
+  log(352, "binary_sensor.kitchen_door", "on"),
+  log(400, "person.robin", "Work"),
+  log(790, "alarm_control_panel.home", "armed_away"),
+  log(792, "binary_sensor.front_door", "off"),
+  log(793, "binary_sensor.front_door", "on"),
+  log(793, "person.alex", "not_home"),
+  log(795, "person.sam", "not_home"),
+  log(796, "person.robin", "not_home"),
+  log(840, "binary_sensor.bathroom_window", "off"),
+  log(872, "binary_sensor.bathroom_window", "on"),
+  log(900, "alarm_control_panel.home", "disarmed"),
+  log(1350, "alarm_control_panel.home", "armed_night"),
 ];
+// The six days before, much alike: the night, everyone out, a window or a door for a while
+const DAY = 1440;
+for (let d = 1; d < 7; d++) {
+  const back = d * DAY;
+  const shift = (d * 17) % 60;
+  logbook.push(
+    ...[[300 - shift, "disarmed"], [790 + shift, "armed_away"], [900 - shift, "disarmed"], [1350 - shift, "armed_night"]].map(([min, state]) => log(back + min, "alarm_control_panel.home", state)),
+    ...[[299 - shift, "home"], [793 + shift, "not_home"]].flatMap(([min, state]) => ["person.alex", "person.sam"].map((id) => log(back + min, id, state))),
+    log(back + 296 - shift, "binary_sensor.front_door", "off"),
+    log(back + 298 - shift, "binary_sensor.front_door", "on"),
+    log(back + 100 + shift, d % 2 ? "binary_sensor.kitchen_door" : "binary_sensor.bedroom_window", "off"),
+    log(back + 150 + 2 * shift, d % 2 ? "binary_sensor.kitchen_door" : "binary_sensor.bedroom_window", "on"),
+  );
+}
+/** The states before the first line of the logbook. */
+const before = { "alarm_control_panel.home": "disarmed", "person.alex": "home", "person.sam": "home", "person.robin": "home" };
 
 const change = (id, state, minutes) => ({ [id]: { ...states[id], state, last_changed: at(minutes), last_updated: at(minutes) } });
 /** Other evenings of the same home: everything closed, and a leak with the alarm set off. */
@@ -148,6 +176,13 @@ const POOL = ["14-10-00_14-52-00", "16-05-00_16-25-00"];
 const picture = (key) => scenarios.many[`camera.${key}`].attributes.entity_picture;
 /** What Home Assistant answers about the events and the recordings. */
 export const mockWS = (msg) => {
+  if (msg.type === "logbook/get_events") return logbook.filter((e) => e.when * 1000 >= Date.parse(msg.start_time));
+  if (msg.type === "history/history_during_period") {
+    // The state of each entity when the period starts
+    const start = Date.parse(msg.start_time) / 1000;
+    const last = (id) => logbook.filter((e) => e.entity_id === id && e.when <= start).sort((a, b) => b.when - a.when)[0]?.state || before[id];
+    return Object.fromEntries(msg.entity_ids.filter(last).map((id) => [id, [{ s: last(id), lu: start }]]));
+  }
   const [root, key] = /^media-source:\/\/media_source\/local\/(\w+)/.exec(msg.media_content_id) || [];
   if (msg.type === "frigate/events/get") return EVENTS.filter((e) => msg.cameras.includes(e.camera) && e.start_time >= msg.after && (!msg.before || e.start_time < msg.before));
   if (msg.type === "auth/sign_path") return { path: picture(EVENTS.find((e) => msg.path.includes(e.id)).camera) };
