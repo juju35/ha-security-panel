@@ -18,6 +18,7 @@ button { font:inherit; color:inherit; }
 .banner.many { --sp-clear:670px; }
 .banner::after { content:""; position:absolute; left:0; right:0; bottom:0; height:7px; background:linear-gradient(#a5cf6c 1px, #7fae4a 1px); }
 .banner .scene { position:absolute; z-index:1; right:min(0px, calc(100cqw - 522px - var(--sp-clear))); bottom:0; height:90px; width:780px; -webkit-mask-image:linear-gradient(to right, transparent 6%, #000 26%); mask-image:linear-gradient(to right, transparent 6%, #000 26%); }
+.scene svg { position:absolute; inset:0; width:100%; height:100%; }
 :host(.night) .scene .land { filter:brightness(.55) saturate(.8); } :host(.night) .banner::after { filter:brightness(.55) saturate(.8); } :host(.night) .scene .el { filter:brightness(.86); }
 .scene .shield.bad { animation:sp-beat 1.2s ease-in-out infinite; }
 .scene .flash { animation:sp-flash .8s ease-in-out infinite; }

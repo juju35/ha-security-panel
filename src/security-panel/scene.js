@@ -63,5 +63,8 @@ const SEC_GARDENS = [secGarden(false), secGarden(true)];
  * in this home); `alert`: the family of the detector that has raised one (smoke or leak); `triggered`: the alarm is ringing;
  * `screen`: the keypad's text; `cameras`: true for each one that films; `doorbell`.
  */
-export const secSceneSvg = (m) =>
-  `<svg class="scene" viewBox="0 0 780 90" aria-hidden="true"><defs>${SEC_SCENE_DEFS}</defs>${m.night ? SEC_NIGHT_SKY : ""}<g class="land">${SEC_GARDENS[m.night ? 1 : 0]}</g>${m.night ? SEC_WINDOWS : ""}<g class="el">${secAt(secTabElement(m), 258, 83, 0.97)}</g></svg>`;
+export const secSceneSvg = (m) => {
+  // A picture per layer: Safari ignores a filter on a part of an SVG, and the night dims the garden more than the element
+  const layer = (name, svg) => `<svg class="${name}" viewBox="0 0 780 90">${svg}</svg>`;
+  return `<div class="scene" aria-hidden="true">${layer("sky", `<defs>${SEC_SCENE_DEFS}</defs>${m.night ? SEC_NIGHT_SKY : ""}`)}${layer("land", SEC_GARDENS[m.night ? 1 : 0])}${layer("lit", m.night ? SEC_WINDOWS : "")}${layer("el", secAt(secTabElement(m), 258, 83, 0.97))}</div>`;
+};
