@@ -5,6 +5,8 @@
 ### Features
 - **Sensors**, redrawn: **To close** first, with what is open and its button, then compact tiles **by type or by room** (kept in the browser; by room, what is open is in its room too).
 - **The options of a sensor in the alarm at its side**: a tile opens them on the right, over the page on a phone, and the list no longer moves. Its delay and its groups are there; the tile keeps its state, its modes and *Blocks arming*. For a sensor that is not in the alarm, the same place adds it. Escape closes it.
+- **Activity**, redrawn. The last 24 hours on a **timeline**, a line per thing: the alarm armed, who was home, what was open and for how long, the doorbell. Under it, the lines that go together are one **moment**: a door and its lock, or someone's return with the door and the alarm; pressed, it says each of its changes with its time, and a bar of the timeline leads to its moment. At its side, what is **still open**, and the numbers of the period.
+- **7 days** has a line per day, the alarm armed under what was open; a day shows its moments.
 - **Location of people for administrators only**, in Settings, off by default: the other users see who is home or away, without the name of the place, and a click on a person no longer opens their location. It hides it in the panel; Home Assistant's own pages, such as the map, still show it.
 
 ## 2.1.0 - 2026-12-25

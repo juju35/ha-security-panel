@@ -169,7 +169,7 @@ test("without Alarmo, or for a user who is not an administrator: the rows alone,
 });
 
 test("a row unfolded, edited, saved; refused, it keeps what was edited", async () => {
-  const { el, posts, body, click, said } = await panel();
+  const { el, posts, body, click } = await panel();
   await click("s-open", WINDOW);
   assert.match(body(), /data-act="s-save"[^>]* disabled/);
   await click("s-switch", WINDOW, { f: "auto_bypass" });

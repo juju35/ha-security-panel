@@ -21,6 +21,8 @@ export const shots = [
   { file: "panel-alarm-notifications", tab: "alarm", width: 1200, click: ['[data-act="t-view"][data-arg="notifications"]', '.hit[data-arg="n:1"]'] },
   { file: "panel-overview-all", tab: "overview", width: 1200, scenario: "many" },
   { file: "panel-activity", tab: "activity", width: 1200 },
+  { file: "panel-activity-week", tab: "activity", width: 1200, click: '[data-act="hours"][data-arg="168"]' },
+  { file: "panel-activity-phone", tab: "activity", width: 390, height: 844 },
   { file: "panel-settings", tab: "settings", width: 1200 },
   { file: "panel-phone", tab: "overview", width: 390, height: 844 },
   { file: "panel-phone-tall", tab: "overview", width: 390, height: 520, phone: "tall" },

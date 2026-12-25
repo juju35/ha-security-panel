@@ -3,6 +3,7 @@
 import "./core.js";
 import "./model.js";
 import "./activity.js";
+import "./moments.js";
 import "./scene-parts.js";
 import "./scene.js";
 import "./styles.js";
@@ -24,11 +25,13 @@ import "./camera/recordings-all.js";
 import "./alarm.js";
 import "./sensors.js";
 import "./alarm-tab.js";
+import "./activity-tab.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { SECURITY_LANGS, SECURITY_PANEL_EN, SECURITY_PANEL_VERSION, SECURITY_TABS, secDuration, secT } from "./core.js";
 export { SECURITY_MODES, secBadge, secModel, secModes, secPlan } from "./model.js";
 export { secActivity, secActivitySources, secHomeOrAway } from "./activity.js";
+export { secDayStart, secMoments, secSpans, secSummary } from "./moments.js";
 export { secPhone } from "./phone.js";
 export { secSceneSvg } from "./scene.js";
 export { hcDuration, hcFetchEvents, hcLabelGroup, hcLabelName } from "./camera/events.js";
