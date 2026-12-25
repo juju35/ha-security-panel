@@ -264,12 +264,19 @@ export class SecurityPanel extends HTMLElement {
     return [...model.locks, ...model.openings].find((i) => i.entity === id)?.open === false;
   }
 
+  /** Shown at once: on a slow connection, a second choice made before the answer adds to the first one. */
   async _setting(key, value) {
+    const before = this._inv.settings;
+    const mine = { ...before, [key]: value };
+    this._inv = { ...this._inv, settings: mine };
+    this._render();
     try {
       const res = await this._hass.callWS({ type: "security_panel/update_settings", [key]: value });
-      this._inv = { ...this._inv, settings: res.settings };
+      // Changed again meanwhile: that answer is the one to wait for
+      if (this._inv.settings === mine) this._inv = { ...this._inv, settings: res.settings };
       window.dispatchEvent(new CustomEvent("security-panel-settings"));
     } catch (err) {
+      if (this._inv.settings === mine) this._inv = { ...this._inv, settings: before };
       this._fire("hass-notification", { message: this._t("error", { error: err?.message || String(err) }) });
     }
     this._render();

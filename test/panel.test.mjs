@@ -189,6 +189,27 @@ test("settings: a camera chosen for a place, swapped with the one it had", async
   assert.deepEqual(pick("0", "").overview_cameras, ["", "", "camera.garden"]);
 });
 
+test("settings: two places chosen before the first answer are both kept; a refused one goes back", async () => {
+  const waiting = [];
+  const saved = (msg) => ({ settings: { ...inventory.settings, overview_cameras: msg.overview_cameras } });
+  const { el, calls } = await panel({ inv: chosen([]), st: street, answers: { "security_panel/update_settings": (msg) => new Promise((ok, no) => waiting.push({ ok: () => ok(saved(msg)), no: () => no(new Error("no")) })) } });
+  const pick = (place, value) => el._onChange({ composedPath: () => [{ dataset: { place }, value }] });
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  pick("0", "camera.garden");
+  assert.deepEqual(el._chosenCameras(el._model()), ["camera.garden", "", ""], "shown at once");
+  pick("1", "camera.street");
+  assert.deepEqual(calls.at(-1).overview_cameras, ["camera.garden", "camera.street", ""]);
+  waiting[0].ok();
+  await settle();
+  assert.deepEqual(el._chosenCameras(el._model()), ["camera.garden", "camera.street", ""], "the first answer does not undo the second choice");
+  waiting[1].ok();
+  await settle();
+  pick("2", "camera.driveway");
+  waiting[2].no();
+  await settle();
+  assert.deepEqual(el._chosenCameras(el._model()), ["camera.garden", "camera.street", ""]);
+});
+
 test("settings: the cameras of the overview, only when there is a choice, their names escaped", async () => {
   const bad = await panel({ inv: chosen([], { name: '"><img src=x>', area: "<b>" }), st: street });
   assert.doesNotMatch(bad.body("settings"), /<img src=x|<b>"|· <b>/);
