@@ -1,7 +1,7 @@
 // The Sensors tab: its rows, what Alarmo makes of them, what is written to Alarmo, and who may do so.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alarmo, inventory, NOW, states } from "../scripts/mock-states.mjs";
+import { alarmo, inventory, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { lib } from "./load.mjs";
 
 Date.now = () => NOW;
@@ -120,12 +120,43 @@ test("a new sensor starts as in Alarmo's editor; a group needs a name and two se
 test("the tab with Alarmo: what blocks, what is not in the alarm, the filters", async () => {
   const { body, click } = await panel();
   assert.match(body(), /Closed and locked/);
-  assert.equal(body().match(/class="chip warn wide"/g).length, 2);
+  assert.equal(body().match(/class="tag w"/g).length, 2);
   assert.match(body(), /Not in the alarm/);
   assert.match(body(), /Perimeter/);
   await click("s-filter", "locks");
   assert.equal(body().match(/class="t row/g).length, 2);
   assert.doesNotMatch(body(), /data-act="s-gnew"/);
+});
+
+test("what is open is first; by room, it is in its room too", async () => {
+  const { body, click } = await panel();
+  const cards = () => [...body().matchAll(/<div class="h">([^<]*)</g)].map((m) => m[1]);
+  assert.deepEqual(cards(), ["To close", "Doors", "Windows", "Detectors", "Sensor groups"]);
+  assert.equal(body().match(/<b>Garage door</g).length, 1);
+  await click("s-by", "room");
+  assert.deepEqual(cards().slice(0, 4), ["To close", "Bathroom", "Bedroom", "Entrance"]);
+  assert.equal(body().match(/<b>Garage door</g).length, 2);
+  assert.match(body(), /Garage<span class="views"><small class="warn">1 open</);
+  await click("s-filter", "close");
+  assert.deepEqual(cards(), ["To close"]);
+  // Everything closed: no such card, and no choice where no sensor has a room
+  const calm = await panel({ st: scenarios.closed, inv: { ...inventory, ...Object.fromEntries(["openings", "locks", "detectors"].map((k) => [k, inventory[k].map((i) => ({ ...i, area: null }))])) } });
+  assert.doesNotMatch(calm.body(), /To close|data-act="s-by"/);
+});
+
+test("the panel at the side: one sensor at a time, and how to put in the alarm one that is not", async () => {
+  const { el, posts, body, click } = await panel();
+  assert.doesNotMatch(body(), /class="c side"/);
+  await click("s-open", WINDOW);
+  assert.match(body(), /class="c side" aria-label="Bathroom window"/);
+  await click("s-open", "+binary_sensor.office_window");
+  assert.match(body(), /class="c side" aria-label="Office window"/);
+  assert.doesNotMatch(body(), /data-act="s-save"/);
+  await click("s-add", "binary_sensor.office_window");
+  assert.equal(posts[0][2].entity_id, "binary_sensor.office_window");
+  await click("s-open", WINDOW);
+  el._onKey({ key: "Escape" });
+  assert.doesNotMatch(body(), /class="c side"/);
 });
 
 test("without Alarmo, or for a user who is not an administrator: the rows alone, and nothing asked of Alarmo", async () => {

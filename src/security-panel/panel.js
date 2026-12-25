@@ -397,7 +397,11 @@ export class SecurityPanel extends SecAlarmTab(SecSensorsTab(HTMLElement)) {
   }
 
   _onKey(ev) {
-    if (!this._dlg) return;
+    if (!this._dlg) {
+      const picked = ev.key === "Escape" && this._tab === "sensors" && [...this._sOpen].find((id) => !id.includes(":"));
+      if (picked) this._onSensors("s-open", picked, {});
+      return;
+    }
     if (ev.key === "Tab") {
       // The keyboard stays in the dialog, from its last control back to its first
       const all = [...this.shadowRoot.querySelectorAll(".ask input, .ask button:not(:disabled)")];
