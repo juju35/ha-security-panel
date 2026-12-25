@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Features
-- **Alarm** tab, for the administrators of a home with Alarmo, in three views. **Modes**: the modes of each area and their delays, the areas, the master alarm, what happens after an alarm, MQTT. **Codes**: when a code is asked, its format, and the users with their rights and areas. **Notifications**: who is told, when and with which message, and the actions on a siren, a light, a lock or a cover. Deleting asks first and says what goes with it.
-- **Leave out whole areas, floors and integrations**, in **Configure**, besides single entities: the garage, the outbuildings, or the doors and locks of a car. The list has the integrations of what the panel shows; a camera also read by Frigate stays when only Frigate is left out (#19).
-
 ## 2.1.0 - 2026-12-25
 
 ### Features
@@ -13,6 +7,8 @@
 - **Alarmo's sensors in the same rows**, for administrators: the modes each one watches in, its delay and its groups, and *Blocks arming* when it keeps the alarm from arming. Unfolded, a row has all its options in the alarm; **Add** puts a sensor in the alarm, and **Sensor groups** are created and edited under the detectors. Without Alarmo, nothing of it shows.
 - **A header for each tab**: the house and its garden, and in front of them what the tab is about, as it is now: the shield, the openings and the detectors, the cameras that film, the activity, the settings. The siren takes the first place while the alarm is ringing, a leak or a smoke detector while it is in alert.
 - On a phone, the *Tall* header is 134 px high (118 before), with the picture of the tab whole under the title.
+- **Alarm** tab, for the administrators of a home with Alarmo, in three views. **Modes**: the modes of each area and their delays, the areas, the master alarm, what happens after an alarm, MQTT. **Codes**: when a code is asked, its format, and the users with their rights and areas. **Notifications**: who is told, when and with which message, and the actions on a siren, a light, a lock or a cover. Deleting asks first and says what goes with it.
+- **Leave out whole areas, floors and integrations**, in **Configure**, besides single entities: the garage, the outbuildings, or the doors and locks of a car. The list has the integrations of what the panel shows; a camera also read by Frigate stays when only Frigate is left out (#19).
 
 ## 2.0.0 - 2026-12-25
 
