@@ -48,7 +48,7 @@ them all by itself, whatever their brand.
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
-- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, HD / SD, lamp, siren and privacy when they have them
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them
 - **Detectors**: smoke, carbon monoxide, gas, water leaks, tampering and motion; an alert turns the panel red; low batteries are noted
 - **Activity**: openings, locks, alarm, detectors, doorbell and people, over 24 hours or 7 days
 - **Sidebar badge**: how many things are still open, red during an alert, on every page of Home Assistant
@@ -196,6 +196,8 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 - **Leaving** arms away, **Going to bed** arms night (home when the alarm has no night mode); an alarm already armed is left as it is. The panel waits, open, for what it closes: closing or cancelling it before the end leaves the alarm as it is
 - A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
 - Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise; they stop when they are off screen
+- A tap on a camera opens it fullscreen, a second one leaves it. **Zoom**: pinch with two fingers or on a trackpad, or double-tap a point for 2.5×, up to 5×; one finger or the mouse then moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image. The zoom is digital: HD shows more detail
+- Fullscreen plays in **HD**, whatever the HD / SD switch of the Cameras tab says, with a switch of its own for that camera alone. A Tapo camera has a single stream for everyone: its **Stream quality** is changed for the time of the fullscreen, then put back
 - The activity comes from Home Assistant's [logbook](https://www.home-assistant.io/integrations/logbook/), or its history without it
 - **This is not an alarm system**: it shows and drives yours. For smoke and carbon monoxide, trust the siren of your detectors
 

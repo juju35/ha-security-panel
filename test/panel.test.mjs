@@ -366,3 +366,85 @@ test("phones: the header is drawn up to the screen's edges, taller when chosen",
     globalThis.getComputedStyle = before;
   }
 });
+
+/** A camera wall fed with `cams`, and one of its tiles, without a page. */
+const wall = (cam, { full = false, st = {}, config = {} } = {}) => {
+  const Wall = defined_elements.get("sp-camera-wall");
+  const el = Object.create(Wall.prototype);
+  const calls = [];
+  const log = [];
+  const tile = { _cam: cam, _hd: false, _stream: {}, classList: { contains: () => false, remove() {} }, querySelector: () => null };
+  Object.assign(el, { _config: { fullscreen_quality: "hd", ...config }, _hass: { states: st, callService: async (d, s, data) => calls.push([data.entity_id, data.option]) } });
+  el._fullscreen = () => full;
+  el._frigateSource = (_cam, hd) => (hd ? "main" : "sub");
+  el._toggleFullscreen = () => log.push("full");
+  el._syncTiles = () => {};
+  tile._zoom = { moved: false, toggle: (x, y) => log.push(["zoom", x, y]) };
+  return { el, tile, calls, log, set: (v) => { full = v; } };
+};
+
+test("cameras: fullscreen in HD, its own switch, and the panel's stream on the way out", () => {
+  const { el, tile, set } = wall({ camera: "camera.a_hd", sd: "camera.a_sd" });
+  el._pickStream(tile);
+  assert.equal(tile._entity, "camera.a_sd");
+  set(true);
+  el._pickStream(tile, true);
+  assert.deepEqual([tile._entity, tile._stream.frigate, tile._keepSound], ["camera.a_hd", "main", true]);
+  el._pickQuality(tile, "sd");
+  assert.equal(tile._entity, "camera.a_sd");
+  set(false);
+  tile._pick = null;
+  el._pickStream(tile, true);
+  assert.equal(tile._entity, "camera.a_sd");
+});
+
+test("cameras: a camera with a quality select of its own gets it back after fullscreen", () => {
+  const id = "select.a_stream_quality";
+  const { el, tile, calls } = wall({ camera: "camera.a", quality: id }, { full: true, st: { [id]: { state: "sd" } } });
+  el._fullQuality(tile, true);
+  el._fullQuality(tile, true);
+  el._fullQuality(tile, false);
+  el._fullQuality(tile, false);
+  assert.deepEqual(calls, [[id, "hd"], [id, "sd"]]);
+  // Already in HD, or unavailable: left alone
+  for (const state of ["hd", "unavailable"]) {
+    const w = wall({ camera: "camera.a", quality: id }, { full: true, st: { [id]: { state } } });
+    w.el._fullQuality(w.tile, true);
+    w.el._fullQuality(w.tile, false);
+    assert.deepEqual(w.calls, []);
+  }
+});
+
+test("cameras: one tap opens fullscreen, two zoom in, the end of a drag does nothing, the keyboard does not wait", async () => {
+  const { el, tile, log } = wall({ camera: "camera.a" });
+  const tap = (detail = 1) => el._tapImage(tile, { type: "click", detail, clientX: 3, clientY: 4 });
+  const later = () => new Promise((r) => setTimeout(r, 320));
+  tap();
+  assert.deepEqual(log, []);
+  await later();
+  tap();
+  tap(2);
+  await later();
+  assert.deepEqual(log.splice(0), ["full", ["zoom", 3, 4]]);
+  tile._zoom.moved = true;
+  tap();
+  await later();
+  assert.deepEqual(log, []);
+  tap(0);
+  assert.deepEqual(log, ["full"]);
+});
+
+test("zoom: on the point tapped, never a gap at the edges, five times at most, and back", () => {
+  const box = { offsetLeft: 0, offsetTop: 0, offsetWidth: 400, offsetHeight: 200, style: {} };
+  const tile = { addEventListener() {}, clientWidth: 400, clientHeight: 200, classList: { toggle() {}, add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+  let shown;
+  const zoom = new lib.HcTileZoom(tile, box, { full: () => false, changed: (k) => { shown = k; }, gesture() {} });
+  zoom.toggle(0, 0);
+  assert.equal(box.style.transform, "translate(0.00px, 0.00px) scale(2.5000)");
+  zoom._zoomAt(9, 400, 200);
+  assert.equal(shown, 5);
+  zoom._pan(-9999, -9999);
+  assert.equal(box.style.transform, "translate(-1600.00px, -800.00px) scale(5.0000)");
+  zoom.toggle(10, 10);
+  assert.deepEqual([shown, box.style.transform], [1, ""]);
+});

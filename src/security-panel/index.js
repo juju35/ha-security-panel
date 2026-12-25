@@ -12,6 +12,7 @@ import "./camera/helpers.js";
 import "./camera/entity-discovery.js";
 import "./camera/frigate.js";
 import "./camera/styles.js";
+import "./camera/zoom.js";
 import "./camera/wall.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
@@ -20,4 +21,5 @@ export { SECURITY_MODES, secBadge, secModel, secModes, secPlan } from "./model.j
 export { secActivity, secActivitySources } from "./activity.js";
 export { secPhone } from "./phone.js";
 export { secSceneSvg } from "./scene.js";
+export { HcTileZoom } from "./camera/zoom.js";
 export { SecurityPanel } from "./panel.js";

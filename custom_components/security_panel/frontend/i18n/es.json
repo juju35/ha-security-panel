@@ -171,6 +171,7 @@
   "cam_sound_on": "Activar sonido",
   "cam_sound_off": "Silenciar",
   "cam_unavailable": "No disponible",
+  "cam_zoom_reset": "Volver a la imagen completa",
   "cam_move_left": "Izquierda",
   "cam_move_right": "Derecha",
   "cam_move_up": "Arriba",

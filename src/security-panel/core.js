@@ -195,6 +195,7 @@ export const SECURITY_PANEL_EN = {
   cam_sound_on: "Unmute",
   cam_sound_off: "Mute",
   cam_unavailable: "Unavailable",
+  cam_zoom_reset: "Back to the whole image",
   cam_move_left: "Left",
   cam_move_right: "Right",
   cam_move_up: "Up",

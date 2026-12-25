@@ -48,8 +48,9 @@ export function hcEsc(s) {
   );
 }
 
-// Defaults of a wall's configuration (the HD / SD options of a `quality_entity`)
-export const HC_DEFAULTS = { hd_option: 'HD', sd_option: 'SD' };
+// Defaults of a wall's configuration: the HD / SD options of a `quality_entity`, and the stream of a camera in
+// fullscreen (hd, sd, or same: the grid's)
+export const HC_DEFAULTS = { hd_option: 'HD', sd_option: 'SD', fullscreen_quality: 'hd' };
 
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
 // PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
