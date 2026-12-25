@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Hovedalarm",
           "shutters": "Tæl rulleskodder som åbninger",
-          "excluded": "Enheder, der udelades"
+          "excluded": "Enheder, der udelades",
+          "excluded_areas": "Områder, der udelades",
+          "excluded_floors": "Etager, der udelades",
+          "excluded_integrations": "Integrationer, der udelades"
         },
         "data_description": {
           "alarm": "Alarmen, som panelet viser og slår til, hvis der er flere. Tom: den første, der findes.",
           "shutters": "En åben rulleskodde tæller så som noget, der stadig er åbent.",
-          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent."
+          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent.",
+          "excluded_areas": "Alt i disse områder, for eksempel garagen.",
+          "excluded_floors": "Alle områder på disse etager.",
+          "excluded_integrations": "Alt, hvad disse integrationer leverer, for eksempel en bils døre og låse."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Hovedalarm",
           "shutters": "Tæl rulleskodder som åbninger",
-          "excluded": "Enheder, der udelades"
+          "excluded": "Enheder, der udelades",
+          "excluded_areas": "Områder, der udelades",
+          "excluded_floors": "Etager, der udelades",
+          "excluded_integrations": "Integrationer, der udelades"
         },
         "data_description": {
           "alarm": "Alarmen, som panelet viser og slår til, hvis der er flere. Tom: den første, der findes.",
           "shutters": "En åben rulleskodde tæller så som noget, der stadig er åbent.",
-          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent."
+          "excluded": "Vises og tælles aldrig, for eksempel et vindue, der altid er åbent.",
+          "excluded_areas": "Alt i disse områder, for eksempel garagen.",
+          "excluded_floors": "Alle områder på disse etager.",
+          "excluded_integrations": "Alt, hvad disse integrationer leverer, for eksempel en bils døre og låse."
         }
       }
     }

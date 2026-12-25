@@ -4,6 +4,7 @@ import pytest
 from homeassistant.auth.permissions import PolicyPermissions
 from homeassistant.auth.permissions.models import PermissionLookup
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -12,6 +13,9 @@ from custom_components.security_panel.const import (
     CONF_ADMIN_ONLY,
     CONF_ALARM,
     CONF_EXCLUDED,
+    CONF_EXCLUDED_AREAS,
+    CONF_EXCLUDED_FLOORS,
+    CONF_EXCLUDED_INTEGRATIONS,
     CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
     CONF_RECORDINGS,
@@ -50,9 +54,9 @@ async def test_config_flow_single_entry(hass: HomeAssistant):
     assert result["type"] == "create_entry"
     assert result["options"] == {
         **DEFAULTS,
+        **SOURCE_DEFAULTS,
         CONF_ALARM: "alarm_control_panel.home",
         CONF_SHUTTERS: True,
-        CONF_EXCLUDED: [],
     }
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] == "abort"
@@ -71,6 +75,20 @@ async def test_options_flow_keeps_the_settings_and_clears_the_alarm(hass: HomeAs
     assert entry.options["show_people"] is False
     assert entry.options[CONF_ALARM] == ""
     assert entry.options[CONF_EXCLUDED] == ["lock.door"]
+
+
+async def test_options_flow_offers_the_integrations_by_name(hass: HomeAssistant, entry: MockConfigEntry):
+    """One left out stays in the list once removed from Home Assistant, to be taken off it."""
+    er.async_get(hass).async_get_or_create("lock", "demo", "back", suggested_object_id="back")
+    hass.states.async_set("lock.back", "locked")
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_EXCLUDED_INTEGRATIONS: ["gone"]})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    field = result["data_schema"].schema[CONF_EXCLUDED_INTEGRATIONS]
+    assert field.config["options"] == [{"value": "demo", "label": "Demo"}, {"value": "gone", "label": "gone"}]
+    chosen = {CONF_EXCLUDED_AREAS: ["garage"], CONF_EXCLUDED_FLOORS: ["upstairs"], CONF_EXCLUDED_INTEGRATIONS: ["demo"]}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_SHUTTERS: False, **chosen})
+    assert result["type"] == "create_entry"
+    assert {key: entry.options[key] for key in chosen} == chosen
 
 
 async def test_panel_in_the_sidebar(hass: HomeAssistant, entry: MockConfigEntry, stub_frontend):

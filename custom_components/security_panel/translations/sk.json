@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Hlavný alarm",
           "shutters": "Počítať rolety ako otvory",
-          "excluded": "Vynechané entity"
+          "excluded": "Vynechané entity",
+          "excluded_areas": "Vynechané oblasti",
+          "excluded_floors": "Vynechané poschodia",
+          "excluded_integrations": "Vynechané integrácie"
         },
         "data_description": {
           "alarm": "Alarm, ktorý panel zobrazuje a aktivuje, ak ich je viac. Prázdne: prvý nájdený.",
           "shutters": "Otvorená roleta sa potom počíta ako niečo stále otvorené.",
-          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno."
+          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno.",
+          "excluded_areas": "Všetko v týchto oblastiach, napríklad v garáži.",
+          "excluded_floors": "Všetky oblasti týchto poschodí.",
+          "excluded_integrations": "Všetko, čo tieto integrácie prinášajú, napríklad dvere a zámky auta."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Hlavný alarm",
           "shutters": "Počítať rolety ako otvory",
-          "excluded": "Vynechané entity"
+          "excluded": "Vynechané entity",
+          "excluded_areas": "Vynechané oblasti",
+          "excluded_floors": "Vynechané poschodia",
+          "excluded_integrations": "Vynechané integrácie"
         },
         "data_description": {
           "alarm": "Alarm, ktorý panel zobrazuje a aktivuje, ak ich je viac. Prázdne: prvý nájdený.",
           "shutters": "Otvorená roleta sa potom počíta ako niečo stále otvorené.",
-          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno."
+          "excluded": "Nikdy sa nezobrazia ani nepočítajú, napríklad vždy otvorené okno.",
+          "excluded_areas": "Všetko v týchto oblastiach, napríklad v garáži.",
+          "excluded_floors": "Všetky oblasti týchto poschodí.",
+          "excluded_integrations": "Všetko, čo tieto integrácie prinášajú, napríklad dvere a zámky auta."
         }
       }
     }

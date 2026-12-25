@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Hlavní alarm",
           "shutters": "Počítat rolety jako otvory",
-          "excluded": "Vynechané entity"
+          "excluded": "Vynechané entity",
+          "excluded_areas": "Vynechané oblasti",
+          "excluded_floors": "Vynechaná podlaží",
+          "excluded_integrations": "Vynechané integrace"
         },
         "data_description": {
           "alarm": "Alarm, který panel zobrazuje a zastřežuje, pokud jich je více. Prázdné: první nalezený.",
           "shutters": "Otevřená roleta se pak počítá jako něco stále otevřeného.",
-          "excluded": "Nikdy se nezobrazí ani nepočítají, například vždy otevřené okno."
+          "excluded": "Nikdy se nezobrazí ani nepočítají, například vždy otevřené okno.",
+          "excluded_areas": "Vše v těchto oblastech, například v garáži.",
+          "excluded_floors": "Všechny oblasti těchto podlaží.",
+          "excluded_integrations": "Vše, co tyto integrace přinášejí, například dveře a zámky auta."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Hlavní alarm",
           "shutters": "Počítat rolety jako otvory",
-          "excluded": "Vynechané entity"
+          "excluded": "Vynechané entity",
+          "excluded_areas": "Vynechané oblasti",
+          "excluded_floors": "Vynechaná podlaží",
+          "excluded_integrations": "Vynechané integrace"
         },
         "data_description": {
           "alarm": "Alarm, který panel zobrazuje a zastřežuje, pokud jich je více. Prázdné: první nalezený.",
           "shutters": "Otevřená roleta se pak počítá jako něco stále otevřeného.",
-          "excluded": "Nikdy se nezobrazí ani nepočítají, například vždy otevřené okno."
+          "excluded": "Nikdy se nezobrazí ani nepočítají, například vždy otevřené okno.",
+          "excluded_areas": "Vše v těchto oblastech, například v garáži.",
+          "excluded_floors": "Všechny oblasti těchto podlaží.",
+          "excluded_integrations": "Vše, co tyto integrace přinášejí, například dveře a zámky auta."
         }
       }
     }

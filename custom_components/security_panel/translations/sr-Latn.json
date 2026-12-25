@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Glavni alarm",
           "shutters": "Računaj roletne kao otvore",
-          "excluded": "Entiteti koji se izostavljaju"
+          "excluded": "Entiteti koji se izostavljaju",
+          "excluded_areas": "Prostorije koje se izostavljaju",
+          "excluded_floors": "Spratovi koji se izostavljaju",
+          "excluded_integrations": "Integracije koje se izostavljaju"
         },
         "data_description": {
           "alarm": "Alarm koji panel prikazuje i aktivira ako ih ima više. Prazno: prvi pronađeni.",
           "shutters": "Otvorena roletna se tada računa kao nešto još otvoreno.",
-          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor."
+          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor.",
+          "excluded_areas": "Sve u ovim prostorijama, na primer u garaži.",
+          "excluded_floors": "Sve prostorije ovih spratova.",
+          "excluded_integrations": "Sve što ove integracije donose, na primer vrata i brave automobila."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Glavni alarm",
           "shutters": "Računaj roletne kao otvore",
-          "excluded": "Entiteti koji se izostavljaju"
+          "excluded": "Entiteti koji se izostavljaju",
+          "excluded_areas": "Prostorije koje se izostavljaju",
+          "excluded_floors": "Spratovi koji se izostavljaju",
+          "excluded_integrations": "Integracije koje se izostavljaju"
         },
         "data_description": {
           "alarm": "Alarm koji panel prikazuje i aktivira ako ih ima više. Prazno: prvi pronađeni.",
           "shutters": "Otvorena roletna se tada računa kao nešto još otvoreno.",
-          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor."
+          "excluded": "Nikad prikazani ni računati, na primer uvek otvoren prozor.",
+          "excluded_areas": "Sve u ovim prostorijama, na primer u garaži.",
+          "excluded_floors": "Sve prostorije ovih spratova.",
+          "excluded_integrations": "Sve što ove integracije donose, na primer vrata i brave automobila."
         }
       }
     }

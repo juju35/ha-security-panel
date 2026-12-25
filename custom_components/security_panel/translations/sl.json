@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Glavni alarm",
           "shutters": "Štej rolete kot odprtine",
-          "excluded": "Izpuščene entitete"
+          "excluded": "Izpuščene entitete",
+          "excluded_areas": "Izpuščena območja",
+          "excluded_floors": "Izpuščena nadstropja",
+          "excluded_integrations": "Izpuščene integracije"
         },
         "data_description": {
           "alarm": "Alarm, ki ga plošča prikazuje in vklaplja, če jih je več. Prazno: prvi najdeni.",
           "shutters": "Odprta roleta potem šteje za nekaj še odprtega.",
-          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno."
+          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno.",
+          "excluded_areas": "Vse v teh območjih, na primer v garaži.",
+          "excluded_floors": "Vsa območja teh nadstropij.",
+          "excluded_integrations": "Vse, kar prinašajo te integracije, na primer vrata in ključavnice avtomobila."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Glavni alarm",
           "shutters": "Štej rolete kot odprtine",
-          "excluded": "Izpuščene entitete"
+          "excluded": "Izpuščene entitete",
+          "excluded_areas": "Izpuščena območja",
+          "excluded_floors": "Izpuščena nadstropja",
+          "excluded_integrations": "Izpuščene integracije"
         },
         "data_description": {
           "alarm": "Alarm, ki ga plošča prikazuje in vklaplja, če jih je več. Prazno: prvi najdeni.",
           "shutters": "Odprta roleta potem šteje za nekaj še odprtega.",
-          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno."
+          "excluded": "Nikoli prikazane ali štete, na primer vedno odprto okno.",
+          "excluded_areas": "Vse v teh območjih, na primer v garaži.",
+          "excluded_floors": "Vsa območja teh nadstropij.",
+          "excluded_integrations": "Vse, kar prinašajo te integracije, na primer vrata in ključavnice avtomobila."
         }
       }
     }

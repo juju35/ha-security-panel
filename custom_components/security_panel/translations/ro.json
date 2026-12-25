@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Alarma principală",
           "shutters": "Numără rulourile ca deschideri",
-          "excluded": "Entități de ignorat"
+          "excluded": "Entități de ignorat",
+          "excluded_areas": "Zone de ignorat",
+          "excluded_floors": "Etaje de ignorat",
+          "excluded_integrations": "Integrări de ignorat"
         },
         "data_description": {
           "alarm": "Alarma pe care panoul o afișează și o armează, dacă sunt mai multe. Gol: prima găsită.",
           "shutters": "Un rulou deschis contează atunci ca ceva încă deschis.",
-          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă."
+          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă.",
+          "excluded_areas": "Tot ce se află în aceste zone, de exemplu garajul.",
+          "excluded_floors": "Toate zonele acestor etaje.",
+          "excluded_integrations": "Tot ce aduc aceste integrări, de exemplu ușile și încuietorile unei mașini."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Alarma principală",
           "shutters": "Numără rulourile ca deschideri",
-          "excluded": "Entități de ignorat"
+          "excluded": "Entități de ignorat",
+          "excluded_areas": "Zone de ignorat",
+          "excluded_floors": "Etaje de ignorat",
+          "excluded_integrations": "Integrări de ignorat"
         },
         "data_description": {
           "alarm": "Alarma pe care panoul o afișează și o armează, dacă sunt mai multe. Gol: prima găsită.",
           "shutters": "Un rulou deschis contează atunci ca ceva încă deschis.",
-          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă."
+          "excluded": "Niciodată afișate sau numărate, de exemplu o fereastră mereu deschisă.",
+          "excluded_areas": "Tot ce se află în aceste zone, de exemplu garajul.",
+          "excluded_floors": "Toate zonele acestor etaje.",
+          "excluded_integrations": "Tot ce aduc aceste integrări, de exemplu ușile și încuietorile unei mașini."
         }
       }
     }

@@ -40,11 +40,21 @@ TITLES: Final = {
 }
 
 # Options of the entry, in the options flow: the alarm shown first (empty: the first one found), the roller shutters
-# counted as openings, and the entities left out
+# counted as openings, and what is left out: entities, whole areas and floors, everything of an integration
 CONF_ALARM: Final = "alarm"
 CONF_SHUTTERS: Final = "shutters"
 CONF_EXCLUDED: Final = "excluded"
-SOURCE_DEFAULTS: Final = {CONF_ALARM: "", CONF_SHUTTERS: False, CONF_EXCLUDED: []}
+CONF_EXCLUDED_AREAS: Final = "excluded_areas"
+CONF_EXCLUDED_FLOORS: Final = "excluded_floors"
+CONF_EXCLUDED_INTEGRATIONS: Final = "excluded_integrations"
+SOURCE_DEFAULTS: Final = {
+    CONF_ALARM: "",
+    CONF_SHUTTERS: False,
+    CONF_EXCLUDED: [],
+    CONF_EXCLUDED_AREAS: [],
+    CONF_EXCLUDED_FLOORS: [],
+    CONF_EXCLUDED_INTEGRATIONS: [],
+}
 
 # Settings (also options of the entry), changed in the panel's Settings tab
 CONF_ADMIN_ONLY: Final = "admin_only"

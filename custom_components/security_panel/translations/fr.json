@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Alarme principale",
           "shutters": "Compter les volets roulants comme des ouvertures",
-          "excluded": "Entités à ignorer"
+          "excluded": "Entités à ignorer",
+          "excluded_areas": "Pièces à ignorer",
+          "excluded_floors": "Étages à ignorer",
+          "excluded_integrations": "Intégrations à ignorer"
         },
         "data_description": {
           "alarm": "L'alarme que le panneau affiche et arme, s'il y en a plusieurs. Vide : la première trouvée.",
           "shutters": "Un volet ouvert compte alors comme une chose encore ouverte.",
-          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte."
+          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte.",
+          "excluded_areas": "Tout ce qui se trouve dans ces pièces, par exemple le garage.",
+          "excluded_floors": "Toutes les pièces de ces étages.",
+          "excluded_integrations": "Tout ce qu'apportent ces intégrations, par exemple les portes et les serrures d'une voiture."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Alarme principale",
           "shutters": "Compter les volets roulants comme des ouvertures",
-          "excluded": "Entités à ignorer"
+          "excluded": "Entités à ignorer",
+          "excluded_areas": "Pièces à ignorer",
+          "excluded_floors": "Étages à ignorer",
+          "excluded_integrations": "Intégrations à ignorer"
         },
         "data_description": {
           "alarm": "L'alarme que le panneau affiche et arme, s'il y en a plusieurs. Vide : la première trouvée.",
           "shutters": "Un volet ouvert compte alors comme une chose encore ouverte.",
-          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte."
+          "excluded": "Jamais affichées ni comptées, par exemple une fenêtre toujours ouverte.",
+          "excluded_areas": "Tout ce qui se trouve dans ces pièces, par exemple le garage.",
+          "excluded_floors": "Toutes les pièces de ces étages.",
+          "excluded_integrations": "Tout ce qu'apportent ces intégrations, par exemple les portes et les serrures d'une voiture."
         }
       }
     }

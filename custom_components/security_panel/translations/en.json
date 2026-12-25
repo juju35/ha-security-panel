@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Main alarm",
           "shutters": "Count roller shutters as openings",
-          "excluded": "Entities to leave out"
+          "excluded": "Entities to leave out",
+          "excluded_areas": "Areas to leave out",
+          "excluded_floors": "Floors to leave out",
+          "excluded_integrations": "Integrations to leave out"
         },
         "data_description": {
           "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
           "shutters": "An open shutter then counts as something still open.",
-          "excluded": "Never shown nor counted, for example a window that is always open."
+          "excluded": "Never shown nor counted, for example a window that is always open.",
+          "excluded_areas": "Everything in these areas, for example the garage.",
+          "excluded_floors": "Every area of these floors.",
+          "excluded_integrations": "Everything these integrations bring, for example the doors and locks of a car."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Main alarm",
           "shutters": "Count roller shutters as openings",
-          "excluded": "Entities to leave out"
+          "excluded": "Entities to leave out",
+          "excluded_areas": "Areas to leave out",
+          "excluded_floors": "Floors to leave out",
+          "excluded_integrations": "Integrations to leave out"
         },
         "data_description": {
           "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
           "shutters": "An open shutter then counts as something still open.",
-          "excluded": "Never shown nor counted, for example a window that is always open."
+          "excluded": "Never shown nor counted, for example a window that is always open.",
+          "excluded_areas": "Everything in these areas, for example the garage.",
+          "excluded_floors": "Every area of these floors.",
+          "excluded_integrations": "Everything these integrations bring, for example the doors and locks of a car."
         }
       }
     }

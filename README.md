@@ -133,6 +133,9 @@ All optional, in the form of the integration and later under **Configure**:
 | Main alarm | the first found | The alarm shown and armed, when there are several |
 | Count roller shutters as openings | off | An open shutter then counts as something still open |
 | Entities to leave out | none | Never shown nor counted, for example a window that is always open |
+| Areas to leave out | none | Everything in these areas, for example the garage |
+| Floors to leave out | none | Every area of these floors |
+| Integrations to leave out | none | Everything these integrations bring, for example the doors and locks of a car. A camera also read by Frigate stays when only Frigate is left out |
 
 ### Settings
 

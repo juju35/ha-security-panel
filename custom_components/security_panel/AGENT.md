@@ -12,7 +12,7 @@ custom_components/security_panel/
 ├── panel.py           # Sidebar panel; websocket inventory / subscribe / update_settings
 ├── discovery.py       # What to watch, from the registries and the states: by domain and device class, never by integration
 ├── cameras.py         # Cameras and their controls (from ha-camera's discovery)
-├── config_flow.py     # One entry; main alarm, shutters, entities left out (also in the options)
+├── config_flow.py     # One entry; main alarm, shutters, entities, areas, floors and integrations left out (also in the options)
 ├── diagnostics.py     # Counts only: no name, no state
 ├── const.py           # Constants, VERSION, sidebar titles
 ├── translations/*.json / brand/

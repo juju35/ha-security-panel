@@ -7,12 +7,18 @@
         "data": {
           "alarm": "Alarma principal",
           "shutters": "Contar las persianas como aberturas",
-          "excluded": "Entidades que se omiten"
+          "excluded": "Entidades que se omiten",
+          "excluded_areas": "Áreas que se omiten",
+          "excluded_floors": "Plantas que se omiten",
+          "excluded_integrations": "Integraciones que se omiten"
         },
         "data_description": {
           "alarm": "La alarma que el panel muestra y arma, si hay varias. Vacío: la primera encontrada.",
           "shutters": "Una persiana abierta cuenta entonces como algo que sigue abierto.",
-          "excluded": "Nunca se muestran ni se cuentan, por ejemplo una ventana siempre abierta."
+          "excluded": "Nunca se muestran ni se cuentan, por ejemplo una ventana siempre abierta.",
+          "excluded_areas": "Todo lo que hay en estas áreas, por ejemplo el garaje.",
+          "excluded_floors": "Todas las áreas de estas plantas.",
+          "excluded_integrations": "Todo lo que aportan estas integraciones, por ejemplo las puertas y cerraduras de un coche."
         }
       }
     },
@@ -27,12 +33,18 @@
         "data": {
           "alarm": "Alarma principal",
           "shutters": "Contar las persianas como aberturas",
-          "excluded": "Entidades que se omiten"
+          "excluded": "Entidades que se omiten",
+          "excluded_areas": "Áreas que se omiten",
+          "excluded_floors": "Plantas que se omiten",
+          "excluded_integrations": "Integraciones que se omiten"
         },
         "data_description": {
           "alarm": "La alarma que el panel muestra y arma, si hay varias. Vacío: la primera encontrada.",
           "shutters": "Una persiana abierta cuenta entonces como algo que sigue abierto.",
-          "excluded": "Nunca se muestran ni se cuentan, por ejemplo una ventana siempre abierta."
+          "excluded": "Nunca se muestran ni se cuentan, por ejemplo una ventana siempre abierta.",
+          "excluded_areas": "Todo lo que hay en estas áreas, por ejemplo el garaje.",
+          "excluded_floors": "Todas las áreas de estas plantas.",
+          "excluded_integrations": "Todo lo que aportan estas integraciones, por ejemplo las puertas y cerraduras de un coche."
         }
       }
     }
