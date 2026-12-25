@@ -7,12 +7,16 @@
         "data": {
           "alarm": "Main alarm",
           "shutters": "Count roller shutters as openings",
-          "excluded": "Entities to leave out"
+          "excluded": "Entities to leave out",
+          "excluded_areas": "Areas to exclude",
+          "excluded_integrations": "Integration platforms to exclude"
         },
         "data_description": {
           "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
           "shutters": "An open shutter then counts as something still open.",
-          "excluded": "Never shown nor counted, for example a window that is always open."
+          "excluded": "Never shown nor counted, for example a window that is always open.",
+          "excluded_areas": "Entities in these areas will be hidden from the panel.",
+          "excluded_integrations": "The underlying integration is removed: no entity, no device, no service."
         }
       }
     },
@@ -27,12 +31,16 @@
         "data": {
           "alarm": "Main alarm",
           "shutters": "Count roller shutters as openings",
-          "excluded": "Entities to leave out"
+          "excluded": "Entities to leave out",
+          "excluded_areas": "Areas to exclude",
+          "excluded_integrations": "Integration platforms to exclude"
         },
         "data_description": {
           "alarm": "The alarm the panel shows and arms, when there are several. Empty: the first one found.",
           "shutters": "An open shutter then counts as something still open.",
-          "excluded": "Never shown nor counted, for example a window that is always open."
+          "excluded": "Never shown nor counted, for example a window that is always open.",
+          "excluded_areas": "Entities in these areas will be hidden from the panel.",
+          "excluded_integrations": "The underlying integration is removed: no entity, no device, no service."
         }
       }
     }
