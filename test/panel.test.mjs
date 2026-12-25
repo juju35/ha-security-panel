@@ -127,7 +127,11 @@ test("overview: the answer, what is open with its duration and its button", asyn
   assert.match(html, /2 things still open/);
   assert.match(html, /Bathroom window<\/b><span>Open for 38 min/);
   assert.match(html, /data-act="close" data-arg="cover\.garage_door"/);
-  assert.match(html, /Latest activity[\s\S]*Front door<\/b> <span>locked/);
+  // The latest moments, and the timeline of the day: the alarm, what is open, what moved last
+  assert.match(html, /Latest activity[\s\S]*Front door<\/b><small>unlocked, opened, closed, locked/);
+  assert.equal(html.match(/class="mo"/g).length, 4);
+  const lanes = [...html.split("The last 24 hours")[1].matchAll(/class="lane">.*?<b>(.*?)<\/b>/g)].map((m) => m[1]);
+  assert.deepEqual(lanes, ["Home alarm", "Bathroom window", "Garage door", "Front door"]);
   assert.match(html, /2 of 3 home/);
   assert.deepEqual(Object.values(el._walls).map((w) => w.cameras.length), [1, 2]);
 });

@@ -1,4 +1,4 @@
-// The README captures, light and dark (screenshots/<file>.png and <file>-dark.png): every tab of the panel, the sensors with and without Alarmo, the views of its cameras, the phone,
+// The README captures, light and dark (screenshots/<file>.png and <file>-dark.png): every tab of the panel, a room of the house, the sensors with and without Alarmo, the views of its cameras, the phone,
 // the « Leaving » plan and an alert; and one animation per state of the top bar (screenshots/<file>.gif).
 const twins = (shot) => [
   { ...shot, theme: "light" },
@@ -6,6 +6,7 @@ const twins = (shot) => [
 ];
 export const shots = [
   { file: "panel-overview", tab: "overview", width: 1200 },
+  { file: "panel-overview-room", tab: "overview", width: 1200, click: '.rm[data-arg="Kitchen"]' },
   { file: "panel-sensors", tab: "sensors", width: 1200, click: '.hit[data-arg="binary_sensor.bathroom_window"]' },
   { file: "panel-sensors-room", tab: "sensors", width: 1200, click: '[data-act="s-by"][data-arg="room"]' },
   { file: "panel-sensors-phone", tab: "sensors", width: 390, height: 844 },
