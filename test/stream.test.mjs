@@ -94,6 +94,37 @@ test("a WebRTC that fails: HLS alone, then WebRTC tried behind it, which takes o
   await page.close();
 });
 
+test("a camera that does not stand a second session: HLS again alone, no more trial", { skip }, async () => {
+  const page = await open();
+  const tags = () => page.evaluate(() => [...window.el.children].map((c) => c.localName));
+  await page.evaluate(() => {
+    window.el = document.createElement("sp-camera-stream");
+    el.muted = true;
+    el.hass = hass;
+    document.body.append(el);
+    el.stateObj = cam("camera.a");
+  });
+  await page.waitForFunction(() => window.el.children.length);
+  await page.evaluate(() => says(el.firstChild, false));
+  await page.clock.runFor(61000);
+  assert.deepEqual(await tags(), ["ha-hls-player", "ha-web-rtc-player"]);
+  await page.evaluate(() => {
+    window.hls = el.firstChild;
+    says(hls, false);
+  });
+  assert.deepEqual(await tags(), ["ha-hls-player"]);
+  assert.equal(await page.evaluate(() => el.firstChild !== hls), true, "a new session");
+  await page.clock.runFor(2000000);
+  assert.deepEqual(await tags(), ["ha-hls-player"]);
+  // Off screen and back: WebRTC gets its chance, alone
+  await page.evaluate(() => {
+    el.stateObj = undefined;
+    el.stateObj = cam("camera.a");
+  });
+  assert.deepEqual(await tags(), ["ha-web-rtc-player"]);
+  await page.close();
+});
+
 test("a camera scrolled off screen stops alone, and plays again when it comes back; not the one listened to", { skip }, async () => {
   const page = await open();
   await page.evaluate(() => {

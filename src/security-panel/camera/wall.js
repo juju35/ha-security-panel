@@ -324,6 +324,7 @@ export class HcCameraStream extends HTMLElement {
     this._hls = new Set(); // entities that offer HLS too
     this._failed = new Set(); // entities whose WebRTC session brought no video
     this._hlsFailed = new Set(); // entities whose HLS brought none either: Home Assistant's player
+    this._alone = new Set(); // entities whose HLS stopped during a trial: one session at a time
     this._tries = 0;
     this._frigateFailed = new Map(); // Frigate sources that brought no video → when: Home Assistant's player instead
     this._frigate = null;
@@ -345,7 +346,11 @@ export class HcCameraStream extends HTMLElement {
       if (ev.target !== this._player || !none) return;
       const id = this._player.entityid;
       if (this._player.localName === 'ha-web-rtc-player') this._failed.add(id);
-      else if (this._player.localName === 'ha-hls-player') this._hlsFailed.add(id);
+      else if (this.hls && this._trial) {
+        // The camera does not stand a second session: HLS again, alone, and no more trial behind it
+        this._alone.add(id);
+        this._use(null);
+      } else if (this.hls) this._hlsFailed.add(id);
       else return;
       this._sync();
     });
@@ -415,9 +420,10 @@ export class HcCameraStream extends HTMLElement {
   }
 
   // Emptied (off screen, a camera going away). A failed WebRTC is not waited for again where HLS plays: the camera comes
-  // back with HLS, and WebRTC is tried behind it. Without HLS, it gets another chance.
+  // back with HLS, and WebRTC is tried behind it. Without HLS, or without
+  // trials (_alone), it gets another chance.
   _forget(id) {
-    if (!this._hls.has(id) || this._hlsFailed.has(id)) this._failed.delete(id);
+    if (!this._hls.has(id) || this._hlsFailed.has(id) || this._alone.has(id)) this._failed.delete(id);
     for (const [key, at] of this._frigateFailed) if (Date.now() - at > HC_FRIGATE_FORGET_MS) this._frigateFailed.delete(key);
     this._hlsFailed.delete(id);
     this._tries = 0;
@@ -452,6 +458,7 @@ export class HcCameraStream extends HTMLElement {
 
   _retryLater() {
     this._stopTrial();
+    if (this._alone.has(this._obj?.entity_id)) return;
     this._retry = setTimeout(() => this._tryRtc(), HC_RTC_RETRY_MS[Math.min(this._tries, HC_RTC_RETRY_MS.length - 1)]);
   }
 
