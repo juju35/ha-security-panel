@@ -308,10 +308,11 @@ if (!customElements.get('sp-frigate-player')) customElements.define('sp-frigate-
 
 // A WebRTC session that brings no video gives way to HLS alone (ha-hls-player): Home Assistant's player would start
 // WebRTC again beside it, two sessions once more. WebRTC is then tried behind the HLS, later and later, and takes its
-// place with its first frame. A camera back on screen within HC_RTC_FORGET_MS of the failure starts with HLS.
+// place with its first frame. A camera back on screen starts with HLS until then.
 export const HC_RTC_RETRY_MS = [60000, 300000, 900000];
 export const HC_RTC_TRIAL_MS = 60000;
-export const HC_RTC_FORGET_MS = 300000;
+// How long a Frigate source that failed is left out
+export const HC_FRIGATE_FORGET_MS = 300000;
 export class HcCameraStream extends HTMLElement {
   // The card gives hass only to a player that declares it; passed on to the inner one if it asks.
   static elementProperties = new Map([['hass', {}]]);
@@ -321,7 +322,7 @@ export class HcCameraStream extends HTMLElement {
     this._muted = false;
     this._caps = new Map(); // entity → true (WebRTC), false, or the pending request
     this._hls = new Set(); // entities that offer HLS too
-    this._failed = new Map(); // entities whose WebRTC session brought no video → when
+    this._failed = new Set(); // entities whose WebRTC session brought no video
     this._hlsFailed = new Set(); // entities whose HLS brought none either: Home Assistant's player
     this._tries = 0;
     this._frigateFailed = new Map(); // Frigate sources that brought no video → when: Home Assistant's player instead
@@ -343,7 +344,7 @@ export class HcCameraStream extends HTMLElement {
       }
       if (ev.target !== this._player || !none) return;
       const id = this._player.entityid;
-      if (this._player.localName === 'ha-web-rtc-player') this._failed.set(id, Date.now());
+      if (this._player.localName === 'ha-web-rtc-player') this._failed.add(id);
       else if (this._player.localName === 'ha-hls-player') this._hlsFailed.add(id);
       else return;
       this._sync();
@@ -413,10 +414,11 @@ export class HcCameraStream extends HTMLElement {
     p[key] = v;
   }
 
-  // Emptied (off screen, a camera going away): WebRTC gets another chance, unless it has just failed.
+  // Emptied (off screen, a camera going away). A failed WebRTC is not waited for again where HLS plays: the camera comes
+  // back with HLS, and WebRTC is tried behind it. Without HLS, it gets another chance.
   _forget(id) {
-    if (Date.now() - (this._failed.get(id) ?? 0) > HC_RTC_FORGET_MS) this._failed.delete(id);
-    for (const [key, at] of this._frigateFailed) if (Date.now() - at > HC_RTC_FORGET_MS) this._frigateFailed.delete(key);
+    if (!this._hls.has(id) || this._hlsFailed.has(id)) this._failed.delete(id);
+    for (const [key, at] of this._frigateFailed) if (Date.now() - at > HC_FRIGATE_FORGET_MS) this._frigateFailed.delete(key);
     this._hlsFailed.delete(id);
     this._tries = 0;
   }
@@ -545,6 +547,7 @@ export class HcCameraStream extends HTMLElement {
     if (live && this._failed.has(id) && this._hls.has(id) && !this._hlsFailed.has(id) && customElements.get('ha-hls-player')) {
       if (!this.hls || this._player.entityid !== id) {
         this._use(this._single('ha-hls-player', obj));
+        this._tries = 0;
         this._retryLater();
       }
       return;
@@ -710,7 +713,7 @@ export class SecurityCameraWall extends HTMLElement {
       tile._tap = null;
       tile._zoom.reset();
       tile._idle.stop();
-      this._unsee(tile);
+      clearTimeout(tile._leave);
       this._fullQuality(tile, false);
     }
   }
@@ -785,11 +788,6 @@ export class SecurityCameraWall extends HTMLElement {
       if (!first) this._syncTiles();
     } else if (first) leave();
     else if (!tile._away) tile._leave = setTimeout(leave, HC_AWAY_MS);
-  }
-
-  _unsee(tile) {
-    clearTimeout(tile._leave);
-    tile._away = undefined;
   }
 
   // Home Assistant's player, loaded through the first tile's camera; tiles spin until it is defined.
@@ -1110,7 +1108,7 @@ export class SecurityCameraWall extends HTMLElement {
     this._fullQuality(tile, false);
     tile._idle.stop();
     this._tileObserver?.unobserve(tile);
-    this._unsee(tile);
+    clearTimeout(tile._leave);
   }
 
   _tile() {
@@ -1690,6 +1688,8 @@ export class SecurityCameraWall extends HTMLElement {
     // A WebRTC session started muted has no sound at all: a new one, unmuted, has.
     // (The HLS that replaced a failed WebRTC already has it.)
     if (on && tile._webrtc && !tile._stream.hls) this._replay(tile);
+    // One muted off screen stops
+    this._syncTiles();
   }
 
   // Plays a tile's stream again with a new session. The player only restarts when its camera changes, and

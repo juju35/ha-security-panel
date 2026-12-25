@@ -65,12 +65,20 @@ test("a WebRTC that fails: HLS alone, then WebRTC tried behind it, which takes o
   assert.equal(await page.evaluate(() => el.lastChild.style.opacity), "0");
   await page.evaluate(() => says(el.lastChild, false));
   assert.deepEqual(await tags(), ["ha-hls-player"]);
+  // Off screen and back long after the failure: still HLS at once
+  await page.clock.runFor(200000);
+  await page.evaluate(() => {
+    el.stateObj = undefined;
+    el.stateObj = cam("camera.a");
+    window.hls = el.firstChild;
+  });
+  assert.deepEqual(await tags(), ["ha-hls-player"]);
   // Not while the camera is listened to
   await page.evaluate(() => (el.muted = false));
   await page.clock.runFor(301000);
   assert.deepEqual(await tags(), ["ha-hls-player"]);
   await page.evaluate(() => (el.muted = true));
-  await page.clock.runFor(301000);
+  await page.clock.runFor(61000);
   assert.equal(await page.evaluate(() => el.firstChild === hls), true);
   await page.evaluate(() => says(el.lastChild, true));
   assert.deepEqual(await tags(), ["ha-web-rtc-player"]);
@@ -114,5 +122,15 @@ test("a camera scrolled off screen stops alone, and plays again when it comes ba
   await playing();
   await page.clock.runFor(3500);
   assert.match(await playing(), /^10+1+$/, "the one listened to plays on");
+  // The sound goes to another camera: the first one stops
+  await page.evaluate(() => el._toggleSound([...el._tiles.values()].at(-1)));
+  assert.match(await playing(), /^0+1+$/);
+  // Taken off the page and put back: the ones off screen are not started again
+  const started = await page.evaluate(() => {
+    el.remove();
+    document.body.append(el);
+    return window.playing();
+  });
+  assert.match(started, /^0/);
   await page.close();
 });
