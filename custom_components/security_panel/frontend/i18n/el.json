@@ -438,5 +438,6 @@
   "frigate_frigate": "Frigate (go2rtc)",
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Ροή SD",
-  "frigate_sd_hint": "Ροή go2rtc του Frigate για SD· {camera} είναι το όνομα της κάμερας"
+  "frigate_sd_hint": "Ροή go2rtc του Frigate για SD· {camera} είναι το όνομα της κάμερας",
+  "cam_frigate_down": "Το Frigate δεν είναι διαθέσιμο"
 }

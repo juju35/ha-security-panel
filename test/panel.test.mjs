@@ -806,3 +806,28 @@ test("a person's place without its name", () => {
 test("the tabs: what is looked at first, what is set up last", () => {
   assert.deepEqual(lib.SECURITY_TABS, ["overview", "cameras", "sensors", "activity", "alarm", "settings"]);
 });
+
+test("while Frigate is unavailable, its native camera plays in its place, under the same name", () => {
+  const hass = {
+    entities: {
+      "camera.door": { entity_id: "camera.door", platform: "frigate", area_id: "hall" },
+      "camera.tapo": { entity_id: "camera.tapo", platform: "tapo_cameras", area_id: "hall" },
+    },
+    devices: {},
+    states: {
+      "camera.door": { state: "unavailable", attributes: { friendly_name: "Door" } },
+      "camera.tapo": { state: "idle", attributes: { friendly_name: "Tapo" } },
+    },
+  };
+  const fc = lib.hcFrigateConf({ frigate: { player: "frigate" } });
+  const read = () => {
+    const c = lib.hcCamera(hass, { camera: "camera.door", sd: "camera.door_sd" }, 0, fc);
+    return [c.key, c.name, c.camera, c.sd, c.down, c.player, c.sdStream];
+  };
+  assert.deepEqual(read(), ["door", "Door", "camera.tapo", null, true, "home_assistant", null]);
+  hass.states["camera.tapo"].state = "unavailable";
+  assert.deepEqual(read().slice(2, 5), ["camera.door", "camera.door_sd", true], "neither: Frigate's, said unavailable");
+  hass.states["camera.tapo"].state = "idle";
+  hass.states["camera.door"].state = "streaming";
+  assert.deepEqual(read().slice(2, 6), ["camera.door", "camera.door_sd", false, "frigate"]);
+});

@@ -77,14 +77,21 @@ export function hcNative(hass, id) {
 }
 
 // A camera entry, completed from its device: SD stream, privacy switch and PTZ buttons. A Frigate camera takes them
-// from its native camera (controls_from, found by hcNative unless set), and its SD stream from Frigate.
+// from its native camera (controls_from, found by hcNative unless set), and its SD stream from Frigate. While Frigate
+// is unavailable (`down`), its native camera plays in its place.
 export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
   const cam = typeof raw === 'string' ? { camera: raw } : Object.assign({}, raw);
-  const id = cam.camera || cam.entity || '';
-  const st = hass?.states?.[id];
-  const frigate = !!id && hcIsFrigate(hass, id);
+  const asked = cam.camera || cam.entity || '';
+  const st = hass?.states?.[asked];
+  const frigate = !!asked && hcIsFrigate(hass, asked);
   // Where the controls are: the camera itself, or (Frigate) its native camera
-  const ctl = (cam.controls_from === false ? null : cam.controls_from || (frigate ? hcNative(hass, id) : null)) || id;
+  const ctl = (cam.controls_from === false ? null : cam.controls_from || (frigate ? hcNative(hass, asked) : null)) || asked;
+  const off = (e) => !hass?.states?.[e] || hass.states[e].state === 'unavailable';
+  const down = frigate && !!st && off(asked);
+  const stands = down && ctl !== asked && !off(ctl);
+  const id = stands ? ctl : asked;
+  // Its own SD stream comes from Frigate too
+  if (stands && cam.sd) delete cam.sd;
   let sd = cam.sd;
   if (sd === undefined && /_hd_stream$/.test(id)) {
     const guess = id.replace(/_hd_stream$/, '_sd_stream');
@@ -104,14 +111,18 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
         (!frigate && st && (Number(st.attributes?.supported_features) & HC_CAMERA_ON_OFF) ? id : null);
   // Tapo Cameras (ha-tapo): one camera entity whose stream is chosen by its select.*_stream_quality (hd / sd),
   // instead of an SD camera entity next to the HD one. Not for a Frigate camera: Frigate reads the camera itself.
-  const quality = sd || frigate ? null : hcSibling(hass, id, 'select', '_stream_quality') || null;
-  const name = cam.name || st?.attributes.friendly_name || id;
-  const player = HC_PLAYERS.includes(cam.player) ? cam.player : HC_PLAYERS.includes(fc.player) ? fc.player : 'auto';
-  const fname = st?.attributes?.camera_name || id.replace(/^camera\./, '');
+  const quality = sd || (frigate && !stands) ? null : hcSibling(hass, id, 'select', '_stream_quality') || null;
+  const name = cam.name || st?.attributes.friendly_name || asked;
+  const player = stands ? 'home_assistant' : HC_PLAYERS.includes(cam.player) ? cam.player : HC_PLAYERS.includes(fc.player) ? fc.player : 'auto';
+  const fname = st?.attributes?.camera_name || asked.replace(/^camera\./, '');
   const motion = hcMotion(hass, cam, id);
   return {
-    key: cam.id || id.replace(/^camera\./, '') || `camera_${index}`,
+    key: cam.id || asked.replace(/^camera\./, '') || `camera_${index}`,
     camera: id,
+    // The camera asked for, the one it reads, and whether Frigate is unavailable
+    asked: asked,
+    native: ctl,
+    down: down,
     sd: sd || null,
     name: name,
     short: cam.short_name || name,
@@ -120,7 +131,7 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
     power: cam.power || null,
     // Its detection notifications switch: a bell badge, which never hides the camera
     notify: cam.notify || null,
-    ptz: hcPtz(hass, cam, ctl, frigate ? id : null),
+    ptz: hcPtz(hass, cam, ctl, frigate ? asked : null),
     // A preset select of the camera's device (Reolink: select.*_ptz_preset, Tapo: Cameras Control's
     // select.*_move_to_preset), shown with the pan & tilt arrows
     preset:
@@ -147,10 +158,22 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
     switches:
       frigate && fc.badges !== false
         ? [
-            ['fdetect', hcSibling(hass, id, 'switch', '_detect')],
-            ['frec', hcSibling(hass, id, 'switch', '_recordings')],
+            ['fdetect', hcSibling(hass, asked, 'switch', '_detect')],
+            ['frec', hcSibling(hass, asked, 'switch', '_recordings')],
           ].filter(([, e]) => e)
         : [],
     sdStream: frigate && !sd && player !== 'home_assistant' && fc.sd_stream ? String(fc.sd_stream).replace('{camera}', fname) : null,
   };
+}
+
+// A Frigate camera's player source: Frigate's go2rtc through the integration's proxy, for its SD sub-stream (auto),
+// or for every stream (player: frigate). Null: Home Assistant's own player.
+export function hcFrigateSource(cam, hd) {
+  if (!cam.frigate || cam.player === 'home_assistant') return null;
+  let stream = null;
+  if (!hd && cam.sdStream) stream = cam.sdStream;
+  else if (cam.player === 'frigate') stream = cam.frigate.name;
+  if (!stream) return null;
+  const path = `/api/frigate/${cam.frigate.instance ? `${encodeURIComponent(cam.frigate.instance)}/` : ''}webrtc/api/ws`;
+  return { key: `${path}?src=${stream}`, path: path, stream: stream };
 }

@@ -7,7 +7,7 @@
 // mode: their still) and a WebRTC session that brings no video.
 import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
-import { hcCamera, hcFrigateConf } from "./frigate.js";
+import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
 import { HcTileIdle } from "./idle.js";
 import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./zoom.js";
@@ -247,7 +247,9 @@ export class HcFrigatePlayer extends HcFittedPlayer {
     }
     this._starting = true;
     const run = ++this._run;
-    this._timer = setTimeout(() => this._fail(), HC_FRIGATE_TIMEOUT_MS);
+    // An answer that comes late, for a session closed since (moved in the page), says nothing of the new one
+    const fail = () => run === this._run && this._fail();
+    this._timer = setTimeout(fail, HC_FRIGATE_TIMEOUT_MS);
     try {
       const { path } = await this._hass.callWS({
         type: 'auth/sign_path',
@@ -266,7 +268,7 @@ export class HcFrigatePlayer extends HcFittedPlayer {
         if (this._video.srcObject !== media) this._video.srcObject = media;
       };
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'failed') this._fail();
+        if (pc.connectionState === 'failed') fail();
       };
       const ws = new WebSocket(http.replace(/^http/, 'ws'));
       this._ws = ws;
@@ -280,7 +282,7 @@ export class HcFrigatePlayer extends HcFittedPlayer {
           await pc.setLocalDescription(offer);
           send('webrtc/offer', offer.sdp);
         } catch (_e) {
-          this._fail();
+          fail();
         }
       };
       ws.onmessage = (ev) => {
@@ -290,17 +292,17 @@ export class HcFrigatePlayer extends HcFittedPlayer {
         } catch (_e) {
           return;
         }
-        if (msg.type === 'webrtc/answer') pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(() => this._fail());
+        if (msg.type === 'webrtc/answer') pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(fail);
         else if (msg.type === 'webrtc/candidate' && msg.value) pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(() => {});
-        else if (msg.type === 'error') this._fail();
+        else if (msg.type === 'error') fail();
       };
-      ws.onerror = () => this._fail();
+      ws.onerror = fail;
       // go2rtc keeps the socket open for the session: closed before the picture, the stream is not there
       ws.onclose = () => {
-        if (!this._shown) this._fail();
+        if (!this._shown) fail();
       };
     } catch (_e) {
-      if (run === this._run) this._fail();
+      fail();
     } finally {
       if (run === this._run) this._starting = false;
     }
@@ -931,7 +933,7 @@ export class SecurityCameraWall extends HTMLElement {
       this._config.columns,
       this._config.aspect_ratio,
       cams.length,
-      visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
+      visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.motion, cam.sound]),
     ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -1129,6 +1131,7 @@ export class SecurityCameraWall extends HTMLElement {
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
+      '<div class="fdown" hidden><ha-icon icon="mdi:alert"></ha-icon><span></span></div>' +
       '<div class="tools"></div><div class="pad"></div>' +
       '<span class="btn unzoom" data-action="unzoom" role="button" tabindex="0" hidden></span>';
     const stream = document.createElement('sp-camera-stream');
@@ -1199,7 +1202,10 @@ export class SecurityCameraWall extends HTMLElement {
     const unzoom = tile.querySelector('.unzoom');
     unzoom.title = this._t('zoom_reset');
     unzoom.setAttribute('aria-label', this._t('zoom_reset'));
-    tile.querySelector('.na span').textContent = this._t('unavailable');
+    // Frigate unavailable: said on the image of the camera that stands for it, or in place of the image
+    tile.querySelector('.na span').textContent = this._t(cam.down ? 'frigate_down' : 'unavailable');
+    tile.querySelector('.fdown').hidden = !cam.down;
+    tile.querySelector('.fdown span').textContent = this._t('frigate_down');
     tile.dataset.motion = cam.motion.join(' ');
     tile.dataset.sound = cam.sound.join(' ');
     tile.querySelector('.mot').setAttribute('aria-label', this._t('motion'));
@@ -1805,16 +1811,8 @@ export class SecurityCameraWall extends HTMLElement {
     }
   }
 
-  // A Frigate camera's player source: Frigate's go2rtc through the integration's proxy, for its SD sub-stream (auto),
-  // or for every stream (player: frigate). Null: Home Assistant's own player.
   _frigateSource(cam, hd) {
-    if (!cam.frigate || cam.player === 'home_assistant') return null;
-    let stream = null;
-    if (!hd && cam.sdStream) stream = cam.sdStream;
-    else if (cam.player === 'frigate') stream = cam.frigate.name;
-    if (!stream) return null;
-    const path = `/api/frigate/${cam.frigate.instance ? `${encodeURIComponent(cam.frigate.instance)}/` : ''}webrtc/api/ws`;
-    return { key: `${path}?src=${stream}`, path: path, stream: stream };
+    return hcFrigateSource(cam, hd);
   }
 
   // Where "Open in Frigate" goes: the `frigate.url` option, else the sidebar panel of a Frigate app (its slug ends

@@ -75,7 +75,9 @@ export const secModel = (inv, states) => {
   const openings = read(inv?.openings, secOpening);
   const locks = read(inv?.locks, secLock);
   const detectors = read(inv?.detectors, secDetector);
-  const cameras = (inv?.cameras || []).map((c) => ({ ...c, st: states?.[c.camera], online: !!states?.[c.camera] && states[c.camera].state !== "unavailable" }));
+  // The native camera of a Frigate one (controls_from) plays while Frigate is unavailable
+  const films = (id) => !!states?.[id] && states[id].state !== "unavailable";
+  const cameras = (inv?.cameras || []).map((c) => ({ ...c, st: states?.[c.camera], online: films(c.camera) || films(c.controls_from) }));
   const people = (inv?.people || []).map((p) => ({ ...p, st: states?.[p.entity] })).filter((p) => p.st);
   const open = [...locks, ...openings].filter((i) => i.open).sort(secByOpen);
   // A sensor or a lock that does not answer: the home cannot be said closed

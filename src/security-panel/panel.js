@@ -804,7 +804,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const recordings = root.querySelector("sp-recordings, sp-recordings-all");
     if (timeline?.setup) {
       timeline.hass = this._hass;
-      timeline.setup({ config: { cameras: model.cameras.map(secCameraEntry) }, lang: this._lang, hour12, t });
+      timeline.setup({ config: { cameras: model.cameras.map(secCameraEntry), frigate: this._frigateOptions() }, lang: this._lang, hour12, t });
     } else if (recordings?.setup) {
       recordings.setup({ sources: this._recordings(model), lang: this._lang, t });
       recordings.hass = this._hass;

@@ -375,6 +375,7 @@ export const SECURITY_PANEL_EN = {
   cam_notify_off: "{c}: notifications off, tap to turn them on",
   cam_open: "Show {c} fullscreen",
   cam_open_frigate: "Open in Frigate",
+  cam_frigate_down: "Frigate unavailable",
   cam_pending: "Updating…",
   cam_pip: "Picture in picture",
   cam_privacy_unavailable: "{c}: unavailable",
