@@ -38,6 +38,9 @@ export const hcKey = (name) =>
 // of its area that does not come from Frigate, else the one of its area (or anywhere, without an area) with its name.
 // Indexed once per `hass.entities` object, as the device index.
 export const hcNativeIndex = new WeakMap();
+// Frigate's own name of a camera goes with Frigate: the pairs found while it was there are kept, and none is said
+// missing for good while it is not.
+export const hcNativeSeen = new Map();
 export function hcNative(hass, id) {
   const reg = hass?.entities;
   if (!reg) return null;
@@ -55,6 +58,7 @@ export function hcNative(hass, id) {
     return e?.name || dev?.name_by_user || dev?.name || hass.states?.[e?.entity_id]?.attributes?.friendly_name || e?.entity_id;
   };
   const own = reg[id];
+  const up = !!hass.states?.[id] && hass.states[id].state !== 'unavailable';
   const natives = Object.values(reg).filter(
     (e) =>
       e.entity_id.startsWith('camera.') &&
@@ -67,19 +71,26 @@ export function hcNative(hass, id) {
   const sameArea = where ? natives.filter((e) => area(e) === where) : [];
   let found = sameArea.length === 1 ? sameArea[0] : null;
   if (!found) {
-    const key = hcKey(hass.states?.[id]?.attributes?.camera_name || name(own));
-    const named = (sameArea.length ? sameArea : natives).filter((e) => hcKey(name(e)) === key);
-    found = named.length === 1 ? named[0] : null;
+    const among = sameArea.length ? sameArea : natives;
+    // Frigate's name, then the entity's id, which comes from it, then its name in Home Assistant
+    for (const own_ of [hass.states?.[id]?.attributes?.camera_name, up ? null : hcNativeSeen.get(id), id.replace(/^camera\./, ''), name(own)]) {
+      const named = own_ ? among.filter((e) => e.entity_id === own_ || hcKey(name(e)) === hcKey(own_)) : [];
+      if (named.length !== 1) continue;
+      found = named[0];
+      break;
+    }
   }
   const native = found ? found.entity_id : null;
-  index.set(id, native);
+  if (native && up) hcNativeSeen.set(id, native);
+  if (up) index.set(id, native);
   return native;
 }
 
 // A camera entry, completed from its device: SD stream, privacy switch and PTZ buttons. A Frigate camera takes them
 // from its native camera (controls_from, found by hcNative unless set), and its SD stream from Frigate. While Frigate
 // is unavailable (`down`), its native camera plays in its place.
-export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
+// `listed`: the cameras shown beside it, whose stream it does not play a second time.
+export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = null) {
   const cam = typeof raw === 'string' ? { camera: raw } : Object.assign({}, raw);
   const asked = cam.camera || cam.entity || '';
   const st = hass?.states?.[asked];
@@ -88,7 +99,7 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
   const ctl = (cam.controls_from === false ? null : cam.controls_from || (frigate ? hcNative(hass, asked) : null)) || asked;
   const off = (e) => !hass?.states?.[e] || hass.states[e].state === 'unavailable';
   const down = frigate && !!st && off(asked);
-  const stands = down && ctl !== asked && !off(ctl);
+  const stands = down && ctl !== asked && !off(ctl) && !listed?.has(ctl);
   const id = stands ? ctl : asked;
   // Its own SD stream comes from Frigate too
   if (stands && cam.sd) delete cam.sd;
@@ -115,7 +126,9 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
   const name = cam.name || st?.attributes.friendly_name || asked;
   const player = stands ? 'home_assistant' : HC_PLAYERS.includes(cam.player) ? cam.player : HC_PLAYERS.includes(fc.player) ? fc.player : 'auto';
   const fname = st?.attributes?.camera_name || asked.replace(/^camera\./, '');
-  const motion = hcMotion(hass, cam, id);
+  let motion = hcMotion(hass, cam, id);
+  // Frigate's sensors are gone with it
+  if (stands && cam.motion !== false && motion.every(off)) motion = hcMotion(hass, {}, ctl);
   return {
     key: cam.id || asked.replace(/^camera\./, '') || `camera_${index}`,
     camera: id,

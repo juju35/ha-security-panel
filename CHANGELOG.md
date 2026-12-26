@@ -4,7 +4,7 @@
 
 ### Features
 - **Player of the Frigate cameras**, in Settings when there are some: automatic (Home Assistant's player, Frigate's sub-stream in SD), always Frigate's go2rtc, or Home Assistant's player only. Their **SD stream** can have another name than `{camera}_sub` (#39). The live view of the events follows it.
-- **Frigate unavailable**: its native camera (Tapo…) plays in its place, with *Frigate unavailable* on the picture; without one, the tile says it instead of *Unavailable*.
+- **Frigate unavailable**: its native camera (Tapo…) plays in its place, with *Frigate unavailable* on the picture and its own motion sensor; without one, the tile says it instead of *Unavailable*.
 
 ### Fixes
 - **A Frigate stream moved in the page**, when the cameras change places for instance, plays on. It was given up after 15 seconds although its picture was there, and Home Assistant's player took over (#39). Moved while it connects, the session before it no longer makes the new one fail.

@@ -866,8 +866,9 @@ export class SecurityCameraWall extends HTMLElement {
   _cameras() {
     if (this._camsMemo?.hass === this._hass && this._camsMemo.config === this._config) return this._camsMemo.cams;
     const seen = new Set();
+    const listed = new Set((this._config.cameras || []).map((raw) => (typeof raw === 'string' ? raw : raw?.camera || raw?.entity)));
     const cams = (this._config.cameras || [])
-      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config)))
+      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config), listed))
       .filter((cam) => cam.camera)
       .map((cam, i) => {
         if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;
@@ -899,6 +900,8 @@ export class SecurityCameraWall extends HTMLElement {
 
   _update() {
     if (!this._config || !this._hass || !this.shadowRoot) return;
+    // What is followed goes with the cameras: another one may stand for a Frigate camera now
+    this._idsOf = null;
     for (const [id, p] of this._pending || []) {
       if (this._state(id) === p.from) continue;
       clearTimeout(p.timer);
