@@ -125,6 +125,7 @@ test("places: what a room is drawn as: picked, else told by its name in the pane
   };
   for (const [kind, names] of Object.entries(kinds)) for (const name of names) assert.equal(lib.secRoomKind(undefined, name), kind, name);
   assert.equal(lib.secRoomKind({ icon: "mdi:car" }, "Whatever"), "garage");
+  assert.deepEqual(["es", "pt", "pt-BR"].map((language) => lib.secRoomKind(undefined, "Oficina", undefined, language)), ["office", "workshop", "workshop"]);
   assert.equal(lib.secRoomKind({ area_id: "x", icon: "mdi:car" }, "Bureau", { x: "gym" }), "gym");
 });
 
@@ -246,12 +247,12 @@ test("a room shows the whole of its picture, narrow or wide: no piece of furnitu
 
 test("the name of an illustration, in every language, tells that illustration", () => {
   // The same word for two rooms in a language, or for a room of another language
-  const shared = ["workshop office", "lounge living"];
+  const shared = ["lounge living"];
   const folder = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
   for (const file of readdirSync(folder)) {
     const texts = JSON.parse(readFileSync(new URL(file, folder), "utf8"));
     for (const kind of Object.values(lib.SECURITY_ILLUSTRATIONS).flat()) {
-      const told = lib.roomTold(texts[`il_${kind}`]);
+      const told = lib.roomTold(texts[`il_${kind}`], null, file.split(".")[0]);
       assert.ok(told === kind || shared.includes(`${kind} ${told}`), `${file} ${texts[`il_${kind}`]}: ${told}`);
     }
   }

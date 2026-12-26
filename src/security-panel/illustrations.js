@@ -3,7 +3,7 @@
 // at once, by area; a room left automatic is not stored.
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
-import { secMove, secPlaces, secRoomKind } from "./places.js";
+import { secMove, secPlaces } from "./places.js";
 import { roomTold } from "./room-names.js";
 import { secMdi } from "./sensors.js";
 
@@ -56,7 +56,7 @@ export const SecIllustrations = (Base) =>
 
     _roomRow({ area, name, kind }, before, after) {
       const id = secEsc(area.area_id);
-      const [state, icon] = this._chosenRooms()[area.area_id] ? ["chosen", "mdi:account-check-outline"] : roomTold(name, area.icon) ? ["auto", "mdi:auto-fix"] : ["unknown", "mdi:alert-outline"];
+      const [state, icon] = this._chosenRooms()[area.area_id] ? ["chosen", "mdi:account-check-outline"] : roomTold(name, area.icon, this._hass.language) ? ["auto", "mdi:auto-fix"] : ["unknown", "mdi:alert-outline"];
       const shown = !this._inv.settings?.house_hidden?.includes(area.area_id);
       const label = this._t(`il_${kind}`);
       const tool = (act, text, face, more = "") => `<button class="b ic" data-act="${act}" data-arg="${id}" title="${secEsc(this._t(text, { name }))}" aria-label="${secEsc(this._t(text, { name }))}"${more}>${secMdi(face)}</button>`;
@@ -116,7 +116,7 @@ export const SecIllustrations = (Base) =>
     _roomDialog(d, end) {
       const area = this._hass.areas?.[d.area];
       const name = area?.name || d.area;
-      const told = roomTold(name, area?.icon);
+      const told = roomTold(name, area?.icon, this._hass.language);
       const q = secFold(d.query.trim());
       const tile = (kind) => `<button class="kind pic" data-act="il-pick" data-arg="${kind}" aria-pressed="${kind === d.pick}">${this._roomPicture(kind)}<b>${this._e(`il_${kind}`)}</b></button>`;
       const families = Object.entries(SECURITY_ILLUSTRATIONS)
@@ -126,7 +126,7 @@ export const SecIllustrations = (Base) =>
           return shown.length ? `<h3>${secEsc(title)}</h3><div class="kinds">${shown.map(tile).join("")}</div>` : "";
         })
         .join("");
-      const why = told ? this._t("il_told", { kind: this._t(`il_${secRoomKind(area, name)}`) }) : this._t("il_untold", { name });
+      const why = told ? this._t("il_told", { kind: this._t(`il_${told}`) }) : this._t("il_untold", { name });
       return (
         `<div class="top"><h2>${secEsc(this._t("il_pick", { name }))}</h2><button class="x-close" data-act="cancel" aria-label="${this._e("cancel")}">${secMdi("mdi:close")}</button></div>` +
         `<label class="search">${secMdi("mdi:magnify")}<input type="search" data-search="rooms" value="${secEsc(d.query)}" placeholder="${this._e("il_search")}" aria-label="${this._e("il_search")}"></label>` +

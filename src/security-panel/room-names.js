@@ -121,11 +121,12 @@ const RM_ICONS = [
   ["corridor", /stairs/],
   ["hall", /door|coat|shoe|hanger/],
 ];
-/** The kind of a room; null when neither its name nor its icon tells. */
-export function roomTold(name, icon) {
+/** The kind of a room; null when neither its name nor its icon tells. `language`: an « oficina » is a workshop in
+ *  Portuguese, an office in Spanish. */
+export function roomTold(name, icon, language) {
   // Slovak: without its accents, a laundry (práčovňa) reads as an office (pracovňa)
   const text = ` ${rmPlain(String(name || "").replace(/práčov\S*/gi, "pralnica")).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
-  const kind = RM_WORDS.find(([, words]) => words.some((w) => text.includes(w)))?.[0];
+  const kind = /^pt/.test(language || "") && text.includes(" oficina ") ? "workshop" : RM_WORDS.find(([, words]) => words.some((w) => text.includes(w)))?.[0];
   const drawn = icon ? RM_ICONS.find(([, words]) => words.test(icon))?.[0] : null;
   // A bedroom with a child's icon
   if (kind === "bedroom" && (drawn === "kids" || drawn === "baby")) return drawn;

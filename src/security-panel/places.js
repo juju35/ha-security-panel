@@ -13,7 +13,7 @@ const SEC_ROOMS_A_LEVEL = 4;
 const secPlain = (name) => (name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** What a room is drawn as: the illustration picked for its area, else what its name or its icon tells. */
-export const secRoomKind = (area, name, chosen) => chosen?.[area?.area_id] || roomTold(name, area?.icon) || "living";
+export const secRoomKind = (area, name, chosen, language) => chosen?.[area?.area_id] || roomTold(name, area?.icon, language) || "living";
 
 const secIsOutside = (area, name) => SEC_OUTSIDE_ICONS.test(area?.icon || "") || (!area?.icon && SEC_OUTSIDE_NAMES.test(secPlain(name)));
 
@@ -111,7 +111,7 @@ export const secPlaces = (hass, rows, settings = {}) => {
   const places = new Map();
   for (const row of rows) {
     const key = row.item.area || "";
-    if (!places.has(key)) places.set(key, { key, name: key, area: areas.get(key), kind: secRoomKind(areas.get(key), key, settings.house_rooms), rows: [] });
+    if (!places.has(key)) places.set(key, { key, name: key, area: areas.get(key), kind: secRoomKind(areas.get(key), key, settings.house_rooms, hass?.language), rows: [] });
     places.get(key).rows.push(row);
   }
   const all = [...places.values()].sort((a, b) => !a.key - !b.key || a.name.localeCompare(b.name));
