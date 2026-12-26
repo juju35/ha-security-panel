@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.0 - 2026-12-26
+
+### Features
+- **28 room pictures** in the house of the overview, in place of the former furnished rooms: living room, lounge, home cinema, gym, baby's room, guest room, workshop, attic, veranda… each with its own look by night.
+- **juju35 house**, a new type of house with its attic, now the default one. A type picked before stays.
+- **Rooms and illustrations**, in Settings: how each room was understood, and a window to pick another picture for it. It applies to this panel only.
+- **Cabin** is now called **Mobile home**.
+
+### Fixes
+- A room is told by its name first, then by the icon of its area, with more names known in the 22 languages.
+
 ## 2.3.1 - 2026-12-26
 
 ### Fixes

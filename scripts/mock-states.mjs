@@ -49,7 +49,7 @@ export const inventory = {
   cameras: [camera("driveway", "Driveway", "drive"), camera("front_door", "Front door", "door"), camera("garden", "Garden", "garden", { privacy: "switch.garden_privacy" })],
   doorbells: [add("event.doorbell", "Doorbell", at(176), 176, { device_class: "doorbell" })],
   people: [add("person.alex", "Alex", "home", 303), add("person.robin", "Robin", "Work", 400), add("person.sam", "Sam", "home", 85)],
-  settings: { show_house: true, house: "country", show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
+  settings: { show_house: true, house: "juju35", house_rooms: { bedroom: "guest" }, show_cameras: true, show_people: true, sidebar_badge: true, admin_only: false, overview_cameras: ["camera.driveway", "", ""] },
 };
 
 // The floors and the rooms of the home, as Home Assistant keeps them; the lights that are on this evening

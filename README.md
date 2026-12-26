@@ -45,7 +45,7 @@ them all by itself, whatever their brand.
 ## Features
 
 - **Is everything closed?** The answer first, then each thing still open with how long it has been, and its **Close** or **Lock** button
-- **The house, room by room**: your areas on their floors in a house cut open, with what is open or in alert said in its room; six types of house to choose from
+- **The house, room by room**: your areas on their floors in a house cut open, with what is open or in alert said in its room; 28 room pictures and seven types of house to choose from
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
@@ -124,7 +124,7 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 | **Alarm** | `/security-panel/alarm` | With [Alarmo](#alarmo), for administrators: its modes, codes and notifications |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
 
-On the **Overview**, a room of the house shows its sensors when pressed. The rooms are the areas that have a lock, an opening or a detector, on the floors set in **Settings → Areas, labels & zones**; without floors, the bedrooms and the bathrooms are upstairs and the cellar under the ground. A room is furnished after the icon of its area, else after its name. The areas outside (garden, terrace, driveway…) and what is in no area are under the house.
+On the **Overview**, a room of the house shows its sensors when pressed. The rooms are the areas that have a lock, an opening or a detector, on the floors set in **Settings → Areas, labels & zones**; without floors, the bedrooms and the bathrooms are upstairs and the cellar under the ground. A room is drawn after its name, else after the icon of its area, among 28 pictures; another one can be picked in **Settings**. The areas outside (garden, terrace, driveway…) and what is in no area are under the house.
 
 In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.
 
@@ -150,7 +150,8 @@ In the panel's **Settings** tab, for administrators:
 | Setting | Default | Description |
 |---|---|---|
 | Show the house, room by room, on the overview | on | Off, or without any area, a tile per family stands for it: locks, doors, windows, detectors… |
-| Type of house | Country house | Country house, chalet, seaside house, modern house, apartment or cabin |
+| Type of house | juju35 house | juju35 house, country house, chalet, seaside house, modern house, apartment or mobile home |
+| Rooms and illustrations | Automatic | What each room of the house is drawn as, when its name was not understood or another picture suits it better. Kept by area, for this panel only |
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
 | Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |
@@ -242,6 +243,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity.png" alt="Activity tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-dark.png" alt="Activity tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-week.png" alt="Activity tab, the last 7 days" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-activity-week-dark.png" alt="Activity tab, the last 7 days, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-room.png" alt="Picking the picture of a room" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-security-panel/main/screenshots/panel-settings-room-dark.png" alt="Picking the picture of a room, dark" width="400"> |
 
 ### On a phone
 

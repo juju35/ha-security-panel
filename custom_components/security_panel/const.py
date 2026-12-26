@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.3.1"
+VERSION = "2.4.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -64,7 +64,39 @@ CONF_PHONE_HEADER: Final = "phone_header"
 PHONE_HEADERS: Final = ("normal", "tall")
 # How the overview draws the home (src/security-houses)
 CONF_HOUSE: Final = "house"
-HOUSES: Final = ("country", "chalet", "coastal", "modern", "apartment", "cabin")
+HOUSES: Final = ("juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin")
+# Area -> what its room is drawn as there, when picked rather than told by its name
+CONF_HOUSE_ROOMS: Final = "house_rooms"
+ILLUSTRATIONS: Final = (
+    "living",
+    "lounge",
+    "kitchen",
+    "dining",
+    "office",
+    "games",
+    "cinema",
+    "gym",
+    "bedroom",
+    "baby",
+    "kids",
+    "teen",
+    "guest",
+    "bathroom",
+    "toilet",
+    "laundry",
+    "hall",
+    "corridor",
+    "garage",
+    "workshop",
+    "cellar",
+    "attic",
+    "facade",
+    "garden",
+    "pool",
+    "terrace",
+    "balcony",
+    "veranda",
+)
 # The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
 CONF_OVERVIEW_CAMERAS: Final = "overview_cameras"
 OVERVIEW_PLACES: Final = 3
@@ -81,7 +113,8 @@ CONF_FRIGATE_SD_STREAM: Final = "frigate_sd_stream"
 DEFAULT_FRIGATE_SD_STREAM: Final = "{camera}_sub"
 DEFAULTS: Final = {
     "show_house": True,
-    CONF_HOUSE: "country",
+    CONF_HOUSE: HOUSES[0],
+    CONF_HOUSE_ROOMS: {},
     "show_cameras": True,
     "overview_all": False,
     "show_people": True,

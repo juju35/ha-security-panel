@@ -27,6 +27,7 @@ from .const import (
     CONF_FRIGATE_PLAYER,
     CONF_FRIGATE_SD_STREAM,
     CONF_HOUSE,
+    CONF_HOUSE_ROOMS,
     CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
@@ -37,6 +38,7 @@ from .const import (
     DOMAIN,
     FRIGATE_PLAYERS,
     HOUSES,
+    ILLUSTRATIONS,
     OVERLAY_TIMEOUTS,
     OVERVIEW_PLACES,
     PANEL_ICON,
@@ -64,6 +66,7 @@ def sources(entry: ConfigEntry) -> dict[str, Any]:
 # The settings that are not a switch, and what each one accepts
 _ACCEPTED = {
     CONF_HOUSE: vol.In(HOUSES),
+    CONF_HOUSE_ROOMS: {str: vol.In(ILLUSTRATIONS)},
     CONF_PHONE_HEADER: vol.In(PHONE_HEADERS),
     CONF_OVERLAY_TIMEOUT: vol.In(OVERLAY_TIMEOUTS),
     CONF_FRIGATE_PLAYER: vol.In(FRIGATE_PLAYERS),

@@ -25,6 +25,7 @@ export const shots = [
   { file: "panel-activity-week", tab: "activity", width: 1200, click: '[data-act="hours"][data-arg="168"]' },
   { file: "panel-activity-phone", tab: "activity", width: 390, height: 844 },
   { file: "panel-settings", tab: "settings", width: 1200 },
+  { file: "panel-settings-room", tab: "settings", width: 1200, height: 760, click: '[data-act="il-open"][data-arg="bedroom"]' },
   { file: "panel-phone", tab: "overview", width: 390, height: 844 },
   { file: "panel-phone-tall", tab: "overview", width: 390, height: 520, phone: "tall" },
   { file: "panel-leaving", tab: "overview", width: 1200, height: 760, click: '[data-act="plan"][data-arg="away"]' },

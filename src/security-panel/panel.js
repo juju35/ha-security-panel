@@ -57,7 +57,11 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     this._filter = "all";
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
-    this.shadowRoot.addEventListener("input", (ev) => this._onSensorField(ev.composedPath()[0], "input"));
+    this.shadowRoot.addEventListener("input", (ev) => {
+      const el = ev.composedPath()[0];
+      if (el?.dataset?.search === "rooms") this._searchRoom(el.value);
+      else this._onSensorField(el, "input");
+    });
     this.shadowRoot.addEventListener("keydown", (ev) => this._onKey(ev));
   }
 
@@ -317,6 +321,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     if (act.startsWith("s-")) this._onSensors(act, arg, el.dataset);
     else if (act.startsWith("t-")) this._onAlarm(act, arg);
     else if (act.startsWith("a-")) this._onActivity(act, arg);
+    else if (act.startsWith("il-")) this._onIllustration(act, arg);
     else if (act === "o-room") this._onOverview(arg);
     else if (act === "tab") {
       // From another tab, all of them: a filter left there would hide some
@@ -385,9 +390,10 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     }
     if (d.kind === "group") this._saveGroup("g:new");
     if (d.kind === "form") this._saveForm(d.id);
+    if (d.kind === "room") this._saveRoom(d);
     if (["group", "others", "form"].includes(d.kind) || (d.kind === "code" && !code)) return;
     this._dlg = null;
-    d.run(code);
+    d.run?.(code);
     this._render();
   }
 
@@ -421,7 +427,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     } else if (ev.key === "Escape") {
       this._dlg = null;
       this._render();
-    } else if (ev.key === "Enter" && ev.composedPath()[0]?.localName === "input" && !this._dlg.running) this._confirm();
+    } else if (ev.key === "Enter" && ev.composedPath()[0]?.localName === "input" && this._dlg.kind !== "room" && !this._dlg.running) this._confirm();
   }
 
   // ----- rendering -----
@@ -459,7 +465,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     for (const el of root.querySelectorAll("select[data-place]")) if (el.value !== chosen[el.dataset.place]) el.value = chosen[el.dataset.place];
     for (const el of root.querySelectorAll("input[data-recordings]")) if (el !== root.activeElement) el.value = this._inv.settings?.recordings?.[el.dataset.recordings] || "";
     this._syncFields(root);
-    if (this._dlg && !hadDialog) (root.querySelector(".ask input") || root.querySelector(".ask .end .b"))?.focus();
+    if (this._dlg && !hadDialog) (root.querySelector(".ask input:not([type=search])") || root.querySelector(".ask .x-close") || root.querySelector(".ask .end .b"))?.focus();
     // Closed: the keyboard goes back to the button that opened it
     if (!this._dlg && hadDialog) {
       if (this._focusBack?.isConnected) this._focusBack.focus({ preventScroll: true });
@@ -903,7 +909,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}${this._frigateSettings(model)}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}${this._frigateSettings(model)}${this._roomsSettings()}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div>${this._houseSettings(set)}</div></div>`
     );
@@ -963,8 +969,9 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
         (d.running ? `<p class="note">${this._e("plan_wait")}</p><div class="end"><button class="b" data-act="cancel">${this._e("cancel")}</button></div>` : doing ? (arm && this._needsCode(alarm.st, arm) ? input(alarm.st.attributes.code_format === "number") : "") + end("plan_go") : `<div class="end"><button class="b on" data-act="cancel">${this._e("ok")}</button></div>`);
     } else if (d.kind === "form") html = this._formDialog(d);
     else if (d.kind === "group" || d.kind === "others") html = this._sensorDialog(d);
+    else if (d.kind === "room") html = this._roomDialog(d, end("il_apply"));
     else html = `<h2>${secEsc(d.title)}</h2>${(d.notes || []).map((n) => `<p class="note">${secEsc(n)}</p>`).join("")}${d.kind === "code" ? input(d.number) : ""}${end("confirm")}`;
-    return `<div class="ask" data-act="veil"><div class="c" role="dialog" aria-modal="true">${html}</div></div>`;
+    return `<div class="ask" data-act="veil"><div class="c${d.kind === "room" ? " wide" : ""}" tabindex="-1" role="dialog" aria-modal="true">${html}</div></div>`;
   }
 }
 secPhoneWatch(SecurityPanel, (panel) => panel._inv?.settings?.phone_header);

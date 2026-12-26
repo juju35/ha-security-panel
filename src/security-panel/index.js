@@ -26,7 +26,9 @@ import "./alarm.js";
 import "./sensors.js";
 import "./alarm-tab.js";
 import "./activity-tab.js";
+import "./room-names.js";
 import "./places.js";
+import "./illustrations.js";
 import "./overview-tab.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
@@ -45,5 +47,7 @@ export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcR
 export { HcTileZoom } from "./camera/zoom.js";
 export { secAlarmNew, secAutomation, secAutomationSave, secBlocks, secGroupSave, secModesSave, secMqttSave, secSensorRows, secSensorSave, secUserSave } from "./alarm.js";
 export { secLights, secPlaces, secRoomKind } from "./places.js";
+export { SECURITY_ILLUSTRATIONS } from "./illustrations.js";
+export { roomTold } from "./room-names.js";
 export { SECURITY_HOUSES } from "./overview-tab.js";
 export { SecurityPanel } from "./panel.js";
