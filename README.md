@@ -264,7 +264,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 
 ## How it works
 
-- Hidden and disabled entities, groups and diagnostic sensors are left out; hide an entity in Home Assistant to take it out of the panel
+- Hidden and disabled entities, groups and diagnostic sensors are left out; hide an entity in Home Assistant to take it out of the panel. A disabled one still in Alarmo's configuration shows only when it keeps the alarm from arming
 - A garage door opener that also has a contact sensor is one opening; the motion of a camera is shown on its image
 - A lock counts as closed only when it is `locked`; a cover, only when it is `closed`
 - **Leaving** arms away, **Going to bed** arms night (home when the alarm has no night mode); an alarm already armed is left as it is. The panel waits, open, for what it closes: closing or cancelling it before the end leaves the alarm as it is

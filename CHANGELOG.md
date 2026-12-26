@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 - 2026-12-26
+
+### Fixes
+- **Sensors disabled in Home Assistant** but still in Alarmo's configuration are no longer listed in the Sensors tab as *Unavailable* (#42). One that keeps the alarm from arming stays, to say why.
+- **A sensor that is not in the alarm** has the color of its state, no longer grey: a closed car door is green as the others (#42). *Not in the alarm* still says it.
+
 ## 2.3.0 - 2026-12-26
 
 ### Features

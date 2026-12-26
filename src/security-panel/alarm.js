@@ -227,7 +227,8 @@ const secDoorOf = (hass, lock, doors) => {
 /**
  * One row per thing of the home: { id, card, item, lock?, sensor (its entity in the alarm), addable }. A door and its
  * lock make one row, a motorised door is watched by the contact of its own device, and what only the alarm knows
- * (`data`, Alarmo's configuration, null without it) has its row too.
+ * (`data`, Alarmo's configuration, null without it) has its row too; but for an entity disabled in Home Assistant, unless
+ * it keeps the alarm from arming.
  */
 export const secSensorRows = (model, data, hass) => {
   const sensors = data?.sensors || {};
@@ -263,8 +264,8 @@ export const secSensorRows = (model, data, hass) => {
   const known = new Set(rows.flatMap((r) => [r.sensor, r.item.entity, r.lock?.entity]));
   for (const s of Object.values(sensors)) {
     const id = s.entity_id;
-    if (known.has(id)) continue;
     const st = hass?.states?.[id];
+    if (known.has(id) || (!st && data.disabled?.includes(id) && !secBlocks(s, data.areas?.[s.area], st))) continue;
     const cls = secClassOf(hass, id);
     const opening = s.type === "door" || s.type === "window";
     const kind = SEC_CLASS_KINDS[cls] || (["door", "window", "opening", "smoke", "gas", "motion", "tamper"].includes(cls) ? cls : { environmental: "other" }[s.type] || s.type);
@@ -284,6 +285,19 @@ export const secOtherSensors = (hass, rows, query) => {
     .map((st) => ({ entity: st.entity_id, name: st.attributes?.friendly_name || st.entity_id, area: secAreaOf(hass, st.entity_id), type: secAlarmType(st.attributes?.device_class), dead: secDead(st) }))
     .filter((s) => !q || `${s.name} ${s.area || ""} ${s.entity}`.toLowerCase().includes(q))
     .sort((a, b) => (a.type === "other") - (b.type === "other") || a.name.localeCompare(b.name));
+};
+
+/** Among the sensors of the alarm, those disabled in Home Assistant: they have no state, as one that is gone. */
+const secDisabledOf = async (hass, sensors) => {
+  const ids = Object.values(sensors || {}).map((s) => s.entity_id).filter((id) => !hass.states?.[id]);
+  if (!ids.length) return [];
+  try {
+    const entries = await hass.callWS({ type: "config/entity_registry/get_entries", entity_ids: ids });
+    return ids.filter((id) => entries?.[id]?.disabled_by);
+  } catch (_err) {
+    // Not known: they are shown, as unavailable
+    return [];
+  }
 };
 
 /** Alarmo's configuration, kept up to date: `data` (null until read), `error`. For administrators, where it is installed. */
@@ -308,7 +322,7 @@ export class SecAlarm {
       const [areas, sensors, groups, config, users, automations, entities] = await Promise.all(["areas", "sensors", "sensor_groups", "config", "users", "automations", "entities"].map((what) => hass.callWS({ type: `alarmo/${what}` })));
       // Alarmo sends the codes too, hashed: they are not kept
       const known = Object.fromEntries(Object.entries(users || {}).map(([id, { code: _c, ...u }]) => [id, u]));
-      data = { areas: areas || {}, sensors: sensors || {}, groups: groups || {}, config: config || {}, users: known, automations: automations || {}, entities: Array.isArray(entities) ? entities : [] };
+      data = { areas: areas || {}, sensors: sensors || {}, groups: groups || {}, config: config || {}, users: known, automations: automations || {}, disabled: await secDisabledOf(hass, sensors), entities: Array.isArray(entities) ? entities : [] };
     } catch (err) {
       error = err?.message || String(err);
     }
