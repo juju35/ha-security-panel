@@ -91,6 +91,22 @@ test("rows: a motorised door is watched by its own contact, and what only the al
   assert.equal(row(rows, "binary_sensor.gone").item.open, null, "a sensor that is gone is not said closed");
 });
 
+test("a sensor disabled in Home Assistant is left out, unless it keeps the alarm from arming; one that is gone stays", async () => {
+  const gone = (id, more) => [id, { ...data.sensors[WINDOW], entity_id: id, ...more }];
+  const sensors = { ...data.sensors, ...Object.fromEntries([gone("binary_sensor.off_window"), gone("binary_sensor.off_blocks", { trigger_unavailable: true }), gone("binary_sensor.renamed")]) };
+  const registry = { "binary_sensor.off_window": { disabled_by: "user" }, "binary_sensor.off_blocks": { disabled_by: "device" }, "binary_sensor.renamed": null };
+  const answers = { ...alarmo, "alarmo/sensors": sensors, "config/entity_registry/get_entries": registry };
+  const { body } = await panel({ answers });
+  assert.doesNotMatch(body(), /binary_sensor\.off_window/);
+  assert.match(body(), /<b>binary_sensor\.off_blocks</);
+  assert.match(body(), /<b>binary_sensor\.renamed</);
+});
+
+test("a sensor that is not in the alarm has the color of its state", async () => {
+  const { body } = await panel();
+  assert.match(body(), /<div class="t row ok"><button class="hit" data-act="s-open" data-arg="\+binary_sensor\.office_window"/);
+});
+
 test("saving a sensor: every option, its groups as they are now, and no group left waiting for too many", () => {
   const s = data.sensors[WINDOW];
   const groups = { 1: { ...data.groups[1], entities: [WINDOW, "a", "b"], event_count: 3 }, 2: { group_id: "2", name: "Night", entities: ["a", "b"], event_count: 2 } };
