@@ -1,4 +1,5 @@
 // Recordings (juju35/ha-camera#151): the days and the hours read from the names, the folders looked into, the moment tapped.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lib } from "./load.mjs";
@@ -131,4 +132,12 @@ test("Tapo Cameras: a recording is given to the player once copied, asked for ag
   assert.equal(asked, 3);
   await assert.rejects(ready(["cut", 206], AbortSignal.abort()), "another one chosen meanwhile");
   assert.equal(asked, 1);
+});
+
+test("every text of the recordings exists in English, which the other languages follow", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const used = ["src/security-panel/camera/recordings.js", "src/security-panel/camera/recordings-all.js"].flatMap((file) => [...read(file).matchAll(/['"](rec_[a-z_]+)['"]/g)].map((m) => m[1]));
+  const texts = read("src/security-panel/core.js");
+  assert.ok(used.includes("rec_no_days"));
+  assert.deepEqual([...new Set(used)].filter((key) => !new RegExp(`^\\s*${key}: `, "m").test(texts)), []);
 });
