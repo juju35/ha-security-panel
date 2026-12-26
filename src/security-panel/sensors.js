@@ -197,13 +197,12 @@ export const SecSensorsTab = (Base) =>
       const s = sensor && data.sensors[sensor];
       const { tone, icon, text, note, end } = this._rowState(row);
       const picked = this._isPicked(row);
-      const calm = data && !s && tone === "ok" && item.kind !== "lock";
       const tags = data ? this._sensorTags(row, s) : "";
       const button = end.startsWith("<button") ? end : "";
       const add = addable && !button ? `<button class="b" data-act="s-add" data-arg="${secEsc(addable)}" aria-label="${this._e("al_add")} · ${secEsc(item.name)}">${secMdi("mdi:plus")}${this._e("al_add")}</button>` : "";
       const act = data ? `data-act="s-open" data-arg="${secEsc(s ? sensor : `+${row.id}`)}" aria-expanded="${picked}"` : `data-act="more" data-arg="${secEsc(item.entity)}"`;
       return (
-        `<div class="t row ${calm ? "idle" : tone}${hot ? " hot" : ""}${picked ? " picked" : ""}"><button class="hit" ${act}><span class="i">${secMdi(icon)}</span>` +
+        `<div class="t row ${tone}${hot ? " hot" : ""}${picked ? " picked" : ""}"><button class="hit" ${act}><span class="i">${secMdi(icon)}</span>` +
         `<span class="x"><b>${secEsc(item.name)}</b><span>${secEsc(text)}${note ? ` <i>· ${secEsc(note)}</i>` : ""}</span>${tags}</span></button>` +
         `${button}${add}${button || add ? "" : data ? secMdi("mdi:chevron-right") : end}</div>`
       );
