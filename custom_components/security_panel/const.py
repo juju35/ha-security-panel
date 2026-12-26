@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.2.3"
+VERSION = "2.3.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -74,6 +74,11 @@ OVERLAY_TIMEOUTS: Final = (0, 5)
 # Camera -> the folder of its recordings in the media browser
 CONF_RECORDINGS: Final = "recordings"
 CONF_RECORDINGS_ADMIN: Final = "recordings_admin_only"
+# How the Frigate cameras play (src/security-panel/camera/frigate.js), and the go2rtc stream of Frigate played in SD
+CONF_FRIGATE_PLAYER: Final = "frigate_player"
+FRIGATE_PLAYERS: Final = ("auto", "frigate", "home_assistant")
+CONF_FRIGATE_SD_STREAM: Final = "frigate_sd_stream"
+DEFAULT_FRIGATE_SD_STREAM: Final = "{camera}_sub"
 DEFAULTS: Final = {
     "show_house": True,
     CONF_HOUSE: "country",
@@ -89,6 +94,8 @@ DEFAULTS: Final = {
     CONF_OVERLAY_TIMEOUT: 0,
     CONF_RECORDINGS: {},
     CONF_RECORDINGS_ADMIN: False,
+    CONF_FRIGATE_PLAYER: "auto",
+    CONF_FRIGATE_SD_STREAM: DEFAULT_FRIGATE_SD_STREAM,
 }
 
 # Device classes read, and the kind each one is in the panel

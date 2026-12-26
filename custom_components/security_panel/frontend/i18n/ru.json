@@ -431,5 +431,12 @@
   "rec_failed": "Не удалось воспроизвести эту запись",
   "rec_none": "Нет записей",
   "rec_no_moment": "Нет записи в этот момент",
-  "rec_error": "Записи недоступны: {e}"
+  "rec_error": "Записи недоступны: {e}",
+  "frigate_player": "Плеер",
+  "frigate_player_hint": "Автоматически: плеер Home Assistant, подпоток Frigate для SD; Frigate: всегда go2rtc Frigate",
+  "frigate_auto": "Автоматически",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Поток SD",
+  "frigate_sd_hint": "Поток go2rtc Frigate для SD; {camera} — имя камеры"
 }

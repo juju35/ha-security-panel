@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.2.3";
+export const SECURITY_PANEL_VERSION = "2.3.0";
 // What is looked at every day first, what is set up last
 export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
@@ -201,6 +201,13 @@ export const SECURITY_PANEL_EN = {
   overlay_on: "Shown",
   overlay_auto: "Gone after 5 s",
   recordings_hint: "The folder of each camera's recordings in Home Assistant's media. The SD cards of Tapo Cameras are found by themselves.",
+  frigate_player: "Player",
+  frigate_player_hint: "Automatic: Home Assistant's player, Frigate's sub-stream for SD; Frigate: always Frigate's go2rtc",
+  frigate_auto: "Automatic",
+  frigate_frigate: "Frigate (go2rtc)",
+  frigate_home_assistant: "Home Assistant",
+  frigate_sd: "SD stream",
+  frigate_sd_hint: "Frigate go2rtc stream played in SD; {camera} is the camera name",
   set_recordings_admin_only: "Recordings for administrators only",
   recordings_admin_text: "Home Assistant's media browser still lists them for every user.",
   view_live: "Live",

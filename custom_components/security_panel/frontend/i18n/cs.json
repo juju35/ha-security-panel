@@ -431,5 +431,12 @@
   "rec_failed": "Tento záznam nelze přehrát",
   "rec_none": "Žádný záznam",
   "rec_no_moment": "V tuto chvíli není žádný záznam",
-  "rec_error": "Záznamy nedostupné: {e}"
+  "rec_error": "Záznamy nedostupné: {e}",
+  "frigate_player": "Přehrávač",
+  "frigate_player_hint": "Automaticky: přehrávač Home Assistant, podstream Frigate pro SD; Frigate: vždy go2rtc Frigate",
+  "frigate_auto": "Automaticky",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Stream SD",
+  "frigate_sd_hint": "Stream go2rtc Frigate pro SD; {camera} je název kamery"
 }

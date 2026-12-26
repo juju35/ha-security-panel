@@ -6,7 +6,7 @@ import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadS
 import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKindIcon } from "./activity.js";
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
-import { hcCamera } from "./camera/frigate.js";
+import { HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcCamera, hcFrigateConf } from "./camera/frigate.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
 import { SecActivityTab } from "./activity-tab.js";
@@ -368,6 +368,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     else if (act === "wall") this.shadowRoot.querySelector("sp-camera-wall")?.toggleWall();
     else if (act === "shown") this._setting("overview_all", arg === "1");
     else if (act === "overlay") this._setting("overlay_timeout", Number(arg));
+    else if (act === "frigate-player") this._setting("frigate_player", arg);
     else if (act === "options") this._navigate("/config/integrations/integration/security_panel");
     else if (act === "integrations") this._navigate("/config/integrations/dashboard");
   }
@@ -399,6 +400,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     if (el?.dataset?.group) this._onSensorField(el, "change");
     else if (el?.dataset?.set) this._setting(el.dataset.set, el.checked);
     else if (el?.dataset?.place) this._placeCamera(Number(el.dataset.place), el.value);
+    else if (el?.dataset?.frigateSd) this._setting("frigate_sd_stream", el.value.trim());
     else if (el?.dataset?.recordings) this._setting("recordings", { ...this._inv.settings?.recordings, [el.dataset.recordings]: el.value.trim() });
   }
 
@@ -689,6 +691,12 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     return this._setting("overview_cameras", chosen);
   }
 
+  /** The `frigate` options of the camera walls, from the settings. */
+  _frigateOptions() {
+    const { frigate_player: player, frigate_sd_stream: sd_stream } = this._inv.settings || {};
+    return { ...(player ? { player } : {}), ...(sd_stream ? { sd_stream } : {}) };
+  }
+
   _overviewCameras(model) {
     if (!model.cameras.length) return "";
     const entry = secCameraEntry;
@@ -704,7 +712,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const all = this._inv.settings?.overview_all && shown.length > 3;
     if (all) list.push(...others.map(entry));
     const wall = (key, cameras, columns, quality) => {
-      this._walls[key] = { cameras, columns, ...(quality ? { quality } : {}), overlay_timeout: this._inv.settings?.overlay_timeout || 0 };
+      this._walls[key] = { cameras, columns, ...(quality ? { quality } : {}), overlay_timeout: this._inv.settings?.overlay_timeout || 0, frigate: this._frigateOptions() };
       walls += `<sp-camera-wall data-keep="${key}"></sp-camera-wall>`;
     };
     if (list.length === 2) wall("pair", list, 2);
@@ -850,10 +858,11 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       const all = this._allRecordings && this._recordings(model).length > 1;
       return `<div class="c"><div class="bar">${choice}</div>${all ? '<sp-recordings-all data-keep="recordings-all"></sp-recordings-all>' : '<sp-recordings data-keep="recordings"></sp-recordings>'}</div>`;
     }
-    this._walls = { all: { cameras, badges: true, overlay_timeout: this._inv.settings?.overlay_timeout || 0 } };
+    this._walls = { all: { cameras, badges: true, overlay_timeout: this._inv.settings?.overlay_timeout || 0, frigate: this._frigateOptions() } };
     // HD / SD only when a camera has a lighter stream
+    const frigate = hcFrigateConf({ frigate: this._frigateOptions() });
     const light = cameras.some((c, i) => {
-      const cam = hcCamera(this._hass, c, i);
+      const cam = hcCamera(this._hass, c, i, frigate);
       return cam.sd || cam.sdStream || cam.quality;
     });
     const quality = this._quality || "hd";
@@ -894,7 +903,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}${this._frigateSettings(model)}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div>${this._houseSettings(set)}</div></div>`
     );
@@ -921,6 +930,15 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       .map((c) => `<label class="place">${secEsc(c.name)}<input type="text" data-recordings="${secEsc(c.camera)}" maxlength="500" placeholder="/media/…" value="${secEsc(folders[c.camera] || "")}"></label>`);
     const where = rows.length ? `${rows.join("")}<p class="note">${this._e("recordings_hint")}</p>` : "";
     return `<div class="c"><div class="h">${this._e("view_recordings")}</div>${where}${set("recordings_admin_only")}<p class="note">${this._e("recordings_admin_text")}</p></div>`;
+  }
+
+  /** The player of the Frigate cameras and their SD stream, when there are some. */
+  _frigateSettings(model) {
+    if (!this._frigateCameras(model).length) return "";
+    const { player, sd_stream } = hcFrigateConf({ frigate: this._frigateOptions() });
+    const choice = HC_PLAYERS.map((p) => `<button class="b" data-act="frigate-player" data-arg="${p}" aria-pressed="${p === player}">${this._e(`frigate_${p}`)}</button>`).join("");
+    const stream = player === "home_assistant" ? "" : `<label class="place">${this._e("frigate_sd")}<input type="text" data-frigate-sd="1" maxlength="100" placeholder="${secEsc(HC_FRIGATE_DEFAULTS.sd_stream)}" value="${secEsc(sd_stream)}"></label><p class="note">${this._e("frigate_sd_hint")}</p>`;
+    return `<div class="c"><div class="h">Frigate</div><div class="phone">${this._e("frigate_player")}<span>${choice}</span></div><p class="note">${this._e("frigate_player_hint")}</p>${stream}</div>`;
   }
 
   _dialogHtml() {

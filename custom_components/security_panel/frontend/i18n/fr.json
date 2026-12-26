@@ -431,5 +431,12 @@
   "rec_failed": "Cet enregistrement n'a pas pu être lu",
   "rec_none": "Aucun enregistrement",
   "rec_no_moment": "Aucun enregistrement à ce moment",
-  "rec_error": "Enregistrements indisponibles : {e}"
+  "rec_error": "Enregistrements indisponibles : {e}",
+  "frigate_player": "Lecteur",
+  "frigate_player_hint": "Automatique : lecteur de Home Assistant, sous-flux Frigate en SD ; Frigate : toujours le go2rtc de Frigate",
+  "frigate_auto": "Automatique",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Flux SD",
+  "frigate_sd_hint": "Flux go2rtc de Frigate lu en SD ; {camera} est le nom de la caméra"
 }

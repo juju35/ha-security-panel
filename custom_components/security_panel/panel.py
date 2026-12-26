@@ -24,14 +24,18 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_ADMIN_ONLY,
+    CONF_FRIGATE_PLAYER,
+    CONF_FRIGATE_SD_STREAM,
     CONF_HOUSE,
     CONF_OVERLAY_TIMEOUT,
     CONF_OVERVIEW_CAMERAS,
     CONF_PHONE_HEADER,
     CONF_RECORDINGS,
     CONF_RECORDINGS_ADMIN,
+    DEFAULT_FRIGATE_SD_STREAM,
     DEFAULTS,
     DOMAIN,
+    FRIGATE_PLAYERS,
     HOUSES,
     OVERLAY_TIMEOUTS,
     OVERVIEW_PLACES,
@@ -62,6 +66,11 @@ _ACCEPTED = {
     CONF_HOUSE: vol.In(HOUSES),
     CONF_PHONE_HEADER: vol.In(PHONE_HEADERS),
     CONF_OVERLAY_TIMEOUT: vol.In(OVERLAY_TIMEOUTS),
+    CONF_FRIGATE_PLAYER: vol.In(FRIGATE_PLAYERS),
+    # Emptied: back to the default
+    CONF_FRIGATE_SD_STREAM: vol.All(
+        str, vol.Length(max=100), lambda stream: stream.strip() or DEFAULT_FRIGATE_SD_STREAM
+    ),
     # An empty folder is dropped
     CONF_RECORDINGS: vol.All(
         {cv.entity_domain("camera"): vol.All(str, vol.Length(max=500))},

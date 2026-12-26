@@ -661,6 +661,35 @@ test("settings: the folders of the recordings, but for the Tapo cameras, and the
   assert.equal(el._walls.main.overlay_timeout, 5);
 });
 
+test("settings: the player and the SD stream of the Frigate cameras, given to every wall; nothing without Frigate", async () => {
+  const { el, calls, body } = await panel({ inv: filmed, st: scenarios.filmed });
+  const wall = () => el._walls.all.frigate;
+  const source = (hd) => {
+    const cam = lib.hcCamera(el._hass, "camera.front_door", 0, lib.hcFrigateConf({ frigate: wall() }));
+    return defined_elements.get("sp-camera-wall").prototype._frigateSource(cam, hd)?.stream ?? null;
+  };
+  assert.match(body("settings"), /data-arg="auto" aria-pressed="true"/);
+  body("cameras");
+  assert.deepEqual([source(true), source(false)], [null, "front_door_sub"]);
+  click(el, "frigate-player", "frigate");
+  assert.equal(calls.at(-1).frigate_player, "frigate");
+  el._onChange({ composedPath: () => [{ dataset: { frigateSd: "1" }, value: ' {camera}_low"><img src=x> ' }] });
+  assert.equal(calls.at(-1).frigate_sd_stream, '{camera}_low"><img src=x>');
+  assert.doesNotMatch(body("settings"), /<img src=x/);
+  el._onChange({ composedPath: () => [{ dataset: { frigateSd: "1" }, value: "{camera}_low" }] });
+  assert.match(body("cameras"), /data-act="quality"/);
+  assert.deepEqual([source(true), source(false)], ["front_door", "front_door_low"]);
+  body("overview");
+  for (const w of Object.values(el._walls)) assert.deepEqual(w.frigate, { player: "frigate", sd_stream: "{camera}_low" });
+  // Home Assistant's player only: no SD stream of Frigate, so no HD / SD for it
+  click(el, "frigate-player", "home_assistant");
+  assert.doesNotMatch(body("settings"), /data-frigate-sd/);
+  body("cameras");
+  assert.deepEqual([source(true), source(false)], [null, null]);
+  const none = await panel();
+  assert.doesNotMatch(none.body("settings"), /frigate-player/);
+});
+
 test("cameras: what is over the images fades out, and the tap that brings it back does nothing else", async () => {
   const classes = new Set();
   const on = {};

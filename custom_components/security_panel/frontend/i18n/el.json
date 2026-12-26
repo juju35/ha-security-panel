@@ -431,5 +431,12 @@
   "rec_failed": "Δεν ήταν δυνατή η αναπαραγωγή της εγγραφής",
   "rec_none": "Καμία εγγραφή",
   "rec_no_moment": "Καμία εγγραφή αυτή τη στιγμή",
-  "rec_error": "Οι εγγραφές δεν είναι διαθέσιμες: {e}"
+  "rec_error": "Οι εγγραφές δεν είναι διαθέσιμες: {e}",
+  "frigate_player": "Αναπαραγωγή",
+  "frigate_player_hint": "Αυτόματα: η αναπαραγωγή του Home Assistant, η δευτερεύουσα ροή του Frigate για SD· Frigate: πάντα το go2rtc του Frigate",
+  "frigate_auto": "Αυτόματα",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Ροή SD",
+  "frigate_sd_hint": "Ροή go2rtc του Frigate για SD· {camera} είναι το όνομα της κάμερας"
 }

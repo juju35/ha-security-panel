@@ -431,5 +431,12 @@
   "rec_failed": "Записът не можа да бъде пуснат",
   "rec_none": "Няма записи",
   "rec_no_moment": "Няма запис в този момент",
-  "rec_error": "Записите не са налични: {e}"
+  "rec_error": "Записите не са налични: {e}",
+  "frigate_player": "Плейър",
+  "frigate_player_hint": "Автоматично: плейърът на Home Assistant, подпотокът на Frigate за SD; Frigate: винаги go2rtc на Frigate",
+  "frigate_auto": "Автоматично",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD поток",
+  "frigate_sd_hint": "go2rtc поток на Frigate за SD; {camera} е името на камерата"
 }

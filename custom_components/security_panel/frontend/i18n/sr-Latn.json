@@ -431,5 +431,12 @@
   "rec_failed": "Snimak nije mogao da se pusti",
   "rec_none": "Nema snimaka",
   "rec_no_moment": "Nema snimka u ovom trenutku",
-  "rec_error": "Snimci nisu dostupni: {e}"
+  "rec_error": "Snimci nisu dostupni: {e}",
+  "frigate_player": "Plejer",
+  "frigate_player_hint": "Automatski: plejer Home Assistant, podtok Frigate za SD; Frigate: uvek go2rtc iz Frigate",
+  "frigate_auto": "Automatski",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD tok",
+  "frigate_sd_hint": "go2rtc tok iz Frigate za SD; {camera} je naziv kamere"
 }
