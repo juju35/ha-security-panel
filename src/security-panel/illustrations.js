@@ -76,6 +76,9 @@ export const SecIllustrations = (Base) =>
       if (act === "il-left" || act === "il-right") {
         const ids = this._roomPlaces().levels.map((l) => l.rooms.map((p) => p.area?.area_id || p.key));
         this._setting("house_order", secMove(ids, arg, act === "il-left" ? -1 : 1));
+        // The rows are patched in place: the keyboard follows the room, not the place it had
+        const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.il-row [data-act="${name}"]:not([disabled])`) || [])].find((b) => b.dataset.arg === arg);
+        (of(act) || of("il-open"))?.focus({ preventScroll: true });
         return;
       }
       if (act === "il-show") {

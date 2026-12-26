@@ -118,8 +118,9 @@ export const secPlaces = (hass, rows, settings = {}) => {
   const others = all.filter((p) => !p.key || secIsOutside(p.area, p.name));
   const rooms = all.filter((p) => !others.includes(p));
   const { levels, auto } = secLevels(hass, rooms, settings);
-  const shown = rooms.filter((r) => !settings.house_hidden?.includes(secRoomId(r)));
-  return { rooms, others, levels, auto, floors: secLevels(hass, shown, settings).levels.flatMap(secRows) };
+  // Left out once placed: a floor stays where it is without them
+  const shown = levels.map((l) => ({ ...l, rooms: l.rooms.filter((r) => !settings.house_hidden?.includes(secRoomId(r))) }));
+  return { rooms, others, levels, auto, floors: shown.flatMap(secRows) };
 };
 
 /** The lights of each area, by its id: a room is lit when one of them is on. */

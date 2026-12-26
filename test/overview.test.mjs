@@ -174,6 +174,10 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   assert.equal(drawn({ house_order: ["l"] }), "Living room, Kitchen / _Cellar");
   assert.equal(drawn({ house_hidden: ["k", "c"] }), "Living room");
   assert.deepEqual(lib.secMove([["a", "b"], ["c"]], "b", 1), ["a", "b", "c"]);
+  // A floor without a level goes by its rooms: one left out does not send the others under the ground
+  const plain = { floors: { g: { floor_id: "g", level: null } }, areas: Object.fromEntries(["Kitchen", "Laundry", "Living room"].map((n) => [n, { area_id: n, name: n, floor_id: "g" }])) };
+  const under = (house_hidden) => lib.secPlaces(plain, ["Kitchen", "Laundry", "Living room"].map(row), { house_hidden }).floors.map((f) => f.under);
+  assert.deepEqual([under([]), under(["Kitchen", "Living room"]), under(["Kitchen", "Laundry", "Living room"])], [[false], [false], []]);
   assert.deepEqual(lib.secMove([["a", "b"], ["c"]], "b", -1), ["b", "a", "c"]);
 });
 
