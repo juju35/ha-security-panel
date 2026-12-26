@@ -124,7 +124,7 @@ The panel is at `/security-panel`, and each tab has an address of its own to lin
 | **Alarm** | `/security-panel/alarm` | With [Alarmo](#alarmo), for administrators: its modes, codes and notifications |
 | **Settings** | `/security-panel/settings` | The display settings and what was found in Home Assistant, for administrators |
 
-On the **Overview**, a room of the house shows its sensors when pressed. The rooms are the areas that have a lock, an opening or a detector, on the floors set in **Settings → Areas, labels & zones**; without floors, the bedrooms and the bathrooms are upstairs and the cellar under the ground. A room is drawn after its name, else after the icon of its area, among 28 pictures; another one can be picked in **Settings**. The areas outside (garden, terrace, driveway…) and what is in no area are under the house.
+On the **Overview**, a room of the house shows its sensors when pressed. The rooms are the areas that have a lock, an opening or a detector, on the floors set in **Settings → Areas, labels & zones**; without floors, the bedrooms and the bathrooms are upstairs and the cellar under the ground. A room is drawn after its name, else after the icon of its area, among 28 pictures; another one can be picked in **Settings**. The areas outside (garden, terrace, driveway…) and what is in no area are under the house. An attic is drawn under the roof in the juju35 house, the country house and the chalet, and as a room over every floor in the others, whatever its floor.
 
 In **Sensors**, **By type** and **By room** are kept in the browser; by room, what is open is in its room too.
 

@@ -7,7 +7,7 @@ import { roomTold } from "./room-names.js";
 const SEC_OUTSIDE_ICONS = /tree|flower|grass|gate|pool|fence|outdoor|patio|balcony|mailbox|greenhouse|sprout|umbrella|grill|parking|road|shed/;
 const SEC_OUTSIDE_NAMES = /exterieur|exterior|esterno|outdoor|outside|dehors|terras|terrac|terraz|\btaras|jardi|garden|garten|giardin|gradin|gradina|zahrad|\bvrt\b|ogrod|tuin|\bhave\b|tradgard|\bkert|\bdarz|balco|balko|patio|\byard|backyard|courtyard|piscin|\bpool|aussen|buiten|udendors|utomhus|varanda|veranda|quintal|zewnatrz|zewnetrz|\bbasta|dvorist|napolj|spolj|venk|vonku|kulter|driveway|\ballee\b|carport|\bshed\b|\babri|\bgate|portail|εξωτερ|κηπ|βεραντ|μπαλκον|улиц|(?<![а-я])сад(?![а-я])|терас|балкон|двор|надвор|градин|башт/;
 // Drawn upstairs, under the ground, else on the ground floor, when Home Assistant doesn't say
-const SEC_LEVELS = { bedroom: 1, baby: 1, kids: 1, teen: 1, guest: 1, bathroom: 1, toilet: 1, attic: 2, laundry: -1, cellar: -1 };
+const SEC_LEVELS = { bedroom: 1, baby: 1, kids: 1, teen: 1, guest: 1, bathroom: 1, toilet: 1, attic: 1, laundry: -1, cellar: -1 };
 const SEC_ROOMS_A_LEVEL = 4;
 
 const secPlain = (name) => (name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -22,7 +22,10 @@ const secFloors = (hass, rooms) => {
   const guess = (r) => SEC_LEVELS[r.kind] ?? 0;
   const floors = new Map();
   const loose = [];
+  // An attic is over every floor; the houses open under their roof draw it there
+  const attic = rooms.length > 1 && rooms.find((r) => r.kind === "attic");
   for (const r of rooms) {
+    if (r === attic) continue;
     const floor = hass?.floors?.[r.area?.floor_id];
     if (!floor) loose.push(r);
     else if (floors.has(floor.floor_id)) floors.get(floor.floor_id).rooms.push(r);
@@ -40,6 +43,7 @@ const secFloors = (hass, rooms) => {
   }
   // Everything upstairs: that is the ground floor
   if (!known && !levels.some((f) => f.level === 0)) for (const f of levels) if (f.level === 1) f.level = 0;
+  if (attic) levels.push({ level: Number.MAX_VALUE, rooms: [attic] });
   // A crowded level is spread over rows: every room is drawn, wide enough for its label
   return levels
     .sort((a, b) => b.level - a.level)

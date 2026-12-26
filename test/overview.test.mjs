@@ -128,6 +128,20 @@ test("places: what a room is drawn as: picked, else told by its name in the pane
   assert.equal(lib.secRoomKind({ area_id: "x", icon: "mdi:car" }, "Bureau", { x: "gym" }), "gym");
 });
 
+test("an attic is under the roof of a house open there, else a room over every floor", async () => {
+  const attic = { ...inventory.openings.find((o) => o.area === "Bathroom"), area: "Attic", name: "Skylight" };
+  const more = { ...areas, attic: { area_id: "attic", name: "Attic", floor_id: "ground" } };
+  for (const [house, loft] of Object.entries({ juju35: true, country: true, chalet: true, coastal: false, modern: false, apartment: false, cabin: false })) {
+    const { body } = await home({ inv: { ...settings({ house }), openings: [...inventory.openings, attic] }, hass: { areas: more } });
+    const rooms = [...body().matchAll(/<button class="(rm[^"]*)" style="[^"]*?top:([\d.]+)%[^"]*"[^>]*data-arg="([^"]*)"/g)].map(([, cls, top, name]) => ({ cls, top: Number(top), name }));
+    const [mine] = rooms.filter((r) => r.name === "Attic");
+    assert.equal(/ loft\b/.test(mine.cls), loft, house);
+    assert.match(mine.cls, /warn/, house);
+    assert.ok(rooms.every((r) => r === mine || r.top > mine.top), house);
+    assert.equal(rooms.filter((r) => / loft\b/.test(r.cls)).length, loft ? 1 : 0, house);
+  }
+});
+
 test("settings: every room with its picture and how it was found; one picked is saved by area, and undone", async () => {
   const inv = settings({ house_rooms: { office: "gym" } });
   const { el, body, calls, click } = await home({ inv, hass: { areas: { ...areas, kitchen: { ...areas.kitchen, name: "Zblurg" } } } });

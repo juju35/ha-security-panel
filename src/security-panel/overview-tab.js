@@ -10,6 +10,8 @@ import { SecIllustrations } from "./illustrations.js";
 import { secLights, secPlaces } from "./places.js";
 import { secMdi } from "./sensors.js";
 
+// The shape of a room under the roof
+const SEC_ROOF = '<svg class="roof" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L100 100H0Z"/></svg>';
 export const SECURITY_HOUSES = ["juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin"];
 // The rooms of the small houses of the settings
 const SEC_SAMPLE = [["bedroom", "office", "bathroom"], ["living", "kitchen", "hall"]].map((kinds) => ({ under: false, rooms: kinds.map((type) => ({ type, on: false, heat: false })) }));
@@ -135,15 +137,15 @@ export const SecOverviewTab = (Base) =>
     _houseCard(model, house) {
       const drawn = this._drawHouse(house);
       const places = new Map(house.rooms.map((p) => [p.key, p]));
-      const room = ({ room: { key }, ...at }) => {
+      const room = ({ room: { key }, loft, ...at }) => {
         const place = places.get(key);
         const { tone, text, icon } = this._placeState(place.rows);
         const on = key === this._room;
-        const style = ["left", "top", "width", "height"].map((side) => `${side}:${at[side].toFixed(2)}%`).join(";");
+        const style = ["left", "top", "width", "height"].map((side) => `${side}:${at[side].toFixed(2)}%`).join(";") + (loft ? `;--head:${loft * 100}%` : "");
         const calm = tone === "ok";
         return (
-          `<button class="rm ${tone}${on ? " on" : ""}" style="${style}" data-act="o-room" data-arg="${secEsc(key)}" aria-pressed="${on}" aria-label="${secEsc(`${place.name}, ${text}`)}" title="${secEsc(`${place.name} · ${text}`)}">` +
-          `<span class="tg">${calm ? secMdi("mdi:check") : ""}<b>${secEsc(place.name)}</b>${calm ? "" : `<span>${secEsc(text)}</span>`}</span><span class="dot">${calm ? "" : secMdi(icon)}</span></button>`
+          `<button class="rm ${tone}${on ? " on" : ""}${loft ? " loft" : ""}" style="${style}" data-act="o-room" data-arg="${secEsc(key)}" aria-pressed="${on}" aria-label="${secEsc(`${place.name}, ${text}`)}" title="${secEsc(`${place.name} · ${text}`)}">` +
+          `${loft ? SEC_ROOF : ""}<span class="tg">${calm ? secMdi("mdi:check") : ""}<b>${secEsc(place.name)}</b>${calm ? "" : `<span>${secEsc(text)}</span>`}</span><span class="dot">${calm ? "" : secMdi(icon)}</span></button>`
         );
       };
       const cut = drawn ? `<div class="cut" style="aspect-ratio:${drawn.ratio.toFixed(3)}">${this._artBox("house", drawn)}${drawn.places.map(room).join("")}</div>` : `<div class="cut wait"></div>`;
