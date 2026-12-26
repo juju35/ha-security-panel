@@ -190,7 +190,7 @@ Alarmo keeps the configuration: its own panel, its entities and your automations
 
 ### Events
 
-With [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) cameras, the **Cameras** tab has an **Events** view: the events of the day by hour, a filter by camera and by object (person, animal, vehicle), and the clip of the one chosen, its camera live or the download. A clip is only loaded once it is played.
+With [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) cameras, the **Cameras** tab has an **Events** view: the events of the day by hour, a filter by camera and by object (person, animal, vehicle), and the clip of the one chosen, its camera live or the download. A clip is only loaded once it is played. While Frigate is unavailable, the native camera it reads (Tapo…) plays in its place, with *Frigate unavailable* on the picture.
 
 ### Recordings
 

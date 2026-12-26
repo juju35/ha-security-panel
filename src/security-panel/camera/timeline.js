@@ -5,7 +5,7 @@
 // on top. It says how many events today has (sp-events-count), for the view's button.
 import { hcEsc } from "./helpers.js";
 import { hcLoadStream } from "./entity-discovery.js";
-import { hcCamera, hcFrigateConf } from "./frigate.js";
+import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_EVENTS_MS, HC_EVENT_GROUPS, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcTime } from "./events.js";
 
 export const HC_TIMELINE_STYLE = `
@@ -158,7 +158,7 @@ export class HcFrigateTimeline extends HTMLElement {
     return (this._config?.cameras || [])
       .map((raw, i) => hcCamera(this._hass, raw, i, fc))
       .filter((cam) => cam.frigate)
-      .map((cam) => ({ key: cam.key, entity: cam.camera, name: cam.frigate.name, instance: cam.frigate.instance, title: cam.name }));
+      .map((cam) => ({ key: cam.key, entity: cam.camera, name: cam.frigate.name, instance: cam.frigate.instance, title: cam.name, source: hcFrigateSource(cam, true) }));
   }
 
   async _load() {
@@ -305,6 +305,7 @@ export class HcFrigateTimeline extends HTMLElement {
       screen.appendChild(stream);
       this._stream = stream;
       this._liveObj = st && st.state !== 'unavailable' ? st : undefined;
+      stream.frigate = ev.cam.source;
       stream.stateObj = this._active !== false ? this._liveObj : undefined;
       hcLoadStream(ev.cam.entity).catch(() => {});
       return;

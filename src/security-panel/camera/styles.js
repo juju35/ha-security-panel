@@ -57,6 +57,10 @@ export const HC_WALL_STYLE = `
 .na ha-icon { --mdc-icon-size: 20px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.07); }
 .tile.off .na { display: flex; }
 .tile.off .label .dot { display: none; }
+.fdown { position: absolute; left: 8px; bottom: 40px; max-width: calc(100% - 60px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.fdown span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fdown ha-icon { --mdc-icon-size: 14px; flex: none; color: var(--warning-color, #ffa600); }
+.fdown[hidden], .tile.off .fdown { display: none; }
+:is(.tile:fullscreen, .tile.pseudo) .fdown { font-size: 15px; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 40px); }
 .spin { position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: none; border: 2px solid rgba(255,255,255,0.18); border-top-color: rgba(255,255,255,0.9); animation: hc-spin 0.8s linear infinite; pointer-events: none; }
 .tile.loading:not(.off) .spin { display: block; }
 .label { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }

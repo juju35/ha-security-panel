@@ -806,3 +806,65 @@ test("a person's place without its name", () => {
 test("the tabs: what is looked at first, what is set up last", () => {
   assert.deepEqual(lib.SECURITY_TABS, ["overview", "cameras", "sensors", "activity", "alarm", "settings"]);
 });
+
+test("while Frigate is unavailable, its native camera plays in its place, under the same name", () => {
+  const hass = {
+    entities: {
+      "camera.door": { entity_id: "camera.door", platform: "frigate", area_id: "hall" },
+      "camera.tapo": { entity_id: "camera.tapo", platform: "tapo_cameras", area_id: "hall" },
+    },
+    devices: {},
+    states: {
+      "camera.door": { state: "unavailable", attributes: { friendly_name: "Door" } },
+      "camera.tapo": { state: "idle", attributes: { friendly_name: "Tapo" } },
+    },
+  };
+  const fc = lib.hcFrigateConf({ frigate: { player: "frigate" } });
+  const read = () => {
+    const c = lib.hcCamera(hass, { camera: "camera.door", sd: "camera.door_sd" }, 0, fc);
+    return [c.key, c.name, c.camera, c.sd, c.down, c.player, c.sdStream];
+  };
+  assert.deepEqual(read(), ["door", "Door", "camera.tapo", null, true, "home_assistant", null]);
+  hass.states["camera.tapo"].state = "unavailable";
+  assert.deepEqual(read().slice(2, 5), ["camera.door", "camera.door_sd", true], "neither: Frigate's, said unavailable");
+  hass.states["camera.tapo"].state = "idle";
+  hass.states["camera.door"].state = "streaming";
+  assert.deepEqual(read().slice(2, 6), ["camera.door", "camera.door_sd", false, "frigate"]);
+});
+
+test("Frigate unavailable: its native camera is found all the same, its sensors watch, and a stream is not played twice", () => {
+  const entity = (id, platform, name, extra = {}) => ({ entity_id: id, platform, name, area_id: "hall", ...extra });
+  const home = (state) => ({
+    devices: {},
+    entities: {
+      "camera.gate": entity("camera.gate", "frigate", "Gate"),
+      "camera.tapo": entity("camera.tapo", "tapo_cameras", "Tapo hall", { device_id: "t" }),
+      "binary_sensor.tapo_motion": entity("binary_sensor.tapo_motion", "tapo_cameras", null, { device_id: "t" }),
+      "camera.other": entity("camera.other", "reolink", "Other"),
+    },
+    states: {
+      "camera.gate": { state, attributes: state === "unavailable" ? {} : { camera_name: "tapo_hall", client_id: "frigate" } },
+      "camera.tapo": { state: "idle", attributes: {} },
+      "camera.other": { state: "idle", attributes: {} },
+      "binary_sensor.tapo_motion": { state: "on", attributes: { device_class: "motion" } },
+      "binary_sensor.gate_motion": { state, attributes: { device_class: "motion" } },
+    },
+  });
+  const read = (hass, cam = "camera.gate", listed) => lib.hcCamera(hass, cam, 0, undefined, listed);
+  // Opened while Frigate is down, nothing to tell by: not said missing for good, found once it is back
+  const hass = home("unavailable");
+  assert.equal(read(hass).camera, "camera.gate");
+  hass.states = home("streaming").states;
+  assert.deepEqual([read(hass).camera, read(hass).native], ["camera.gate", "camera.tapo"]);
+  // Down again, another registry: the pair is remembered
+  const down = home("unavailable");
+  assert.equal(read(down).camera, "camera.tapo");
+  // The motion sensor given (the panel's) went with Frigate
+  const given = { camera: "camera.gate", motion: ["binary_sensor.gate_motion"] };
+  assert.deepEqual([...read(down, given).motion], ["binary_sensor.tapo_motion"]);
+  assert.deepEqual([...read(down, { ...given, motion: false }).motion], []);
+  assert.deepEqual([...read(home("streaming"), given).motion], ["binary_sensor.gate_motion"]);
+  // Its native camera is shown beside it
+  const both = read(down, "camera.gate", new Set(["camera.gate", "camera.tapo"]));
+  assert.deepEqual([both.camera, both.down], ["camera.gate", true]);
+});

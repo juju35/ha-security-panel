@@ -202,3 +202,47 @@ test("a Frigate stream taken off the page and put back plays on: a picture that 
   assert.equal(await page.evaluate(() => window.failed), 1);
   await page.close();
 });
+
+test("a Frigate session closed while it connects does not fail the one after it", { skip }, async () => {
+  const page = await open();
+  await page.evaluate(() => {
+    window.offers = [];
+    window.RTCPeerConnection = class {
+      addTransceiver() {}
+      close() {}
+      createOffer() {
+        return new Promise((_ok, ko) => window.offers.push(ko));
+      }
+    };
+    window.sockets = [];
+    window.WebSocket = class {
+      constructor() {
+        window.sockets.push(this);
+      }
+      close() {}
+    };
+    hass.callWS = async () => ({ path: "/signed" });
+    window.failed = 0;
+    document.addEventListener("sp-frigate-failed", () => window.failed++);
+    window.el = document.createElement("sp-frigate-player");
+    el.source = { key: "k", path: "/x", stream: "a" };
+    el.hass = hass;
+    document.body.append(el);
+  });
+  await page.waitForFunction(() => window.sockets.length === 1);
+  await page.evaluate(() => {
+    sockets[0].onopen();
+    el.remove();
+    document.body.append(el);
+  });
+  await page.waitForFunction(() => window.sockets.length === 2);
+  await page.evaluate(() => offers[0](new Error("closed")));
+  await page.waitForTimeout(50);
+  assert.equal(await page.evaluate(() => window.failed), 0);
+  await page.evaluate(() => {
+    sockets[1].onopen();
+    offers[1](new Error("no"));
+  });
+  await page.waitForFunction(() => window.failed === 1);
+  await page.close();
+});
