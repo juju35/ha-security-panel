@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.3 - 2026-12-26
+
+### Fixes
+- **The toilet has its own picture** in the house, no longer the one of a bathroom. A bathroom that also has the toilet in its name stays a bathroom.
+
 ## 2.2.2 - 2026-12-26
 
 ### Fixes

@@ -119,7 +119,7 @@ test("a bar of the timeline opens its moment in the Activity tab", async () => {
 
 test("places: what a room is drawn as, by its icon, else its name in the panel's languages", () => {
   const kinds = {
-    bathroom: ["Salle de bain", "Bad", "Badkamer", "Ванная", "Μπάνιο", "WC"], bedroom: ["Chambre d'amis", "Schlafzimmer", "Sypialnia", "Спальня"], kids: ["Chambre bébé", "Kinderzimmer"], kitchen: ["Cuisine", "Küche", "Kuchyň", "Кухня"],
+    bathroom: ["Salle de bain", "Bad", "Badkamer", "Ванная", "Μπάνιο", "Salle de bain / WC"], toilet: ["Toilettes", "WC", "Gäste-WC", "Toaleta", "Туалет", "Τουαλέτα"], bedroom: ["Chambre d'amis", "Schlafzimmer", "Sypialnia", "Спальня"], kids: ["Chambre bébé", "Kinderzimmer"], kitchen: ["Cuisine", "Küche", "Kuchyň", "Кухня"],
     office: ["Bureau", "Arbeitszimmer", "Pracovna"], garage: ["Garage", "Garaż", "Гараж"], cellar: ["Buanderie", "Cave", "Keller", "Laundry"], hall: ["Entrée", "Couloir", "Flur", "Коридор"], living: ["Salon", "Séjour", "Living room", "Whatever"],
   };
   for (const [kind, names] of Object.entries(kinds)) for (const name of names) assert.equal(lib.secRoomKind(undefined, name), kind, name);
