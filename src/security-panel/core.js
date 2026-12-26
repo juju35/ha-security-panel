@@ -466,6 +466,10 @@ export const SECURITY_PANEL_EN = {
   rec_copying: "Copying from the camera…",
   rec_failed: "This recording could not be played",
   rec_none: "No recording",
+  rec_position: "Position",
+  rec_day: "Day",
+  rec_no_favs: "No favourite yet",
+  rec_no_days: "No recording found",
   rec_no_moment: "No recording at this time",
   rec_error: "Recordings unavailable: {e}",
 };
