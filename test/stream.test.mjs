@@ -246,3 +246,30 @@ test("a Frigate session closed while it connects does not fail the one after it"
   await page.waitForFunction(() => window.failed === 1);
   await page.close();
 });
+
+test("the spinner of a camera: until its first frame, and again when its stream drops (juju35/ha-camera#127)", { skip }, async () => {
+  const page = await open();
+  const r = await page.evaluate(async () => {
+    const wall = document.createElement("sp-camera-wall");
+    wall.setConfig({ cameras: ["camera.a"] });
+    document.body.append(wall);
+    wall.hass = { ...hass, states: { "camera.a": cam("camera.a") } };
+    await new Promise((r) => setTimeout(r));
+    const tile = wall.shadowRoot.querySelector(".tile");
+    const player = tile._stream.firstElementChild;
+    const video = document.createElement("video");
+    Object.defineProperty(video, "readyState", { value: 4 });
+    player.append(video);
+    const waits = () => tile.classList.contains("loading");
+    const out = [waits()];
+    player.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+    out.push(waits());
+    video.dispatchEvent(new Event("emptied"));
+    out.push(waits());
+    video.dispatchEvent(new Event("playing"));
+    out.push(waits(), tile._stream.firstElementChild === player);
+    return out;
+  });
+  assert.deepEqual(r, [true, false, true, false, true]);
+  await page.close();
+});

@@ -16,6 +16,7 @@ import "./camera/frigate.js";
 import "./camera/styles.js";
 import "./camera/zoom.js";
 import "./camera/idle.js";
+import "./camera/play-watch.js";
 import "./camera/wall.js";
 import "./camera/events.js";
 import "./camera/timeline.js";

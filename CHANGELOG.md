@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 - 2026-12-26
+
+### Fixes
+- **Cameras**: the red dot of a live image shows once its stream plays, and the spinner comes back when the stream drops, until it plays again (juju35/ha-camera#127).
+
 ## 2.4.0 - 2026-12-26
 
 ### Features

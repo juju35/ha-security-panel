@@ -5,6 +5,7 @@
 // offers WebRTC plays it alone here (ha-web-rtc-player: one session in go2rtc, under a second of latency);
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
+import { hcWatchPlay } from "./play-watch.js";
 import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
@@ -599,6 +600,7 @@ export class HcCameraStream extends HTMLElement {
     if (!player) return;
     this._dress(player);
     this.append(player);
+    this.dispatchEvent(new Event('player-changed'));
   }
 
   _dress(player) {
@@ -1163,7 +1165,8 @@ export class SecurityCameraWall extends HTMLElement {
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
     // The players report their first frame (load) and whether the stream carries sound (streams).
-    tile.addEventListener('load', () => tile.classList.remove('loading'));
+    // Spinner until then, and again when the stream drops.
+    hcWatchPlay(stream, () => stream.media(), (on) => (on || stream.stateObj) && tile.classList.toggle('loading', !on));
     tile.addEventListener('streams', (ev) => {
       if (!ev.detail?.hasAudio || tile._audio) return;
       tile._audio = true;
