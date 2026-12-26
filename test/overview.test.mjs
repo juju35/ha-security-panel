@@ -147,9 +147,8 @@ test("settings: every room with its picture and how it was found; one picked is 
   const { el, body, calls, click } = await home({ inv, hass: { areas: { ...areas, kitchen: { ...areas.kitchen, name: "Zblurg" } } } });
   const html = body("settings");
   const row = (name) => html.match(new RegExp(`<div class="il-row">(?:(?!<div class="il-row">).)*?<b>${name}</b>.*?(?=<div class="il-row">|$)`))[0];
-  assert.match(row("Office"), /st chosen.*Gym.*data-act="il-auto" data-arg="office"/);
+  assert.match(row("Office"), /st chosen.*Gym/);
   assert.match(row("Bathroom"), /st auto/);
-  assert.doesNotMatch(row("Bathroom"), /data-act="il-auto" data-arg="bathroom"/);
   click("il-open", "bathroom");
   assert.match(el._dialogHtml(), /data-arg="" aria-pressed="true"/, "automatic so far");
   click("il-pick", "laundry");
@@ -158,10 +157,50 @@ test("settings: every room with its picture and how it was found; one picked is 
   assert.equal(saved(), undefined, "nothing is saved before Apply");
   el._saveRoom(el._dlg);
   assert.deepEqual(saved(), { office: "gym", bathroom: "laundry" });
-  click("il-auto", "office");
+  click("il-open", "office");
+  click("il-pick", "");
+  el._saveRoom(el._dlg);
   assert.equal("office" in saved(), false);
-  click("il-auto", "");
+  click("il-auto");
   assert.deepEqual(saved(), {});
+});
+
+test("a cellar on no floor is in the basement; a room is put there or out of it, ordered and left out", async () => {
+  const row = (name) => ({ item: { area: name } });
+  const hass = { floors: { g: { floor_id: "g", level: 0, name: "Ground" } }, areas: { k: { area_id: "k", name: "Kitchen", floor_id: "g" }, l: { area_id: "l", name: "Living room", floor_id: "g" }, c: { area_id: "c", name: "Cellar" } } };
+  const drawn = (more) => lib.secPlaces(hass, ["Kitchen", "Living room", "Cellar"].map(row), more).floors.map((f) => `${f.under ? "_" : ""}${f.rooms.map((r) => r.name).join(", ")}`).join(" / ");
+  assert.equal(drawn(), "Kitchen, Living room / _Cellar");
+  assert.equal(drawn({ house_basement: { k: true, c: false } }), "Living room, Cellar / _Kitchen");
+  assert.equal(drawn({ house_order: ["l"] }), "Living room, Kitchen / _Cellar");
+  assert.equal(drawn({ house_hidden: ["k", "c"] }), "Living room");
+  assert.deepEqual(lib.secMove([["a", "b"], ["c"]], "b", 1), ["a", "b", "c"]);
+  assert.deepEqual(lib.secMove([["a", "b"], ["c"]], "b", -1), ["b", "a", "c"]);
+});
+
+test("settings: a room in the basement, moved, left out: saved at once, its alerts still listed", async () => {
+  const { el, body, calls, click } = await home({ st: scenarios.alert });
+  const saved = (key) => calls.filter((c) => c.type === "security_panel/update_settings" && key in c).at(-1)?.[key];
+  click("il-open", "kitchen");
+  assert.match(el._dialogHtml(), /data-act="il-under" aria-checked="false"/);
+  click("il-under");
+  el._saveRoom(el._dlg);
+  assert.deepEqual(saved("house_basement"), { kitchen: true });
+  assert.equal(saved("house_rooms"), undefined);
+  assert.match(body("settings"), /<div class="sub-h">In the basement<\/div>|<div class="sub-h">Basement<\/div>/);
+  click("il-open", "kitchen");
+  click("il-under");
+  el._saveRoom(el._dlg);
+  assert.deepEqual(saved("house_basement"), {}, "what goes by itself is not written");
+  const [first] = body("settings").match(/data-act="il-right" data-arg="\w+"[^>]*aria-label="[^"]*">/) || [];
+  const id = first.match(/data-arg="(\w+)"/)[1];
+  click("il-right", id);
+  assert.ok(saved("house_order").indexOf(id) > 0);
+  click("il-show", "kitchen");
+  assert.deepEqual(saved("house_hidden"), ["kitchen"]);
+  assert.equal(roomOf(body(), "Kitchen"), undefined);
+  assert.match(body(), /Dishwasher/, "the leak is still said");
+  click("il-show", "kitchen");
+  assert.deepEqual(saved("house_hidden"), []);
 });
 
 test("settings: a room whose name says nothing is told as such; the search narrows the pictures", async () => {

@@ -7,6 +7,7 @@
 - **juju35 house**, a new type of house with its attic, now the default one. A type picked before stays.
 - **Attic**: the area of an attic is drawn under the roof of the juju35 house, the country house and the chalet, with its label and its state, and as a room over every floor in the other houses, whatever its floor in Home Assistant.
 - **Rooms and illustrations**, in Settings: how each room was understood, and a window to pick another picture for it. It applies to this panel only.
+- **Basement, order, rooms left out**: for each room, whether it is drawn **in the basement**, its place on its floor with the arrows, and whether it is in the house at all; what is open or in alert in a room left out is still listed. A cellar on no floor in Home Assistant is drawn under the ground by itself.
 - **Cabin** is now called **Mobile home**.
 
 ### Fixes

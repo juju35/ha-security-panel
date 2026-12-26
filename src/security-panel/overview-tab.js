@@ -34,8 +34,8 @@ export const SecOverviewTab = (Base) =>
     _tab_overview(model) {
       const settings = this._inv.settings || {};
       const rows = secSensorRows(model, null, this._hass);
-      const places = settings.show_house !== false && !this._housesFailed ? secPlaces(this._hass, rows, settings.house_rooms) : null;
-      const house = places?.rooms.length ? places : null;
+      const places = settings.show_house !== false && !this._housesFailed ? secPlaces(this._hass, rows, settings) : null;
+      const house = places?.floors.length ? places : null;
       const left = (house ? this._houseCard(model, house) : this._homeCard(model)) + this._lately(model);
       const right = this._sheets(model, house) + (settings.show_cameras !== false ? this._overviewCameras(model) : "") + (settings.show_people !== false ? this._people(model) : "") + this._lastDay(model);
       return `<div class="ov">${this._hero(model)}<div class="cols"><div class="col">${left}</div><div class="col">${right}</div></div></div>`;

@@ -3,7 +3,7 @@
 // at once, by area; a room left automatic is not stored.
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
-import { secPlaces, secRoomKind } from "./places.js";
+import { secMove, secPlaces, secRoomKind } from "./places.js";
 import { roomTold } from "./room-names.js";
 import { secMdi } from "./sensors.js";
 
@@ -37,43 +37,59 @@ export const SecIllustrations = (Base) =>
       return `<img class="rp" src="${SEC_PICTURES.get(key)}" alt="">`;
     }
 
+    _roomPlaces() {
+      return secPlaces(this._hass, secSensorRows(this._model(), null, this._hass), this._inv.settings);
+    }
+
     _roomsSettings() {
       if (this._inv.settings?.show_house === false) return "";
-      const chosen = this._chosenRooms();
-      const { floors } = secPlaces(this._hass, secSensorRows(this._model(), null, this._hass), chosen);
-      const places = floors.flatMap((f) => f.rooms).filter((p) => p.area);
-      if (!places.length) return "";
-      // By floor, from top to bottom, when Home Assistant has some
-      const groups = new Map();
-      for (const p of places) {
-        const name = this._hass.floors?.[p.area.floor_id]?.name || "";
-        groups.set(name, [...(groups.get(name) || []), p]);
-      }
-      const list = [...groups].map(([name, rooms]) => `${name && groups.size > 1 ? `<div class="sub-h">${secEsc(name)}</div>` : ""}<div class="il-list">${rooms.map((p) => this._roomRow(p, chosen)).join("")}</div>`).join("");
-      const all = Object.keys(chosen).length ? `<button class="b" data-act="il-auto" data-arg="">${this._e("il_reset_all")}</button>` : "";
+      const { levels } = this._roomPlaces();
+      // As they are drawn: by floor, from top to bottom, from left to right
+      const groups = levels.map((l) => ({ ...l, rooms: l.rooms.filter((p) => p.area) })).filter((l) => l.rooms.length);
+      if (!groups.length) return "";
+      const title = (l) => l.name || (l.under ? this._t("il_basement") : l.attic ? this._t("il_attic") : "");
+      const list = groups.map((l) => `${title(l) && groups.length > 1 ? `<div class="sub-h">${secEsc(title(l))}</div>` : ""}<div class="il-list">${l.rooms.map((p, n) => this._roomRow(p, n > 0, n < l.rooms.length - 1)).join("")}</div>`).join("");
+      const { house_rooms: kinds, house_basement: under, house_order: order } = this._inv.settings || {};
+      const all = Object.keys({ ...kinds, ...under }).length || order?.length ? `<button class="b" data-act="il-auto">${this._e("il_reset_all")}</button>` : "";
       return `<div class="c"><div class="h">${this._e("il_title")}${all}</div><p class="note top">${this._e("il_help")}</p>${list}</div>`;
     }
 
-    _roomRow({ area, name, kind }, chosen) {
+    _roomRow({ area, name, kind }, before, after) {
       const id = secEsc(area.area_id);
-      const [state, icon] = chosen[area.area_id] ? ["chosen", "mdi:account-check-outline"] : roomTold(name, area.icon) ? ["auto", "mdi:auto-fix"] : ["unknown", "mdi:alert-outline"];
+      const [state, icon] = this._chosenRooms()[area.area_id] ? ["chosen", "mdi:account-check-outline"] : roomTold(name, area.icon) ? ["auto", "mdi:auto-fix"] : ["unknown", "mdi:alert-outline"];
+      const shown = !this._inv.settings?.house_hidden?.includes(area.area_id);
       const label = this._t(`il_${kind}`);
-      const back = secEsc(this._t("il_reset", { name }));
+      const tool = (act, text, face, more = "") => `<button class="b ic" data-act="${act}" data-arg="${id}" title="${secEsc(this._t(text, { name }))}" aria-label="${secEsc(this._t(text, { name }))}"${more}>${secMdi(face)}</button>`;
       return (
-        `<div class="il-row">${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><span class="st ${state}">${secMdi(icon)}${this._e(`il_${state}`)}</span></div>` +
-        `<button class="b pk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}"><span>${secEsc(label)}</span>${secMdi("mdi:chevron-down")}</button>` +
-        `${state === "chosen" ? `<button class="x-close" data-act="il-auto" data-arg="${id}" title="${back}" aria-label="${back}">${secMdi("mdi:restore")}</button>` : '<span class="none"></span>'}</div>`
+        `<div class="il-row${shown ? "" : " out"}">${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><span class="st ${state}">${secMdi(icon)}${this._e(`il_${state}`)}</span></div>` +
+        `<div class="il-do"><button class="b pk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}"><span>${secEsc(label)}</span>${secMdi("mdi:chevron-down")}</button>` +
+        `<span class="il-tools">${tool("il-left", "il_left", "mdi:arrow-left", before ? "" : " disabled")}${tool("il-right", "il_right", "mdi:arrow-right", after ? "" : " disabled")}${tool("il-show", "il_shown", shown ? "mdi:eye-outline" : "mdi:eye-off-outline", ` aria-pressed="${shown}"`)}</span></div></div>`
       );
     }
 
     _onIllustration(act, arg) {
+      const { house_hidden: hidden = [] } = this._inv.settings || {};
       if (act === "il-auto") {
-        const { [arg]: _, ...rest } = this._chosenRooms();
-        this._setting("house_rooms", arg ? rest : {});
+        for (const [key, none] of [["house_rooms", {}], ["house_basement", {}], ["house_order", []]]) if (Object.keys(this._inv.settings?.[key] || {}).length) this._setting(key, none);
         return;
       }
-      if (act === "il-open") this._dlg = { kind: "room", area: arg, pick: this._chosenRooms()[arg] || "", query: "" };
-      else if (this._dlg?.kind === "room") this._dlg.pick = arg;
+      if (act === "il-left" || act === "il-right") {
+        const ids = this._roomPlaces().levels.map((l) => l.rooms.map((p) => p.area?.area_id || p.key));
+        this._setting("house_order", secMove(ids, arg, act === "il-left" ? -1 : 1));
+        return;
+      }
+      if (act === "il-show") {
+        this._setting("house_hidden", hidden.includes(arg) ? hidden.filter((id) => id !== arg) : [...hidden, arg]);
+        return;
+      }
+      if (act === "il-open") {
+        const { levels } = this._roomPlaces();
+        const under = levels.some((l) => l.under && l.rooms.some((p) => p.area?.area_id === arg));
+        this._dlg = { kind: "room", area: arg, pick: this._chosenRooms()[arg] || "", query: "", under };
+      } else if (this._dlg?.kind === "room") {
+        if (act === "il-under") this._dlg.under = !this._dlg.under;
+        else this._dlg.pick = arg;
+      }
       this._render();
       if (act === "il-open") this.shadowRoot.querySelector(".ask .kind.pic[aria-pressed=true]")?.scrollIntoView?.({ block: "nearest" });
     }
@@ -84,9 +100,13 @@ export const SecIllustrations = (Base) =>
       this._render();
     }
 
-    _saveRoom({ area, pick }) {
-      const { [area]: _, ...rest } = this._chosenRooms();
-      if (pick !== (this._chosenRooms()[area] || "")) this._setting("house_rooms", pick ? { ...rest, [area]: pick } : rest);
+    _saveRoom({ area, pick, under }) {
+      const { [area]: was = "", ...rest } = this._chosenRooms();
+      const { [area]: put, ...others } = this._inv.settings?.house_basement || {};
+      if (pick !== was) this._setting("house_rooms", pick ? { ...rest, [area]: pick } : rest);
+      // Said only when it is not what goes by itself, with the picture just picked
+      const own = under === this._roomPlaces().auto.has(area) ? undefined : under;
+      if (own !== put) this._setting("house_basement", own === undefined ? others : { ...others, [area]: own });
     }
 
     /** The window to pick from: automatic first, then the families, narrowed by the search. */
@@ -107,6 +127,7 @@ export const SecIllustrations = (Base) =>
       return (
         `<div class="top"><h2>${secEsc(this._t("il_pick", { name }))}</h2><button class="x-close" data-act="cancel" aria-label="${this._e("cancel")}">${secMdi("mdi:close")}</button></div>` +
         `<label class="search">${secMdi("mdi:magnify")}<input type="search" data-search="rooms" value="${secEsc(d.query)}" placeholder="${this._e("il_search")}" aria-label="${this._e("il_search")}"></label>` +
+        `<div class="il-under"><span>${this._e("il_basement")}</span><button class="sw" role="switch" data-act="il-under" aria-checked="${d.under}" aria-label="${this._e("il_basement")}"></button></div>` +
         `<div class="list-pics"><button class="kind auto" data-act="il-pick" data-arg="" aria-pressed="${!d.pick}">${secMdi("mdi:auto-fix")}<span><b>${this._e("il_auto")}</b>${secEsc(why)}</span></button>` +
         `${families || `<p class="note">${this._e("il_none")}</p>`}</div>${end}`
       );

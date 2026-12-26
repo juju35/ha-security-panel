@@ -65,6 +65,10 @@ PHONE_HEADERS: Final = ("normal", "tall")
 # How the overview draws the home (src/security-houses)
 CONF_HOUSE: Final = "house"
 HOUSES: Final = ("juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin")
+# Areas: drawn in the basement or not, against what goes by itself; their order; those left out of the house
+CONF_HOUSE_BASEMENT: Final = "house_basement"
+CONF_HOUSE_ORDER: Final = "house_order"
+CONF_HOUSE_HIDDEN: Final = "house_hidden"
 # Area -> what its room is drawn as there, when picked rather than told by its name
 CONF_HOUSE_ROOMS: Final = "house_rooms"
 ILLUSTRATIONS: Final = (
@@ -115,6 +119,9 @@ DEFAULTS: Final = {
     "show_house": True,
     CONF_HOUSE: HOUSES[0],
     CONF_HOUSE_ROOMS: {},
+    CONF_HOUSE_BASEMENT: {},
+    CONF_HOUSE_ORDER: [],
+    CONF_HOUSE_HIDDEN: [],
     "show_cameras": True,
     "overview_all": False,
     "show_people": True,

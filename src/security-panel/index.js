@@ -46,7 +46,7 @@ export { hcRecNext, hcRecOn } from "./camera/recordings-all.js";
 export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecPath, hcRecReady, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
 export { HcTileZoom } from "./camera/zoom.js";
 export { secAlarmNew, secAutomation, secAutomationSave, secBlocks, secGroupSave, secModesSave, secMqttSave, secSensorRows, secSensorSave, secUserSave } from "./alarm.js";
-export { secLights, secPlaces, secRoomKind } from "./places.js";
+export { secLights, secMove, secPlaces, secRoomKind } from "./places.js";
 export { SECURITY_ILLUSTRATIONS } from "./illustrations.js";
 export { roomTold } from "./room-names.js";
 export { SECURITY_HOUSES } from "./overview-tab.js";
