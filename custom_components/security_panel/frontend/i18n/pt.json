@@ -431,5 +431,12 @@
   "rec_failed": "Não foi possível reproduzir esta gravação",
   "rec_none": "Nenhuma gravação",
   "rec_no_moment": "Sem gravação neste momento",
-  "rec_error": "Gravações indisponíveis: {e}"
+  "rec_error": "Gravações indisponíveis: {e}",
+  "frigate_player": "Leitor",
+  "frigate_player_hint": "Automático: leitor do Home Assistant, subfluxo do Frigate em SD; Frigate: sempre o go2rtc do Frigate",
+  "frigate_auto": "Automático",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Fluxo SD",
+  "frigate_sd_hint": "Fluxo go2rtc do Frigate em SD; {camera} é o nome da câmara"
 }

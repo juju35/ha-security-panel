@@ -431,5 +431,12 @@
   "rec_failed": "Tega posnetka ni mogoče predvajati",
   "rec_none": "Ni posnetkov",
   "rec_no_moment": "Ob tem času ni posnetka",
-  "rec_error": "Posnetki niso na voljo: {e}"
+  "rec_error": "Posnetki niso na voljo: {e}",
+  "frigate_player": "Predvajalnik",
+  "frigate_player_hint": "Samodejno: predvajalnik Home Assistant, podtok Frigate za SD; Frigate: vedno go2rtc Frigate",
+  "frigate_auto": "Samodejno",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Tok SD",
+  "frigate_sd_hint": "Tok go2rtc Frigate za SD; {camera} je ime kamere"
 }

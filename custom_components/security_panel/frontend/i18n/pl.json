@@ -431,5 +431,12 @@
   "rec_failed": "Nie udało się odtworzyć tego nagrania",
   "rec_none": "Brak nagrań",
   "rec_no_moment": "Brak nagrania w tej chwili",
-  "rec_error": "Nagrania niedostępne: {e}"
+  "rec_error": "Nagrania niedostępne: {e}",
+  "frigate_player": "Odtwarzacz",
+  "frigate_player_hint": "Automatycznie: odtwarzacz Home Assistant, podstrumień Frigate dla SD; Frigate: zawsze go2rtc Frigate",
+  "frigate_auto": "Automatycznie",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Strumień SD",
+  "frigate_sd_hint": "Strumień go2rtc Frigate dla SD; {camera} to nazwa kamery"
 }

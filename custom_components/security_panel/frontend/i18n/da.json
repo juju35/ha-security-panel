@@ -431,5 +431,12 @@
   "rec_failed": "Optagelsen kunne ikke afspilles",
   "rec_none": "Ingen optagelse",
   "rec_no_moment": "Ingen optagelse på dette tidspunkt",
-  "rec_error": "Optagelser utilgængelige: {e}"
+  "rec_error": "Optagelser utilgængelige: {e}",
+  "frigate_player": "Afspiller",
+  "frigate_player_hint": "Automatisk: Home Assistants afspiller, Frigates understream til SD; Frigate: altid Frigates go2rtc",
+  "frigate_auto": "Automatisk",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "SD-stream",
+  "frigate_sd_hint": "Frigates go2rtc-stream til SD; {camera} er kameraets navn"
 }

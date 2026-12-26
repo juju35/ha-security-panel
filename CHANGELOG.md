@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 - 2026-12-26
+
+### Features
+- **Player of the Frigate cameras**, in Settings when there are some: automatic (Home Assistant's player, Frigate's sub-stream in SD), always Frigate's go2rtc, or Home Assistant's player only. Their **SD stream** can have another name than `{camera}_sub` (#39).
+
+### Fixes
+- **A Frigate stream moved in the page**, when the cameras change places for instance, plays on. It was given up after 15 seconds although its picture was there, and Home Assistant's player took over (#39).
+
 ## 2.2.3 - 2026-12-26
 
 ### Fixes

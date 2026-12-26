@@ -212,6 +212,8 @@ export class HcFrigatePlayer extends HcFittedPlayer {
     this._pc?.close();
     this._pc = null;
     this._video.srcObject = null;
+    // Put back on the page, its picture is waited for again: _loaded() then stops the new timer
+    this._shown = false;
   }
 
   _fail() {

@@ -431,5 +431,12 @@
   "rec_failed": "Această înregistrare nu a putut fi redată",
   "rec_none": "Nicio înregistrare",
   "rec_no_moment": "Nicio înregistrare în acest moment",
-  "rec_error": "Înregistrări indisponibile: {e}"
+  "rec_error": "Înregistrări indisponibile: {e}",
+  "frigate_player": "Player",
+  "frigate_player_hint": "Automat: playerul Home Assistant, subfluxul Frigate pentru SD; Frigate: mereu go2rtc din Frigate",
+  "frigate_auto": "Automat",
+  "frigate_frigate": "Frigate (go2rtc)",
+  "frigate_home_assistant": "Home Assistant",
+  "frigate_sd": "Flux SD",
+  "frigate_sd_hint": "Flux go2rtc din Frigate pentru SD; {camera} este numele camerei"
 }
