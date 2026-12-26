@@ -81,7 +81,7 @@ const RM_WORDS = [
     "komora,sklep,klet,shramba,pagrabs,noliktava,υπογειο,κελαρι,αποθηκη,подрум,остава,camera tehnica"],
   ["attic", "attic,loft,grenier,combles,dachboden,speicher,dachgeschoss,atico,desvan,buhardilla,soffitta,mansarda,sottotetto," +
     "zolder,sotao,strych,poddasze,tavan,potkrovlje,loftsrum,vind,vinden,таван,чердак,мансарда,горище,padlas,povala," +
-    "podkrovie,puda,podkrovi,podstresje,σοφιτα,поткровље,benini"],
+    "podkrovie,puda,podkrovi,podstresje,σοφιτα,поткровље,benini,pod"],
   ["living", "living*,salon,салон,piece de vie,wohn*,soggiorno,salotto,woonkamer,sala de estar,dnevna*,camera de zi,stue," +
     "vardagsrum,хол,дневна,гостиная,вітальня,nappali,obyvacka,obyvaci*,dzivojama,viesistaba,σαλονι,καθιστικο,дневни"],
   ["lounge", "lounge,sitting room,family room,snug,sejour,stube,общая комната,загальна кімната,всекидневна," +
@@ -123,7 +123,8 @@ const RM_ICONS = [
 ];
 /** The kind of a room; null when neither its name nor its icon tells. */
 export function roomTold(name, icon) {
-  const text = ` ${rmPlain(String(name || "")).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  // Slovak: without its accents, a laundry (práčovňa) reads as an office (pracovňa)
+  const text = ` ${rmPlain(String(name || "").replace(/práčov\S*/gi, "pralnica")).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
   const kind = RM_WORDS.find(([, words]) => words.some((w) => text.includes(w)))?.[0];
   const drawn = icon ? RM_ICONS.find(([, words]) => words.test(icon))?.[0] : null;
   // A bedroom with a child's icon

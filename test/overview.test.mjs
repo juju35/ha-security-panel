@@ -1,6 +1,6 @@
 // The Overview tab: the house and its rooms, the sensors of a room, what stands for the house without it, its settings.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { areas, entities, floors, inventory, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { lib } from "./load.mjs";
@@ -175,6 +175,28 @@ test("illustrations: the same as the integration's, each one drawn, by day and b
     const [day, night] = [false, true].map((n) => hmRoomSvg({ type, on: true, night: n, w: 260, h: 156, u: "t" }));
     assert.notEqual(day, night, type);
     assert.doesNotMatch(day + night, /NaN|undefined/, type);
+  }
+});
+
+test("a room shows the whole of its picture, narrow or wide: no piece of furniture is cut", () => {
+  // The lounge is 548 wide and needs 260 of height, the bedroom 628 and 284
+  for (const [type, wide, high] of [["lounge", 548, 260], ["bedroom", 628, 284]])
+    for (const w of [120, 182, 260, 400, 804]) {
+      const scale = Number(hmRoomSvg({ type, on: true, w, h: 146, u: "t" }).match(/scale\(([\d.]+)\) translate/)[1]);
+      assert.ok(Math.abs(scale - Math.min(146 / high, w / wide)) < 0.001, `${type} ${w}: ${scale}`);
+    }
+});
+
+test("the name of an illustration, in every language, tells that illustration", () => {
+  // The same word for two rooms in a language, or for a room of another language
+  const shared = ["workshop office", "lounge living"];
+  const folder = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
+  for (const file of readdirSync(folder)) {
+    const texts = JSON.parse(readFileSync(new URL(file, folder), "utf8"));
+    for (const kind of Object.values(lib.SECURITY_ILLUSTRATIONS).flat()) {
+      const told = lib.roomTold(texts[`il_${kind}`]);
+      assert.ok(told === kind || shared.includes(`${kind} ${told}`), `${file} ${texts[`il_${kind}`]}: ${told}`);
+    }
   }
 });
 
