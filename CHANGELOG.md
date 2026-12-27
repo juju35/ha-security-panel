@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.1 - 2026-12-27
+
+### Fixes
+- **House**: the car of the garage is a new, more detailed green one.
+
 ## 2.7.0 - 2026-12-27
 
 ### Features
