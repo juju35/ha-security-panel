@@ -5,6 +5,9 @@
 ### Features
 - **Rooms and illustrations**: **House**, **Basement** or **Outdoors**, chosen on the line of each room; the rooms left out are at the end of the list. A room drawn as a garden, a pool, a terrace or a house front goes outside by itself; a balcony or a conservatory is part of the house. What is outdoors is drawn on the grass under the house, and is now in the list too: it can be sorted or left out.
 
+### Fixes
+- **House**: the car of the garage is drawn anew, with real proportions, wheel arches and its cable plugged in the nose.
+
 ## 2.5.1 - 2026-12-27
 
 ### Fixes
