@@ -56,6 +56,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     this._hours = 24;
     this._filter = "all";
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+    this.shadowRoot.addEventListener("pointerdown", (ev) => this._roomDrag(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
     this.shadowRoot.addEventListener("input", (ev) => {
       const el = ev.composedPath()[0];
@@ -138,6 +139,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   disconnectedCallback() {
+    this._dragging = false;
     clearInterval(this._timer);
     clearTimeout(this._actTimer);
     this._timer = this._actTimer = null;
@@ -437,7 +439,8 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   _render() {
-    if (!this._hass || !this._strings) return;
+    // A room being dragged (settings): drawn once it is put down
+    if (!this._hass || !this._strings || this._dragging) return;
     this._phone?.();
     const root = this.shadowRoot;
     const model = this._model();

@@ -4,6 +4,7 @@
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
 import { SEC_PLACES, secChoices, secMove, secPlaces } from "./places.js";
+import { secDeal, secDragRow } from "./room-drag.js";
 import { roomTold } from "./room-names.js";
 import { secMdi } from "./sensors.js";
 
@@ -74,7 +75,7 @@ export const SecIllustrations = (Base) =>
     }
 
     /** A line: the picture, the name, the drawing to change, then its place among those it can have (`place`: where it is now, one of SEC_PLACES; `autos`: _roomAutos()),
-     *  its order and the eye; with no place, a room left out, to show again. */
+     *  its order (the handle, the arrows) and the eye; with no place, a room left out, to show again. */
     _roomRow({ area, name, kind, known }, before, after, place, autos) {
       const id = secEsc(area.area_id);
       const label = this._t(`il_${kind}`);
@@ -87,9 +88,29 @@ export const SecIllustrations = (Base) =>
         ? `${where}<span class="il-ud">${tool("il-left", "il_left", "mdi:chevron-up", before ? "" : " disabled")}${tool("il-right", "il_right", "mdi:chevron-down", after ? "" : " disabled")}</span>${tool("il-show", "il_shown", "mdi:eye-off-outline")}`
         : `<button class="b" data-act="il-show" data-arg="${id}" aria-label="${secEsc(`${this._t("il_show")} · ${name}`)}">${secMdi("mdi:eye-outline")}${this._e("il_show")}</button>`;
       return (
-        `<div class="il-row${place ? "" : " out"}">${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><button class="lnk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}">${secEsc(`${label} · ${this._t("il_change").toLocaleLowerCase(this._lang)}`)}</button>${known ? "" : `<span class="st unknown">${this._e("il_unknown")}</span>`}</div>` +
+        `<div class="il-row${place ? "" : " out"}" data-room="${id}">${place ? `<span class="rgrip" aria-hidden="true">${secMdi("mdi:drag-vertical")}</span>` : ""}${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><button class="lnk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}">${secEsc(`${label} · ${this._t("il_change").toLocaleLowerCase(this._lang)}`)}</button>${known ? "" : `<span class="st unknown">${this._e("il_unknown")}</span>`}</div>` +
         `<div class="il-tools">${tools}</div></div>`
       );
+    }
+
+    /** The rooms as they are drawn, level by level, by their ids. */
+    _roomIds() {
+      const { levels, others } = this._roomPlaces();
+      return [...levels.map((l) => l.rooms), others].map((own) => own.map((p) => p.area?.area_id || p.key));
+    }
+
+    /** A row dragged by its handle: nothing is drawn again under the finger (_render). */
+    _roomDrag(ev) {
+      if (this._dragging) return;
+      this._dragging = secDragRow(ev, ".il-row", (rows) => this._roomDrop(rows.map((row) => row.dataset.room)));
+    }
+
+    _roomDrop(ids) {
+      this._dragging = false;
+      const all = this._roomIds().flat();
+      const order = secDeal(all, ids);
+      if (order.join() !== all.join()) this._setting("house_order", order);
+      else this._render();
     }
 
     _onIllustration(act, arg) {
@@ -99,9 +120,7 @@ export const SecIllustrations = (Base) =>
         return;
       }
       if (act === "il-left" || act === "il-right") {
-        const { levels, others } = this._roomPlaces();
-        const ids = [...levels.map((l) => l.rooms), others].map((own) => own.map((p) => p.area?.area_id || p.key));
-        this._setting("house_order", secMove(ids, arg, act === "il-left" ? -1 : 1, hidden));
+        this._setting("house_order", secMove(this._roomIds(), arg, act === "il-left" ? -1 : 1, hidden));
         // The rows are patched in place: the keyboard follows the room, not the place it had
         const of = (name) => [...(this.shadowRoot.querySelectorAll?.(`.il-row [data-act="${name}"]:not([disabled])`) || [])].find((b) => b.dataset.arg === arg);
         (of(act) || of("il-open"))?.focus({ preventScroll: true });

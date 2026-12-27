@@ -149,7 +149,7 @@ test("settings: every room with its picture and how it was found; one picked is 
   const inv = settings({ house_rooms: { office: "gym" } });
   const { el, body, calls, click } = await home({ inv, hass: { areas: { ...areas, kitchen: { ...areas.kitchen, name: "Zblurg" } } } });
   const html = body("settings");
-  const row = (name) => html.match(new RegExp(`<div class="il-row">(?:(?!<div class="il-row">).)*?<b>${name}</b>.*?(?=<div class="il-row">|$)`))[0];
+  const row = (name) => html.match(new RegExp(`<div class="il-row" (?:(?!<div class="il-row" ).)*?<b>${name}</b>.*?(?=<div class="il-row" |$)`))[0];
   assert.match(row("Office"), />Gym · change</);
   assert.match(row("Bathroom"), />Bathroom · change</);
   assert.doesNotMatch(row("Bathroom"), /st unknown/);
@@ -365,4 +365,27 @@ test("a room goes only where such a room can be, whatever its floor and the sett
       assert.equal(el._roomWhere("x"), to, at);
     }
   });
+});
+
+test("a room dragged by its handle: saved in its new order, nothing drawn again meanwhile", async () => {
+  assert.deepEqual(lib.secDeal(["a", "b", "x", "c"], ["c", "a", "b"]), ["c", "a", "x", "b"]);
+  const { el, body, calls } = await home();
+  const rows = body("settings").match(/<div class="il-row" data-room="\w+"><span class="rgrip"/g);
+  assert.equal(rows.length, Object.keys(areas).length);
+  const [first, second] = el._roomIds().find((ids) => ids.length > 1);
+  const all = el._roomIds().flat();
+  const sent = () => calls.filter((c) => "house_order" in c);
+  const model = el._model;
+  let drawn = 0;
+  el._model = () => (drawn++, model.call(el));
+  el._dragging = true;
+  el._render();
+  assert.equal(drawn, 0);
+  el._roomDrop([first]);
+  assert.equal(sent().length, 0, "put back where it was");
+  assert.equal(el._dragging, false);
+  el._roomDrop([second, first]);
+  assert.deepEqual(sent().at(-1).house_order, all.map((id) => (id === first ? second : id === second ? first : id)));
+  el._roomDrag({ target: { closest: () => null } });
+  assert.equal(el._dragging, false, "not on a handle");
 });
