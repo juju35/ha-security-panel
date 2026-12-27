@@ -7,6 +7,7 @@
 
 ### Fixes
 - **House**: the car of the garage is a new, more detailed green one.
+- **Cameras**: the list of the preset positions keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
 
 ## 2.7.0 - 2026-12-27
 
