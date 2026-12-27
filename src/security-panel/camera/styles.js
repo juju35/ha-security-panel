@@ -160,7 +160,8 @@ export const HC_WALL_STYLE = `
 .lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
 .lens:not(:has(input)) { width: auto; }
 .tile.has-lens.ptz-open .lens, :is(.tile:fullscreen, .tile.pseudo).has-lens .lens { display: flex; }
-.tile.has-lens.ptz-open .label, .tile.off .lens, .tile.clip .lens { display: none; }
+.tile.has-lens.ptz-open .label { display: none; }
+.tile:is(.off, .clip) .lens { display: none !important; }
 .tile.ptz-open:not(.has-ptz) .lens { width: min(220px, calc(100% - 16px)); }
 .tile.ptz-open:not(.has-ptz) .lens:not(:has(input)) { width: auto; }
 .tile.ptz-open:not(.has-ptz) .frs { bottom: 46px; }

@@ -133,13 +133,20 @@ export function hcLens(hass, cam, cameraId, frigateId) {
   if (set === 'onvif') return { service: 'onvif', entity: cameraId };
   if (set === 'frigate') return frigateId ? { service: 'frigate', entity: frigateId } : null;
   if (typeof set === 'string' && /^(input_)?number\./.test(set)) return { level: set };
-  if (typeof set === 'string' && set.startsWith('button.')) return { in: `${set}_in`, out: `${set}_out` };
+  if (typeof set === 'string' && set.startsWith('button.')) {
+    const stop = hcSibling(hass, `${set}_in`, 'button', '_ptz_stop');
+    return { in: `${set}_in`, out: `${set}_out`, ...(stop ? { stop } : {}) };
+  }
   if (set && typeof set === 'object') return set;
   if (cam.ptz === false || cam.ptz === 'none') return null;
-  const level = hcSibling(hass, cameraId, 'number', '_zoom') || hcSibling(hass, cameraId, 'number', '_zoom_level');
-  if (level && !/digital/.test(level)) return { level };
-  const button = (dir) => hcSibling(hass, cameraId, 'button', `_ptz_zoom_${dir}`) || hcSibling(hass, cameraId, 'button', `_zoom_${dir}`);
-  const found = { in: button('in'), out: button('out') };
+  const reg = hass?.entities;
+  const device = reg?.[cameraId]?.device_id;
+  // Never a digital zoom, which may sit beside the lens' own
+  const own = device ? hcDeviceEntities(reg, device).filter((id) => !/digital/.test(`${id} ${reg[id]?.translation_key}`)) : [];
+  const find = (domain, ...keys) => own.find((id) => id.startsWith(`${domain}.`) && keys.some((k) => id.endsWith(`_${k}`) || reg[id]?.translation_key === k));
+  const level = find('number', 'zoom', 'zoom_level');
+  if (level) return { level };
+  const found = { in: find('button', 'ptz_zoom_in', 'zoom_in'), out: find('button', 'ptz_zoom_out', 'zoom_out') };
   if (!found.in || !found.out) return null;
   const stop = hcSibling(hass, cameraId, 'button', '_ptz_stop');
   if (stop) found.stop = stop;

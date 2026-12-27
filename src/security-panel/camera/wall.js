@@ -1161,7 +1161,7 @@ export class SecurityCameraWall extends HTMLElement {
     });
     tile._idle = new HcTileIdle(tile, {
       after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
-      busy: () => tile.classList.contains('asking') || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+      busy: () => tile.classList.contains('asking') || !!tile._lensDrag || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1452,6 +1452,7 @@ export class SecurityCameraWall extends HTMLElement {
   _renderLens(tile, lens) {
     const bar = tile.querySelector('.lens');
     tile._lensWant = null;
+    tile._lensDrag = false;
     if (!lens) {
       bar.innerHTML = '';
       return;
@@ -1502,8 +1503,9 @@ export class SecurityCameraWall extends HTMLElement {
   _setLens(tile, entity, value) {
     tile._lensWant = value;
     clearTimeout(tile._lensTimer);
-    // Never reported: back to what the camera says
+    // Refused or never reported: back to what the camera says, unless another value was asked for since
     const drop = () => {
+      if (tile._lensWant !== value) return;
       tile._lensWant = null;
       this._syncLens(tile);
     };
@@ -2011,8 +2013,21 @@ export class SecurityCameraWall extends HTMLElement {
     const tile = input?.closest('.tile');
     if (!tile) return false;
     tile._lensDrag = ev.type === 'input';
-    if (tile._lensDrag) this._fillLens(input);
-    else this._setLens(tile, input.dataset.lens, Number(input.value));
+    if (tile._lensDrag) {
+      this._fillLens(input);
+      // Let go where it started, there is no change event
+      tile._lensAbort?.abort();
+      tile._lensAbort = new AbortController();
+      const release = () => {
+        tile._lensAbort.abort();
+        setTimeout(() => {
+          if (!tile._lensDrag) return;
+          tile._lensDrag = false;
+          this._syncLens(tile);
+        });
+      };
+      for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, release, { signal: tile._lensAbort.signal, capture: true });
+    } else this._setLens(tile, input.dataset.lens, Number(input.value));
     return true;
   }
 
