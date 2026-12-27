@@ -314,3 +314,55 @@ test("with a dark theme, the whole house is darkened, not only its sky", () => {
     assert.ok(outside.length > 10 && kept.length < outside.length / 4, `${style}: ${kept.length} colours of ${outside.length} stay the same`);
   }
 });
+
+// Where each kind of room can really be, on every floor and with every setting, against the table written out here
+const TABLE = {
+  "living lounge dining baby hall attic balcony veranda": ["inside"],
+  "bedroom kids teen games cinema bathroom laundry corridor cellar": ["inside", "basement"],
+  kitchen: ["inside", "outside"],
+  "office guest gym toilet garage workshop pool": ["inside", "basement", "outside"],
+  "facade garden terrace": ["outside"],
+  // A room nothing tells
+  "": ["inside", "basement", "outside"],
+};
+const SAYS = { inside: false, basement: true, outside: "outside" };
+/** Runs `check` for each case: the levels of the floors, the one the room is on (null: none), its kind, what the settings say, where it can be. */
+const everyPlace = (check) => {
+  let n = 0;
+  for (const levels of [[], [0], [1, 0], [0, -1], [-1]])
+    for (const on of [...levels.keys(), null])
+      for (const [kinds, can] of Object.entries(TABLE))
+        for (const kind of kinds.split(" "))
+          for (const said of [undefined, false, true, "outside"]) {
+            const at = `floors ${levels}, on ${on}, ${kind || "unknown"}, said ${said}`;
+            check({ levels, on, kind, said, at, can, told: can.find((to) => SAYS[to] === said) });
+            n++;
+          }
+  assert.equal(n, 1276);
+};
+/** The places offered: those of the table and the one it goes to by itself, no choice with a single one. */
+const offered = (can, auto) => {
+  const all = Object.keys(SAYS).filter((to) => can.includes(to) || to === auto);
+  return all.length > 1 ? all : [];
+};
+
+test("a room goes only where such a room can be, whatever its floor and the settings", () => {
+  const el = new lib.SecurityPanel();
+  Object.assign(el, { _roomFocus() {}, _setting: (key, value) => (el._inv.settings[key] = value) });
+  el._roomPlaces = (settings = el._inv.settings) => lib.secPlaces(el._hass, ["Zorg", "Living room"].map((area) => ({ item: { area } })), settings);
+  everyPlace(({ levels, on, kind, said, at, can, told }) => {
+    const areas = { x: { area_id: "x", name: "Zorg", floor_id: on === null ? null : `f${on}` }, o: { area_id: "o", name: "Living room", floor_id: levels.length ? "f0" : null } };
+    el._hass = { areas, floors: Object.fromEntries(levels.map((level, i) => [`f${i}`, { floor_id: `f${i}`, name: `F${i}`, level }])), language: "en", states: {} };
+    el._inv = { settings: { house_rooms: kind ? { x: kind } : {}, house_basement: said === undefined ? {} : { x: said } } };
+    const auto = el._roomWhere("x", el._roomAutos());
+    const now = el._roomWhere("x");
+    assert.equal(now, told || auto, at);
+    const buttons = [...el._roomsSettings().matchAll(/data-arg="(\w+):x" aria-pressed="(\w+)"/g)];
+    assert.deepEqual(buttons.map((m) => m[1]), offered(can, auto), at);
+    assert.equal(buttons.filter((m) => m[2] === "true").map((m) => m[1]).join(), buttons.length ? now : "", at);
+    for (const to of offered(can, auto)) {
+      el._onIllustration("il-place", `${to}:x`);
+      assert.equal(el._roomWhere("x"), to, at);
+    }
+  });
+});

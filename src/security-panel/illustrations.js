@@ -41,17 +41,15 @@ export const SecIllustrations = (Base) =>
       return secPlaces(this._hass, secSensorRows(this._model(), null, this._hass), settings);
     }
 
-    /** Where a room is with these settings, one of SEC_PLACES. */
-    _roomWhere(id, settings) {
-      const { levels, others } = this._roomPlaces(settings);
+    /** Where a room is, one of SEC_PLACES. */
+    _roomWhere(id, { levels, others } = this._roomPlaces()) {
       const here = (rooms) => rooms.some((p) => p.area?.area_id === id);
       return here(others) ? "outside" : levels.some((l) => l.under && here(l.rooms)) ? "basement" : "inside";
     }
 
-    /** Where it goes by itself. */
-    _roomAuto(id) {
-      const { [id]: _, ...others } = this._inv.settings?.house_basement || {};
-      return this._roomWhere(id, { ...this._inv.settings, house_basement: others });
+    /** The rooms where they go by themselves: the place of one says nothing of the others. */
+    _roomAutos() {
+      return this._roomPlaces({ ...this._inv.settings, house_basement: {} });
     }
 
     /** The keyboard back on a button of the settings, once the rows are drawn again. */
@@ -62,24 +60,25 @@ export const SecIllustrations = (Base) =>
     _roomsSettings() {
       if (this._inv.settings?.show_house === false) return "";
       const { levels, others } = this._roomPlaces();
+      const autos = this._roomAutos();
       // As they are drawn: by floor, from top to bottom, from left to right, then outside, and those left out
       const title = (l) => l.name || this._t(l.under ? "il_basement" : l.attic ? "il_attic" : "il_inside");
       const every = [...levels.map((l) => ({ name: title(l), place: l.under ? "basement" : "inside", rooms: l.rooms })), { name: this._t("il_out"), place: "outside", rooms: others }].map((l) => ({ ...l, rooms: l.rooms.filter((p) => p.area) }));
       const hidden = (p) => !!this._inv.settings?.house_hidden?.includes(p.area.area_id);
       const groups = [...every.map((l) => ({ ...l, rooms: l.rooms.filter((p) => !hidden(p)) })), { name: this._t("il_left_out"), rooms: every.flatMap((l) => l.rooms).filter(hidden) }].filter((l) => l.rooms.length);
       if (!groups.length) return "";
-      const list = groups.map((l) => `<div class="sub-h">${secEsc(l.name)}</div><div class="il-list">${l.rooms.map((p, n) => this._roomRow(p, n > 0, n < l.rooms.length - 1, l.place)).join("")}</div>`).join("");
+      const list = groups.map((l) => `<div class="sub-h">${secEsc(l.name)}</div><div class="il-list">${l.rooms.map((p, n) => this._roomRow(p, n > 0, n < l.rooms.length - 1, l.place, autos)).join("")}</div>`).join("");
       const { house_rooms: kinds, house_basement: under, house_order: order } = this._inv.settings || {};
       const all = Object.keys({ ...kinds, ...under }).length || order?.length ? `<button class="b" data-act="il-auto">${this._e("il_reset_all")}</button>` : "";
       return `<div class="c"><div class="h">${this._e("il_title")}${all}</div><p class="note top">${this._e("il_help")}</p>${list}</div>`;
     }
 
-    /** A line: the picture, the name, the drawing to change, then its place among those it can have (`place`: where it is now, one of SEC_PLACES),
+    /** A line: the picture, the name, the drawing to change, then its place among those it can have (`place`: where it is now, one of SEC_PLACES; `autos`: _roomAutos()),
      *  its order and the eye; with no place, a room left out, to show again. */
-    _roomRow({ area, name, kind, known }, before, after, place) {
+    _roomRow({ area, name, kind, known }, before, after, place, autos) {
       const id = secEsc(area.area_id);
       const label = this._t(`il_${kind}`);
-      const choices = place ? secChoices(known && kind, this._roomAuto(area.area_id)) : [];
+      const choices = place ? secChoices(known && kind, this._roomWhere(area.area_id, autos)) : [];
       const texts = { inside: "il_inside", basement: "il_basement", outside: "il_out" };
       const places = choices.map((to) => `<button data-act="il-place" data-arg="${to}:${id}" aria-pressed="${to === place}">${this._e(texts[to])}</button>`).join("");
       const where = choices.length > 1 ? `<div class="il-place" role="group" aria-label="${secEsc(this._t("il_place", { name }))}">${places}</div>` : "";
@@ -113,7 +112,7 @@ export const SecIllustrations = (Base) =>
         const { [id]: _, ...rest } = this._inv.settings?.house_basement || {};
         if (place === this._roomWhere(id)) return;
         // Nothing is kept of where it goes by itself
-        this._setting("house_basement", place === this._roomAuto(id) ? rest : { ...rest, [id]: SEC_PLACES[place] });
+        this._setting("house_basement", place === this._roomWhere(id, this._roomAutos()) ? rest : { ...rest, [id]: SEC_PLACES[place] });
         this._roomFocus(act, arg);
         return;
       }
