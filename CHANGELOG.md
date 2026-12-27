@@ -4,8 +4,11 @@
 
 ### Features
 - **Cameras**: with the pan & tilt arrows, a bar moves the camera's own lens (its optical zoom): − and + (hold to keep zooming), with a slider between them when the camera tells its zoom. Found by itself: a zoom `number` (Reolink, UniFi Protect), else the zoom buttons (Reolink's *PTZ zoom in* and *PTZ zoom out*, to enable in Home Assistant). A camera that zooms without turning gets the bar alone.
+- **Dual lens cameras** (Reolink, Tapo C840): both lenses share one tile, one large and live, the other a small still picture over it (one stream only). A tap on it swaps the lenses, its − button folds it. The arrows, the zoom and the preset positions follow the large lens.
+- **Hold to talk**: a microphone button speaks through the camera while it is held, red once the camera hears you; the camera's sound comes on for the answer. It is Home Assistant's own two-way audio: the button shows on the cameras whose integration supports it (Reolink, Ring, Tapo Cameras), over WebRTC, when Home Assistant is opened over HTTPS.
 
 ### Fixes
+- **Dual lens cameras** (Reolink): the lamp, the siren and the privacy switch, which Home Assistant 2026.12 keeps on the camera's own device, are found from each lens; one lens' stream is no longer taken for the other's SD stream.
 - **Cameras**: the list of the preset positions keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
 - **Cameras**: on a phone, the light, tracking and siren buttons no longer fall on the pan & tilt arrows.
 

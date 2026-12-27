@@ -318,3 +318,93 @@ test("optical zoom: a slider when the camera tells its zoom, else − and + with
   });
   await page.close();
 });
+
+// A dual lens camera (Tapo C840) and a microphone, on an HTTPS page
+const openLenses = async (cameras) => {
+  const page = await open();
+  page.errors = [];
+  page.on("pageerror", (err) => page.errors.push(err.message));
+  await page.evaluate(
+    ({ cameras }) => {
+      Object.defineProperty(window, "isSecureContext", { value: true });
+      window.mic = [];
+      const player = customElements.get("ha-web-rtc-player").prototype;
+      player.microphoneState = "off";
+      player.toggleMicrophone = async function () {
+        this.microphoneState = this.microphoneState === "off" ? "on" : "off";
+        mic.push(`${this.entityid.slice(7)}:${this.microphoneState}${this.muted ? ":muted" : ""}`);
+        this.dispatchEvent(new CustomEvent("microphone-changed", { bubbles: true, composed: true }));
+      };
+      const ids = { "camera.nursery": "c840", "camera.nursery_telephoto": "c840", "light.nursery_night_light": "c840", "camera.gate": "gate" };
+      const el = document.createElement("sp-camera-wall");
+      el.strings = { cam_lens_open: "Show {l}", cam_lens_swap: "Show {l} large", cam_lens_tele: "Tele", cam_lens_wide: "Wide" };
+      el.setConfig({ cameras, columns: 1 });
+      document.body.append(el);
+      el.hass = {
+        ...hass,
+        callWS: async () => ({ frontend_stream_types: ["web_rtc"], two_way_audio: true }),
+        states: Object.fromEntries(Object.keys(ids).map((id) => [id, { ...cam(id), attributes: { supported_features: 2, friendly_name: id, entity_picture: `data:image/svg+xml,${id}?` } }])),
+        entities: Object.fromEntries(Object.entries(ids).map(([id, d]) => [id, { entity_id: id, device_id: d, platform: "tapo_cameras", ...(id.endsWith("telephoto") ? { translation_key: "telephoto" } : {}) }])),
+      };
+      window.el = el;
+      window.$ = (s) => el.shadowRoot.querySelector(s);
+      window.look = () => ({
+        tiles: [...el.shadowRoot.querySelectorAll(".tile")].map((t) => t._entity),
+        inset: $(".inset").offsetWidth ? $(".inset img").getAttribute("src").match(/camera\.\w+/)[0] : null,
+        pill: $(".lpill").offsetWidth ? $(".lpill").title : null,
+      });
+    },
+    { cameras },
+  );
+  await page.waitForFunction(() => $(".tile .btn.talk"));
+  return page;
+};
+
+test("a dual lens camera: one tile, the second lens a still picture that a tap swaps and its button folds (juju35/ha-camera)", { skip }, async () => {
+  for (const cameras of [["camera.nursery", "camera.gate"], ["camera.nursery_telephoto", "camera.gate", "camera.nursery"]]) {
+    const page = await openLenses(cameras);
+    const look = () => page.evaluate(() => look());
+    const first = { tiles: ["camera.nursery", "camera.gate"], inset: "camera.nursery_telephoto", pill: null };
+    assert.deepEqual(await look(), first);
+    assert.equal(await page.evaluate(() => $(".frs .light").dataset.entity), "light.nursery_night_light");
+    const before = await page.evaluate(() => $(".inset img").src);
+    await page.clock.runFor(10500);
+    assert.notEqual(await page.evaluate(() => $(".inset img").src), before, "taken again");
+    await page.locator(".inset").first().click();
+    assert.deepEqual(await look(), { tiles: ["camera.nursery_telephoto", "camera.gate"], inset: "camera.nursery", pill: null });
+    await page.locator(".lfold").first().click();
+    assert.deepEqual(await look(), { tiles: ["camera.nursery_telephoto", "camera.gate"], inset: null, pill: "Show Wide" });
+    assert.equal(await page.evaluate(() => $(".tile")._lens2._timer), null);
+    await page.locator(".lpill").first().click();
+    assert.equal((await look()).inset, "camera.nursery");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  }
+});
+
+test("hold to talk: the microphone open while the button is held, the camera heard, the others muted (juju35/ha-camera)", { skip }, async () => {
+  const page = await openLenses(["camera.nursery", "camera.gate"]);
+  const r = await page.evaluate(async () => {
+    const [nursery, gate] = el.shadowRoot.querySelectorAll(".tile");
+    gate._stream.muted = false;
+    const fire = (node, type, pointerId) => node.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, pointerId }));
+    const talk = () => nursery.querySelector(".btn.talk");
+    fire(talk(), "pointerdown", 1);
+    await 0;
+    const held = [talk().classList.contains("on"), nursery._stream.muted, gate._stream.muted];
+    fire(window, "pointerup", 2);
+    held.push(nursery._talk.held);
+    fire(window, "pointerup", 1);
+    held.push(nursery._talk.held, talk().classList.contains("on"));
+    // The lenses swapped while it is held: closed
+    fire(talk(), "pointerdown", 3);
+    await 0;
+    $(".inset").click();
+    held.push(nursery._talk.held);
+    return held;
+  });
+  assert.deepEqual(r, [true, false, true, true, false, false, false]);
+  assert.deepEqual((await page.evaluate(() => mic)).slice(0, 2), ["nursery:on", "nursery:off"]);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

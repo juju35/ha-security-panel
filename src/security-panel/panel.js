@@ -7,6 +7,7 @@ import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKi
 import { hcMorph } from "./camera/helpers.js";
 import { hcHidden } from "./camera/entity-discovery.js";
 import { HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcCamera, hcFrigateConf } from "./camera/frigate.js";
+import { hcPairLenses } from "./camera/dual-lens.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
 import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
 import { SecActivityTab } from "./activity-tab.js";
@@ -31,6 +32,8 @@ const SEC_TAB_ICONS = {
 const SEC_OLD_TABS = { openings: "sensors", detectors: "sensors" };
 /** A camera of the inventory, as a camera of a wall. */
 const secCameraEntry = (c) => ({ camera: c.camera, name: c.name, privacy: c.privacy, ptz: c.ptz, motion: c.motion, controls_from: c.controls_from });
+/** …and both its lenses, for a dual lens camera: a wall puts them on one tile. */
+const secCameraEntries = (c) => [c, c.second].filter(Boolean).map(secCameraEntry);
 /** A phone: three pictures side by side would be too small. */
 const secNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches;
 /** The clock of the user's profile: 12 or 24 hours, else as the language writes it. */
@@ -435,7 +438,18 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   // ----- rendering -----
 
   _model() {
-    return secModel(this._inv, this._hass?.states);
+    const model = secModel(this._inv, this._hass?.states);
+    return { ...model, everyLens: model.cameras, cameras: this._pairLenses(model.cameras) };
+  }
+
+  /** The two lenses of a camera count as one, the second kept beside the first (`second`). */
+  _pairLenses(cameras) {
+    const own = new Map(cameras.map((c) => [c.camera, c]));
+    const pairs = hcPairLenses(this._hass, cameras.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i)));
+    return pairs.map((cam) => {
+      const [first, second] = (cam.lenses || [cam]).map((lens) => own.get(lens.asked));
+      return second ? { ...first, name: cam.name, online: first.online || second.online, second } : first;
+    });
   }
 
   _render() {
@@ -715,14 +729,14 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     // Those chosen in Settings at their place, even offline; the other places go to the first ones left
     const chosen = this._chosenCameras(model);
     const others = [...shown.filter((c) => c.online), ...shown.filter((c) => !c.online)].filter((c) => !chosen.includes(c.camera));
-    const list = chosen.map((id) => shown.find((c) => c.camera === id) || others.shift()).filter(Boolean).map(entry);
+    const list = chosen.map((id) => shown.find((c) => c.camera === id) || others.shift()).filter(Boolean);
     this._walls = {};
     let walls = "";
     // All of them: the others under the large view, in their light stream when they have one
     const all = this._inv.settings?.overview_all && shown.length > 3;
-    if (all) list.push(...others.map(entry));
+    if (all) list.push(...others);
     const wall = (key, cameras, columns, quality) => {
-      this._walls[key] = { cameras, columns, ...(quality ? { quality } : {}), overlay_timeout: this._inv.settings?.overlay_timeout || 0, frigate: this._frigateOptions() };
+      this._walls[key] = { cameras: cameras.flatMap(secCameraEntries), columns, ...(quality ? { quality } : {}), overlay_timeout: this._inv.settings?.overlay_timeout || 0, frigate: this._frigateOptions() };
       walls += `<sp-camera-wall data-keep="${key}"></sp-camera-wall>`;
     };
     if (list.length === 2) wall("pair", list, 2);
@@ -791,14 +805,14 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   _frigateCameras(model) {
-    return model.cameras.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i).frigate).filter(Boolean);
+    return model.everyLens.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i).frigate).filter(Boolean);
   }
 
   /** Where the recordings are: the folders of the settings, else the SD cards of Tapo Cameras. */
   _recordings(model) {
     if (this._inv.settings?.recordings_admin_only && !this._hass.user?.is_admin) return [];
     const folders = this._inv.settings?.recordings || {};
-    const cams = model.cameras.map((c) => ({ key: c.camera, name: c.name, recordings: hcRecConf(folders[c.camera]) || hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from) }));
+    const cams = model.everyLens.map((c) => ({ key: c.camera, name: c.name, recordings: hcRecConf(folders[c.camera]) || hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from) }));
     return hcRecSources(this._hass, cams, () => this._render());
   }
 
@@ -814,7 +828,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const recordings = root.querySelector("sp-recordings, sp-recordings-all");
     if (timeline?.setup) {
       timeline.hass = this._hass;
-      timeline.setup({ config: { cameras: model.cameras.map(secCameraEntry), frigate: this._frigateOptions() }, lang: this._lang, hour12, t });
+      timeline.setup({ config: { cameras: model.everyLens.map(secCameraEntry), frigate: this._frigateOptions() }, lang: this._lang, hour12, t });
     } else if (recordings?.setup) {
       recordings.setup({ sources: this._recordings(model), lang: this._lang, t });
       recordings.hass = this._hass;
@@ -856,7 +870,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   _tab_cameras(model) {
-    const cameras = model.cameras.map(secCameraEntry);
+    const cameras = model.cameras.flatMap(secCameraEntries);
     const views = this._views(model);
     const view = views.includes(this._view) ? this._view : "live";
     const n = this._eventCount;
@@ -878,7 +892,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const quality = this._quality || "hd";
     const opt = (q) => `<button class="b${q === quality ? " on" : ""}" role="radio" aria-checked="${q === quality}" data-act="quality" data-arg="${q}">${this._e(q)}</button>`;
     const hdSd = light ? `<span class="views" role="radiogroup" aria-label="${this._e("quality")}">${opt("hd")}${opt("sd")}</span>` : "";
-    const whole = cameras.length > 1 ? `<button class="b" data-act="wall">${secIcon("mdi:fullscreen")}${this._e("all_fullscreen")}</button>` : "";
+    const whole = model.cameras.length > 1 ? `<button class="b" data-act="wall">${secIcon("mdi:fullscreen")}${this._e("all_fullscreen")}</button>` : "";
     const end = hdSd + whole;
     const bar = choice || end ? `<div class="bar">${choice}${choice && end ? '<span class="sp"></span>' : ""}${end}</div>` : "";
     return `<div class="c">${bar}<sp-camera-wall data-keep="all"></sp-camera-wall></div>`;
@@ -935,7 +949,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   _recordingFolders(model, set) {
     if (!model.cameras.length) return "";
     const folders = this._inv.settings?.recordings || {};
-    const rows = model.cameras
+    const rows = model.everyLens
       .filter((c) => folders[c.camera] || !(hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from)))
       .map((c) => `<label class="place">${secEsc(c.name)}<input type="text" data-recordings="${secEsc(c.camera)}" maxlength="500" placeholder="/media/…" value="${secEsc(folders[c.camera] || "")}"></label>`);
     const where = rows.length ? `${rows.join("")}<p class="note">${this._e("recordings_hint")}</p>` : "";

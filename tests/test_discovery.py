@@ -246,3 +246,24 @@ async def test_streams_of_one_device(hass: HomeAssistant, add):
         add(f"camera.yard_{stream}", "idle", device="Yard")
     [cam] = async_inventory(hass, {})["cameras"]
     assert (cam["camera"], cam["sd"]) == ("camera.yard_clear", "camera.yard_fluent")
+
+
+async def test_the_lenses_of_a_camera_stay_apart_each_with_its_streams(hass: HomeAssistant, add):
+    """Both lenses of a dual lens camera on one device: the stream of one is not the SD stream of the other."""
+    for lens in (0, 1):
+        for stream in ("clear", "fluent"):
+            add(f"camera.gate_{stream}_lens_{lens}", "idle", device="Gate")
+    assert {cam["camera"]: cam["sd"] for cam in async_inventory(hass, {})["cameras"]} == {
+        "camera.gate_clear_lens_0": "camera.gate_fluent_lens_0",
+        "camera.gate_clear_lens_1": "camera.gate_fluent_lens_1",
+    }
+
+
+async def test_a_lens_takes_the_controls_and_the_area_of_its_camera(hass: HomeAssistant, add, monkeypatch):
+    """Home Assistant 2026.12: a child device per lens, the rest on the camera's own device."""
+    gate = add("switch.gate_privacy_mode", device="Gate", area="Garden", translation_key="privacy_mode").device_id
+    add("camera.wide_lens", "idle", device="Wide lens")
+    parent = property(lambda device: None if device.id == gate else gate)
+    monkeypatch.setattr(dr.DeviceEntry, "parent_device_id", parent, raising=False)
+    [cam] = async_inventory(hass, {})["cameras"]
+    assert (cam["area"], cam["privacy"]) == ("Garden", "switch.gate_privacy_mode")

@@ -149,6 +149,8 @@ export function hcRecSources(hass, cams, done) {
   if (hass?.callWS && cams.some((c) => c.recordings?.found)) hcRecTapoLoad(hass, done);
   return cams
     .filter((c) => c.recordings && (!c.recordings.found || hcRecTapoList?.has(c.recordings.path)))
+    // The two lenses of a Tapo camera record on one memory card
+    .filter((c, i, all) => !c.recordings.found || all.findIndex((o) => o.recordings.path === c.recordings.path) === i)
     .map((c) => ({ key: c.key, title: c.name, path: c.recordings.path, dayFormat: c.recordings.dayFormat, fileFormat: c.recordings.fileFormat }));
 }
 

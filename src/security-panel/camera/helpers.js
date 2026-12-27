@@ -63,6 +63,8 @@ export const HC_LENS_READ_MS = 1000;
 // − and + on a number: sent once they rest this long, longer than HC_PTZ_REPEAT_MS so that a button held sends its end
 // alone (Reolink takes 3 seconds and more over each value).
 export const HC_LENS_SEND_MS = 400;
+// How often the still picture of a second lens is taken again.
+export const HC_SNAPSHOT_MS = 10000;
 // How long a privacy badge waits for its switch to answer before giving up.
 export const HC_PENDING_MS = 15000;
 export const HC_PTZ_ICONS = { left: 'mdi:chevron-left', right: 'mdi:chevron-right', up: 'mdi:chevron-up', down: 'mdi:chevron-down' };

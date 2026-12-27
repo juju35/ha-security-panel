@@ -13,6 +13,7 @@ export const shots = [
   { file: "panel-sensors-phone-options", tab: "sensors", width: 390, height: 844, click: '.hit[data-arg="binary_sensor.bathroom_window"]' },
   { file: "panel-sensors-plain", tab: "sensors", width: 1200, plain: true },
   { file: "panel-cameras", tab: "cameras", width: 1200 },
+  { file: "panel-cameras-lens", tab: "cameras", width: 1200, scenario: "lens" },
   { file: "panel-events", tab: "cameras", width: 1200, scenario: "filmed", click: '[data-act="view"][data-arg="events"]', wait: 1500 },
   { file: "panel-recordings", tab: "cameras", width: 1200, scenario: "filmed", click: '[data-act="view"][data-arg="recordings"]', wait: 1500 },
   { file: "panel-recordings-all", tab: "cameras", width: 1200, scenario: "many", click: ['[data-act="view"][data-arg="recordings"]', '[data-act="all"]'], wait: 1500 },

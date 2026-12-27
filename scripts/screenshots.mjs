@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
-import { alarmo, areas, entities, filmed, floors, inventory, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
+import { alarmo, areas, entities, filmed, floors, inventory, lens, lensEntities, many, mockWS, NOW, scenarios, states } from "./mock-states.mjs";
 import { gifs, shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
@@ -115,7 +115,7 @@ const open = async (s) => {
       };
       document.getElementById("root").appendChild(el);
     },
-    { s, states: scenarios[s.scenario] || states, inventory: { filmed, many }[s.scenario] || inventory, alarmo, home: { areas, floors, entities, devices: {} } },
+    { s, states: scenarios[s.scenario] || states, inventory: { filmed, lens, many }[s.scenario] || inventory, alarmo, home: { areas, floors, entities: s.scenario === "lens" ? { ...entities, ...lensEntities } : entities, devices: {} } },
   );
   await page.waitForTimeout(600);
   // The wall covers the page itself, as where the browser has no fullscreen

@@ -17,24 +17,31 @@ export function hcDeviceEntities(reg, device) {
   return index.get(device) || [];
 }
 
+// The device a child device belongs to (Home Assistant 2026.12: a lens of a dual lens camera), whose lamp, siren, privacy
+// switch and sensors are the child's too
+export const hcParentDevice = (hass, device) => hass?.devices?.[device]?.parent_device_id || null;
+function hcOwnOrParent(hass, cameraId, find) {
+  const reg = hass?.entities;
+  const device = reg?.[cameraId]?.device_id;
+  if (!device) return undefined;
+  const parent = hcParentDevice(hass, device);
+  return find(hcDeviceEntities(reg, device)) || (parent ? find(hcDeviceEntities(reg, parent)) : undefined);
+}
+
 // An entity of the camera's device whose id ends with `suffix` (Tapo: switch.*_privacy, button.*_move_left), or
 // whose translation key is that suffix: integrations that name their entities in the user's language (Tapo Cameras:
 // button.salon_gauche is the move_left button) only keep the English key in the registry.
 export function hcSibling(hass, cameraId, domain, suffix) {
-  const reg = hass?.entities;
-  const device = reg?.[cameraId]?.device_id;
-  if (!device) return undefined;
   const key = suffix.replace(/^_/, '');
-  const ids = hcDeviceEntities(reg, device).filter((id) => id.startsWith(`${domain}.`));
-  return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => reg[id]?.translation_key === key);
+  return hcOwnOrParent(hass, cameraId, (all) => {
+    const ids = all.filter((id) => id.startsWith(`${domain}.`));
+    return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => hass.entities[id]?.translation_key === key);
+  });
 }
 
 // An entity of the camera's device by its translation key alone (for keys too common to match on the entity id)
 export function hcKeyed(hass, cameraId, domain, key) {
-  const reg = hass?.entities;
-  const device = reg?.[cameraId]?.device_id;
-  if (!device) return undefined;
-  return hcDeviceEntities(reg, device).find((id) => id.startsWith(`${domain}.`) && reg[id]?.translation_key === key);
+  return hcOwnOrParent(hass, cameraId, (ids) => ids.find((id) => id.startsWith(`${domain}.`) && hass.entities[id]?.translation_key === key));
 }
 
 // True when an event path goes through one of the card's own controls (privacy toggle, HD/SD switch,
@@ -153,10 +160,11 @@ export function hcLens(hass, cam, cameraId, frigateId) {
   return found;
 }
 
-// The binary sensors of the camera's device (none without a device)
-export function hcDeviceSensors(reg, cameraId) {
+// The binary sensors of the camera's device, and of the one it belongs to (none without a device)
+export function hcDeviceSensors(hass, cameraId) {
+  const reg = hass?.entities;
   const device = reg?.[cameraId]?.device_id;
-  return device ? hcDeviceEntities(reg, device).filter((id) => id.startsWith('binary_sensor.')) : [];
+  return [device, hcParentDevice(hass, device)].filter(Boolean).flatMap((d) => hcDeviceEntities(reg, d).filter((id) => id.startsWith('binary_sensor.')));
 }
 
 // Motion sensors of the camera's device: binary sensors whose device class or id says motion, occupancy or person
@@ -167,7 +175,7 @@ export function hcMotion(hass, cam, cameraId) {
   if (cam.motion === false) return [];
   if (cam.motion) return [].concat(cam.motion);
   const reg = hass?.entities;
-  const sensors = hcDeviceSensors(reg, cameraId);
+  const sensors = hcDeviceSensors(hass, cameraId);
   // Integrations that give translation keys (Tapo Cameras, whose ids are in the user's language): motion and person
   // only, not its vehicle, pet or line-crossing detections that share the motion device class
   const keyed = sensors.filter((id) => HC_MOTION_KEYS.includes(reg[id]?.translation_key));
@@ -186,7 +194,7 @@ export function hcSound(hass, cam, cameraId) {
   if (cam.sound === false) return [];
   if (cam.sound) return [].concat(cam.sound);
   const reg = hass?.entities;
-  const sensors = hcDeviceSensors(reg, cameraId);
+  const sensors = hcDeviceSensors(hass, cameraId);
   const keyed = sensors.filter((id) => HC_SOUND_KEYS.includes(reg[id]?.translation_key));
   if (keyed.length) return keyed;
   return sensors.filter((id) => hass.states?.[id]?.attributes?.device_class === 'sound');
@@ -245,13 +253,13 @@ export function hcStreamRank(id) {
   return null;
 }
 // A stream camera's entity id without its stream words: the streams of one camera share it (garden_clear,
-// garden_fluent), an NVR's channels do not (main_gate, back_low_wall)
+// garden_fluent), an NVR's channels do not (main_gate, back_low_wall), nor the lenses of a camera (garden_clear_lens_0)
 export const hcStreamBase = (id) =>
   String(id)
     .split('.')
     .pop()
     .split('_')
-    .filter((w) => !HC_STREAM_RANKS[w] && !w.startsWith('profile') && !/^\d+$/.test(w))
+    .filter((w, i, all) => !HC_STREAM_RANKS[w] && !w.startsWith('profile') && (!/^\d+$/.test(w) || all[i - 1] === 'lens'))
     .join('_');
 // The lightest stream of a camera's device, when the camera is its most detailed one (snapshot cameras aside)
 export function hcDeviceSd(hass, id) {

@@ -170,6 +170,11 @@ export const many = {
   settings: { ...inventory.settings, overview_all: true, recordings: Object.fromEntries(RECORDED.map((k) => [`camera.${k}`, `/media/${k}`])) },
 };
 scenarios.many = { ...states, ...Object.fromEntries(MORE.map(([key, name, picture]) => [`camera.${key}`, { ...states["camera.driveway"], entity_id: `camera.${key}`, attributes: { ...states["camera.driveway"].attributes, friendly_name: name, entity_picture: PICTURES[picture] } }])) };
+/** The camera of the garden has two lenses (Tapo Cameras: a telephoto camera on the same device). */
+export const lens = { ...inventory, cameras: [...inventory.cameras, { ...inventory.cameras.find((c) => c.camera === "camera.garden"), camera: "camera.garden_telephoto" }] };
+const TELE = PICTURES.garden.replace(encodeURIComponent('viewBox="0 0 260 150"'), encodeURIComponent('viewBox="140 76 104 60"'));
+scenarios.lens = { ...states, "camera.garden_telephoto": { ...states["camera.garden"], entity_id: "camera.garden_telephoto", attributes: { ...states["camera.garden"].attributes, entity_picture: `${TELE}#` } } };
+export const lensEntities = Object.fromEntries(["camera.garden", "camera.garden_telephoto"].map((id) => [id, { entity_id: id, device_id: "garden_camera", platform: "tapo_cameras", ...(id.endsWith("telephoto") ? { translation_key: "telephoto" } : {}) }]));
 const EVENTS = [
   ["e1", "front_door", "person", 4, 18, 0.92],
   ["e2", "driveway", "car", 47, 6, 0.81],

@@ -87,7 +87,14 @@ def discover(hass: HomeAssistant, without: Collection[str] = ()) -> list[dict[st
             continue
         sd = eid.removesuffix(HD) + SD if eid.endswith(HD) else None
         device = devices.async_get(entry.device_id) if entry and entry.device_id else None
-        area_id = (entry.area_id if entry else None) or (device.area_id if device else None)
+        # A lens of a dual lens camera (a child device) is where its camera is
+        parent_id = getattr(device, "parent_device_id", None)
+        parent = devices.async_get(parent_id) if parent_id else None
+        area_id = (
+            (entry.area_id if entry else None)
+            or (device.area_id if device else None)
+            or (parent.area_id if parent else None)
+        )
         area = areas.async_get_area(area_id) if area_id else None
         cam = {
             "camera": eid,
@@ -134,14 +141,19 @@ def stream_rank(entity_id: str) -> int | None:
 
 def stream_base(entity_id: str) -> str:
     """A stream camera's entity id without its stream words: the streams of one camera share it (garden_clear and
-    garden_fluent: garden), the channels of an NVR do not (main_gate, back_low_wall)."""
+    garden_fluent: garden), the channels of an NVR do not (main_gate, back_low_wall), nor the lenses of a camera
+    (garden_clear_lens_0, garden_clear_lens_1)."""
     words = entity_id.split(".", 1)[-1].split("_")
-    kept = [w for w in words if w not in STREAM_RANKS and not w.startswith("profile") and not w.isdigit()]
+    kept = [
+        w
+        for before, w in zip(["", *words], words, strict=False)
+        if w not in STREAM_RANKS and not w.startswith("profile") and (not w.isdigit() or before == "lens")
+    ]
     return "_".join(kept)
 
 
 def _pair_streams(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One entry per device whose cameras are streams of one camera: the most detailed one, with the lightest as SD."""
+    """One entry per camera, or per lens, whose cameras are its streams: the most detailed one, the lightest as SD."""
     by_device: dict[str, list[dict[str, Any]]] = {}
     for cam in found:
         if cam["_device"] and not cam.get("frigate"):
@@ -154,15 +166,20 @@ def _pair_streams(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if streams and len(streams) < len(cams):
             drop.update(c["camera"] for c in cams if SNAPSHOT in c["camera"])
         ranked = [(rank, c) for c in streams if (rank := stream_rank(c["camera"])) is not None]
-        if len(ranked) < 2 or len(ranked) != len(streams) or len({stream_base(c["camera"]) for _, c in ranked}) > 1:
-            continue  # cameras of their own (an NVR's channels), or streams the ids do not tell apart
-        ranked.sort(key=lambda rc: -rc[0])
-        best, lightest = ranked[0][1], ranked[-1][1]
-        if ranked[0][0] == ranked[-1][0]:
-            continue
-        if not best["sd"]:
-            best["sd"] = lightest["camera"]
-        drop.update(c["camera"] for _, c in ranked[1:])
+        if len(ranked) != len(streams):
+            continue  # streams the ids do not tell apart
+        # Cameras of their own (an NVR's channels, the lenses of a camera) share no name
+        by_base: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+        for rank, cam in ranked:
+            by_base.setdefault(stream_base(cam["camera"]), []).append((rank, cam))
+        for same in by_base.values():
+            same.sort(key=lambda rc: -rc[0])
+            best, lightest = same[0][1], same[-1][1]
+            if same[0][0] == same[-1][0]:
+                continue
+            if not best["sd"]:
+                best["sd"] = lightest["camera"]
+            drop.update(c["camera"] for _, c in same[1:])
     return [cam for cam in found if cam["camera"] not in drop]
 
 
@@ -209,7 +226,16 @@ def _controls(hass: HomeAssistant, entities: er.EntityRegistry, device_id: str |
     """Privacy switch, pan and tilt buttons and motion sensors of the camera's device."""
     if not device_id:
         return {"privacy": None, "ptz": None, "motion": []}
-    siblings = [e for e in er.async_entries_for_device(entities, device_id) if not e.disabled_by and not e.hidden_by]
+    # A lens of a dual lens camera is a child device (Home Assistant 2026.12): the rest is on the camera's own
+    device = dr.async_get(hass).async_get(device_id)
+    parent_id = getattr(device, "parent_device_id", None)
+    siblings = [
+        e
+        for own_id in (device_id, parent_id)
+        if own_id
+        for e in er.async_entries_for_device(entities, own_id)
+        if not e.disabled_by and not e.hidden_by
+    ]
 
     def find(domain: str, key: str) -> str | None:
         own = [e for e in siblings if e.domain == domain]

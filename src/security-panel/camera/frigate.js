@@ -177,6 +177,8 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
           ].filter(([, e]) => e)
         : [],
     sdStream: frigate && !sd && player !== 'home_assistant' && fc.sd_stream ? String(fc.sd_stream).replace('{camera}', fname) : null,
+    // The other lens of a dual lens camera (dual-lens.js): an entity, false to leave it apart, undefined: found
+    secondLens: cam.second_lens === false || cam.second_lens === 'none' ? false : cam.second_lens && cam.second_lens !== 'auto' ? String(cam.second_lens) : undefined,
   };
 }
 

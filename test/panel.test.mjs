@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { filmed, inventory, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
+import { filmed, inventory, lens, lensEntities, many, mockWS, NOW, scenarios, states } from "../scripts/mock-states.mjs";
 import { defined_elements, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/security_panel/frontend/i18n/", import.meta.url);
@@ -920,4 +920,16 @@ test("Frigate unavailable: its native camera is found all the same, its sensors 
   // Its native camera is shown beside it
   const both = read(down, "camera.gate", new Set(["camera.gate", "camera.tapo"]));
   assert.deepEqual([both.camera, both.down], ["camera.gate", true]);
+});
+
+test("a dual lens camera counts as one: named after the camera, both its lenses given to its wall", async () => {
+  const { el, body } = await panel({ inv: lens, st: scenarios.lens });
+  Object.assign(el._hass, { entities: lensEntities, devices: { garden_camera: { primary_config_entry: "tapo" } } });
+  const model = el._model();
+  assert.deepEqual(model.cameras.map((c) => [c.camera, c.second?.camera]), [["camera.driveway", undefined], ["camera.front_door", undefined], ["camera.garden", "camera.garden_telephoto"]]);
+  body("overview");
+  assert.deepEqual(onOverview(el), [["driveway"], ["front_door", "garden", "garden_telephoto"]]);
+  body("cameras");
+  assert.equal(el._walls.all.cameras.length, 4);
+  assert.doesNotMatch(body("settings"), /garden_telephoto/, "one place on the overview, one memory card");
 });
