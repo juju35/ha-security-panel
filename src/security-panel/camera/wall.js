@@ -6,7 +6,7 @@
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
 import { hcWatchPlay } from "./play-watch.js";
-import { HC_DEFAULTS, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
+import { HC_DEFAULTS, HC_LENS_READ_MS, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
@@ -1514,8 +1514,17 @@ export class SecurityCameraWall extends HTMLElement {
       tile._lensWant = null;
       this._syncLens(tile);
     };
+    // Still not there: a slow lens was read on its way, and its integration may not look again before a minute. Asked for
+    // once, then shown as it is.
+    const ask = () => {
+      if (tile._lensWant !== value) return;
+      const later = () => {
+        if (tile._lensWant === value) tile._lensTimer = setTimeout(drop, HC_LENS_READ_MS);
+      };
+      this._call('homeassistant', 'update_entity', { entity_id: entity }).then(later, drop);
+    };
     const send = () => {
-      tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
+      tile._lensTimer = setTimeout(ask, HC_LENS_WAIT_MS);
       this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
     };
     if (rest) tile._lensSend = setTimeout(send, rest);
