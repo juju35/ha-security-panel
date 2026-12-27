@@ -1,13 +1,17 @@
 # Changelog
 
-## 2.7.1 - 2026-12-27
+## 2.8.0 - 2026-12-27
 
 ### Features
 - **Cameras**: with the pan & tilt arrows, a bar moves the camera's own lens (its optical zoom): − and + (hold to keep zooming), with a slider between them when the camera tells its zoom. Found by itself: a zoom `number` (Reolink, UniFi Protect), else the zoom buttons (Reolink's *PTZ zoom in* and *PTZ zoom out*, to enable in Home Assistant). A camera that zooms without turning gets the bar alone.
 
 ### Fixes
-- **House**: the car of the garage is a new, more detailed green one.
 - **Cameras**: the list of the preset positions keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
+
+## 2.7.1 - 2026-12-27
+
+### Fixes
+- **House**: the car of the garage is a new, more detailed green one.
 
 ## 2.7.0 - 2026-12-27
 
