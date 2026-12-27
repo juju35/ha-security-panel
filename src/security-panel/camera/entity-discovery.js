@@ -123,6 +123,29 @@ export function hcPtz(hass, cam, cameraId, frigateId) {
   return ptz;
 }
 
+// The optical zoom: the lens itself moves, unlike the digital zoom of the image. `{ level }`: a `number` holding the zoom
+// (Reolink's zoom, UniFi Protect's zoom level); `{ in, out, stop }`: buttons, continuous with a stop (Reolink's ptz_zoom_*,
+// off by default in Home Assistant); `{ service, entity }`: onvif.ptz or frigate.ptz, on demand only (nothing says whether
+// the camera has a zoom). The number comes first: it tells where the zoom is. `ptz: false` drops it too, unless set.
+export function hcLens(hass, cam, cameraId, frigateId) {
+  const set = cam.optical_zoom;
+  if (set === false || set === 'none') return null;
+  if (set === 'onvif') return { service: 'onvif', entity: cameraId };
+  if (set === 'frigate') return frigateId ? { service: 'frigate', entity: frigateId } : null;
+  if (typeof set === 'string' && /^(input_)?number\./.test(set)) return { level: set };
+  if (typeof set === 'string' && set.startsWith('button.')) return { in: `${set}_in`, out: `${set}_out` };
+  if (set && typeof set === 'object') return set;
+  if (cam.ptz === false || cam.ptz === 'none') return null;
+  const level = hcSibling(hass, cameraId, 'number', '_zoom') || hcSibling(hass, cameraId, 'number', '_zoom_level');
+  if (level && !/digital/.test(level)) return { level };
+  const button = (dir) => hcSibling(hass, cameraId, 'button', `_ptz_zoom_${dir}`) || hcSibling(hass, cameraId, 'button', `_zoom_${dir}`);
+  const found = { in: button('in'), out: button('out') };
+  if (!found.in || !found.out) return null;
+  const stop = hcSibling(hass, cameraId, 'button', '_ptz_stop');
+  if (stop) found.stop = stop;
+  return found;
+}
+
 // The binary sensors of the camera's device (none without a device)
 export function hcDeviceSensors(reg, cameraId) {
   const device = reg?.[cameraId]?.device_id;

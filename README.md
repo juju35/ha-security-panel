@@ -49,7 +49,7 @@ them all by itself, whatever their brand.
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one
-- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
+- **Cameras**: live, with fullscreen, sound, picture in picture, pan & tilt, optical zoom (the zoom `number` of the camera, else its zoom buttons, which Reolink leaves disabled until you enable them), digital zoom, HD / SD, lamp, siren and privacy when they have them; the three of the overview, and the one shown large, are yours to choose
 - **Every camera at once**: side by side in fullscreen, all on the overview, or their recordings played at the same moment
 - **Frigate events** and **recordings** of the cameras: the events of the day as a timeline with their clips; the recordings over the 24 hours of the day, with speed, zoom, download and favourites
 - **Sensors**: what is still open first, then a tile per door, window, lock and detector, by type or by room, a door and its lock together, with filters and a search

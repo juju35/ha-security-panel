@@ -273,3 +273,49 @@ test("the spinner of a camera: until its first frame, and again when its stream 
   assert.deepEqual(r, [true, false, true, false, true]);
   await page.close();
 });
+
+test("optical zoom: a slider when the camera tells its zoom, else − and + with a stop (juju35/ha-camera)", { skip }, async () => {
+  const page = await open();
+  const r = await page.evaluate(() => {
+    const el = document.createElement("sp-camera-wall");
+    const got = [];
+    const list = [cam("camera.n"), { entity_id: "number.n_zoom", state: "10", attributes: { min: 0, max: 30, step: 1 } }, cam("camera.g"), cam("camera.p")];
+    for (const b of ["left", "stop", "zoom_in", "zoom_out"]) list.push({ entity_id: `button.g_ptz_${b}`, state: "unknown", attributes: {} });
+    el.setConfig({ cameras: ["camera.n", "camera.g", "camera.p"] });
+    document.body.append(el);
+    el.hass = {
+      ...hass,
+      states: Object.fromEntries(list.map((s) => [s.entity_id, s])),
+      entities: Object.fromEntries(list.map((s) => [s.entity_id, { entity_id: s.entity_id, device_id: s.entity_id.split(".")[1][0] }])),
+      callService: async (d, s, data) => got.push([d, s, data.entity_id, data.value ?? null]),
+    };
+    const [n, g, p] = el.shadowRoot.querySelectorAll(".tile");
+    const shown = (x) => getComputedStyle(x).display !== "none";
+    const press = (x) => {
+      x.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0 }));
+      window.dispatchEvent(new PointerEvent("pointerup"));
+    };
+    n.querySelector(".btn.ptz").click();
+    const alone = [shown(n.querySelector(".lens")), shown(n.querySelector(".pad"))];
+    press(n.querySelector('.lz[data-dir="in"]'));
+    const input = n.querySelector(".lens input");
+    input.value = 25;
+    input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    const closed = shown(g.querySelector(".lens"));
+    press(g.querySelector('.lz[data-dir="out"]'));
+    return { alone, closed, slider: !!g.querySelector(".lens input"), none: p.querySelector(".lens").childElementCount, got };
+  });
+  assert.deepEqual(r, {
+    alone: [true, false],
+    closed: false,
+    slider: false,
+    none: 0,
+    got: [
+      ["number", "set_value", "number.n_zoom", 13],
+      ["number", "set_value", "number.n_zoom", 25],
+      ["button", "press", "button.g_ptz_zoom_out", null],
+      ["button", "press", "button.g_ptz_stop", null],
+    ],
+  });
+  await page.close();
+});

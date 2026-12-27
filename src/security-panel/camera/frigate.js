@@ -4,7 +4,7 @@
 // through the integration's proxy) or home_assistant (never). instance: the Frigate client id, when there are
 // several; else the camera's own. url: Frigate's address for the "Open in Frigate" button, else the sidebar panel
 // of a Frigate app (Frigate, Frigate Proxy…) when there is one. badges: Frigate's detection and recording switches.
-import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
+import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLens, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
 
 export const HC_FRIGATE_DEFAULTS = {
   player: 'auto',
@@ -145,6 +145,7 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
     // Its detection notifications switch: a bell badge, which never hides the camera
     notify: cam.notify || null,
     ptz: hcPtz(hass, cam, ctl, frigate ? asked : null),
+    lens: hcLens(hass, cam, ctl, frigate ? asked : null),
     // A preset select of the camera's device (Reolink: select.*_ptz_preset, Tapo: Cameras Control's
     // select.*_move_to_preset), shown with the pan & tilt arrows
     preset:
