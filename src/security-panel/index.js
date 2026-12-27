@@ -49,7 +49,7 @@ export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcR
 export { HcTileZoom } from "./camera/zoom.js";
 export { secAlarmNew, secAutomation, secAutomationSave, secBlocks, secGroupSave, secModesSave, secMqttSave, secSensorRows, secSensorSave, secUserSave } from "./alarm.js";
 export { secLights, secMove, secPlaces, secRoomKind } from "./places.js";
-export { secDeal } from "./room-drag.js";
+export { secDeal, secDragRow } from "./room-drag.js";
 export { SECURITY_ILLUSTRATIONS } from "./illustrations.js";
 export { roomTold } from "./room-names.js";
 export { SECURITY_HOUSES } from "./overview-tab.js";
