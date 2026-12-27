@@ -1,5 +1,5 @@
-// What each room of the house is drawn as, in the settings: the rooms floor by floor with their picture and how it was
-// found (told by its name or its icon, not recognised, picked here), and a window to pick another one. A choice is saved
+// What each room of the house is drawn as, in the settings: the rooms floor by floor with their picture and
+// where they are (house, basement, outdoors), and a window to pick another picture. A choice is saved
 // at once, by area; a room left automatic is not stored.
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
@@ -37,8 +37,20 @@ export const SecIllustrations = (Base) =>
       return `<img class="rp" src="${SEC_PICTURES.get(key)}" alt="">`;
     }
 
-    _roomPlaces() {
-      return secPlaces(this._hass, secSensorRows(this._model(), null, this._hass), this._inv.settings);
+    _roomPlaces(settings = this._inv.settings) {
+      return secPlaces(this._hass, secSensorRows(this._model(), null, this._hass), settings);
+    }
+
+    /** Where a room is with these settings, one of SEC_PLACES. */
+    _roomWhere(id, settings) {
+      const { levels, others } = this._roomPlaces(settings);
+      const here = (rooms) => rooms.some((p) => p.area?.area_id === id);
+      return here(others) ? "outside" : levels.some((l) => l.under && here(l.rooms)) ? "basement" : "inside";
+    }
+
+    /** The keyboard back on a button of the settings, once the rows are drawn again. */
+    _roomFocus(act, arg) {
+      [...(this.shadowRoot.querySelectorAll?.(`[data-act="${act}"]`) || [])].find((b) => b.dataset.arg === arg)?.focus({ preventScroll: true });
     }
 
     _roomsSettings() {
@@ -90,12 +102,17 @@ export const SecIllustrations = (Base) =>
       }
       if (act === "il-place") {
         const [, place, id] = arg.match(/^(\w+):(.*)$/);
-        this._setting("house_basement", { ...this._inv.settings?.house_basement, [id]: SEC_PLACES[place] });
-        [...(this.shadowRoot.querySelectorAll?.(".il-place button") || [])].find((b) => b.dataset.arg === arg)?.focus({ preventScroll: true });
+        const { [id]: _, ...rest } = this._inv.settings?.house_basement || {};
+        if (place === this._roomWhere(id)) return;
+        // Nothing is kept of where it goes by itself
+        const auto = this._roomWhere(id, { ...this._inv.settings, house_basement: rest });
+        this._setting("house_basement", place === auto ? rest : { ...rest, [id]: SEC_PLACES[place] });
+        this._roomFocus(act, arg);
         return;
       }
       if (act === "il-show") {
         this._setting("house_hidden", hidden.includes(arg) ? hidden.filter((id) => id !== arg) : [...hidden, arg]);
+        this._roomFocus(act, arg);
         return;
       }
       if (act === "il-open") {

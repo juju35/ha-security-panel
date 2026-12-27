@@ -19,13 +19,15 @@ const secIsOutside = (area, name) => SEC_OUTSIDE_ICONS.test(area?.icon || "") ||
 
 /** Where a room can be put, and what the settings keep of it; nothing is kept of one that goes by itself. */
 export const SEC_PLACES = { inside: false, basement: true, outside: "outside" };
+// Named outside, but held by the house
+const SEC_ON_THE_HOUSE = ["balcony", "veranda"];
 // Drawn as one of these, a room is outside by itself
 const SEC_OPEN_AIR = ["facade", "garden", "pool", "terrace"];
 /**
  * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), and those `outside`, with what the
  * settings say. `of(room)` gives its { id, kind, loose (on no floor), basement (one of SEC_PLACES) }; `order`: the ids, the
- * first on the left; `out`: the rooms that are outside by themselves. A garden is outside, a cellar on no floor is in the basement by itself, an
- * attic is over every floor.
+ * first on the left; `out`: the rooms that are outside by themselves. A garden is
+ * outside and a cellar on no floor in the basement by themselves, an attic is over every floor.
  */
 export const secPlace = (levels, order, of, out = []) => {
   const outside = [...out];
@@ -125,7 +127,7 @@ export const secPlaces = (hass, rows, settings = {}) => {
   const all = [...places.values()].sort((a, b) => !a.key - !b.key || a.name.localeCompare(b.name));
   const nowhere = all.filter((p) => !p.key);
   // Outside by what they are, unless the settings put them in the house
-  const out = all.filter((p) => p.key && settings.house_basement?.[secRoomId(p)] === undefined && secIsOutside(p.area, p.name));
+  const out = all.filter((p) => p.key && settings.house_basement?.[secRoomId(p)] === undefined && !SEC_ON_THE_HOUSE.includes(p.kind) && secIsOutside(p.area, p.name));
   const { levels, outside } = secLevels(hass, all.filter((p) => p.key && !out.includes(p)), settings, out);
   const others = [...outside, ...nowhere];
   const rooms = all.filter((p) => !others.includes(p));

@@ -183,6 +183,8 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   };
   assert.deepEqual(out(), ["Kitchen", "Terrace, "]);
   assert.deepEqual(out({ house_basement: { t: false } }), ["Kitchen, Terrace", ""]);
+  const balcony = { ...hass, areas: { b: { area_id: "b", name: "Balcony", floor_id: "g" } } };
+  assert.deepEqual(lib.secPlaces(balcony, [row("Balcony")]).others, [], "part of the house");
   assert.deepEqual(out({ house_basement: { k: "outside" }, house_order: ["k", "t"] }), ["", "Kitchen, Terrace, "]);
   assert.equal(drawn({ house_order: ["l"] }), "Living room, Kitchen / _Cellar");
   assert.equal(drawn({ house_hidden: ["k", "c"] }), "Living room");
@@ -210,8 +212,11 @@ test("settings: a room in the basement, moved, left out: saved at once, its aler
   assert.equal(roomOf(body().split('data-slot="yard"')[0], "Kitchen"), undefined);
   assert.ok(roomOf(body().split('data-slot="yard"')[1], "Kitchen"));
   assert.match(body("settings"), /<div class="sub-h">Outdoors<\/div>[\s\S]*data-arg="outside:kitchen" aria-pressed="true"/);
-  click("il-auto");
-  assert.deepEqual(saved("house_basement"), {});
+  const sent = calls.length;
+  click("il-place", "outside:kitchen");
+  assert.equal(calls.length, sent, "the place it has changes nothing");
+  click("il-place", "inside:kitchen");
+  assert.deepEqual(saved("house_basement"), {}, "nothing is kept of where it goes by itself");
   const [first] = body("settings").match(/data-act="il-right" data-arg="\w+"[^>]*aria-label="[^"]*">/) || [];
   const id = first.match(/data-arg="(\w+)"/)[1];
   click("il-right", id);
@@ -278,7 +283,7 @@ test("the name of an illustration, in every language, tells that illustration", 
 test("places: outside is not in the house; without floors the bedrooms are upstairs, the cellar under", () => {
   const row = (area) => ({ item: { area } });
   const of = (names, hass = {}) => lib.secPlaces(hass, names.map(row));
-  const out = ["Jardin", "Terrasse", "Garten", "Allée", "Garden shed", "Балкон", "Сад"];
+  const out = ["Jardin", "Terrasse", "Garten", "Allée", "Garden shed", "Терраса", "Сад"];
   assert.deepEqual(of([...out, "Salon"]).rooms.map((p) => p.name), ["Salon"]);
   assert.deepEqual(of(["Salle à manger", "Salle de jeux", "Office"]).others, []);
   const levels = (p) => p.floors.map((f) => [f.under, ...f.rooms.map((r) => r.name)]);
