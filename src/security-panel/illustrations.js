@@ -3,7 +3,7 @@
 // at once, by area; a room left automatic is not stored.
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
-import { SEC_PLACES, secMove, secPlaces } from "./places.js";
+import { SEC_PLACES, secChoices, secMove, secPlaces } from "./places.js";
 import { roomTold } from "./room-names.js";
 import { secMdi } from "./sensors.js";
 
@@ -48,6 +48,12 @@ export const SecIllustrations = (Base) =>
       return here(others) ? "outside" : levels.some((l) => l.under && here(l.rooms)) ? "basement" : "inside";
     }
 
+    /** Where it goes by itself. */
+    _roomAuto(id) {
+      const { [id]: _, ...others } = this._inv.settings?.house_basement || {};
+      return this._roomWhere(id, { ...this._inv.settings, house_basement: others });
+    }
+
     /** The keyboard back on a button of the settings, once the rows are drawn again. */
     _roomFocus(act, arg) {
       [...(this.shadowRoot.querySelectorAll?.(`[data-act="${act}"]`) || [])].find((b) => b.dataset.arg === arg)?.focus({ preventScroll: true });
@@ -68,19 +74,21 @@ export const SecIllustrations = (Base) =>
       return `<div class="c"><div class="h">${this._e("il_title")}${all}</div><p class="note top">${this._e("il_help")}</p>${list}</div>`;
     }
 
-    /** A line: the picture, the name, the drawing to change, then its place (`place`: where it is now, one of SEC_PLACES),
+    /** A line: the picture, the name, the drawing to change, then its place among those it can have (`place`: where it is now, one of SEC_PLACES),
      *  its order and the eye; with no place, a room left out, to show again. */
-    _roomRow({ area, name, kind }, before, after, place) {
+    _roomRow({ area, name, kind, known }, before, after, place) {
       const id = secEsc(area.area_id);
-      const unknown = !this._chosenRooms()[area.area_id] && !roomTold(name, area.icon, this._hass.language);
       const label = this._t(`il_${kind}`);
-      const places = Object.entries({ inside: "il_inside", basement: "il_basement", outside: "il_out" }).map(([to, text]) => `<button data-act="il-place" data-arg="${to}:${id}" aria-pressed="${to === place}">${this._e(text)}</button>`).join("");
+      const choices = place ? secChoices(known && kind, this._roomAuto(area.area_id)) : [];
+      const texts = { inside: "il_inside", basement: "il_basement", outside: "il_out" };
+      const places = choices.map((to) => `<button data-act="il-place" data-arg="${to}:${id}" aria-pressed="${to === place}">${this._e(texts[to])}</button>`).join("");
+      const where = choices.length > 1 ? `<div class="il-place" role="group" aria-label="${secEsc(this._t("il_place", { name }))}">${places}</div>` : "";
       const tool = (act, text, face, more = "") => `<button class="b ic" data-act="${act}" data-arg="${id}" title="${secEsc(this._t(text, { name }))}" aria-label="${secEsc(this._t(text, { name }))}"${more}>${secMdi(face)}</button>`;
       const tools = place
-        ? `<div class="il-place" role="group" aria-label="${secEsc(this._t("il_place", { name }))}">${places}</div><span class="il-ud">${tool("il-left", "il_left", "mdi:chevron-up", before ? "" : " disabled")}${tool("il-right", "il_right", "mdi:chevron-down", after ? "" : " disabled")}</span>${tool("il-show", "il_shown", "mdi:eye-off-outline")}`
+        ? `${where}<span class="il-ud">${tool("il-left", "il_left", "mdi:chevron-up", before ? "" : " disabled")}${tool("il-right", "il_right", "mdi:chevron-down", after ? "" : " disabled")}</span>${tool("il-show", "il_shown", "mdi:eye-off-outline")}`
         : `<button class="b" data-act="il-show" data-arg="${id}" aria-label="${secEsc(`${this._t("il_show")} · ${name}`)}">${secMdi("mdi:eye-outline")}${this._e("il_show")}</button>`;
       return (
-        `<div class="il-row${place ? "" : " out"}">${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><button class="lnk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}">${secEsc(`${label} · ${this._t("il_change").toLocaleLowerCase(this._lang)}`)}</button>${unknown ? `<span class="st unknown">${this._e("il_unknown")}</span>` : ""}</div>` +
+        `<div class="il-row${place ? "" : " out"}">${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><button class="lnk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}">${secEsc(`${label} · ${this._t("il_change").toLocaleLowerCase(this._lang)}`)}</button>${known ? "" : `<span class="st unknown">${this._e("il_unknown")}</span>`}</div>` +
         `<div class="il-tools">${tools}</div></div>`
       );
     }
@@ -105,8 +113,7 @@ export const SecIllustrations = (Base) =>
         const { [id]: _, ...rest } = this._inv.settings?.house_basement || {};
         if (place === this._roomWhere(id)) return;
         // Nothing is kept of where it goes by itself
-        const auto = this._roomWhere(id, { ...this._inv.settings, house_basement: rest });
-        this._setting("house_basement", place === auto ? rest : { ...rest, [id]: SEC_PLACES[place] });
+        this._setting("house_basement", place === this._roomAuto(id) ? rest : { ...rest, [id]: SEC_PLACES[place] });
         this._roomFocus(act, arg);
         return;
       }

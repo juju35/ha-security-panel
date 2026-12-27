@@ -174,15 +174,17 @@ test("a cellar on no floor is in the basement; a room is put there or out of it,
   const hass = { floors: { g: { floor_id: "g", level: 0, name: "Ground" } }, areas: { k: { area_id: "k", name: "Kitchen", floor_id: "g" }, l: { area_id: "l", name: "Living room", floor_id: "g" }, c: { area_id: "c", name: "Cellar" } } };
   const drawn = (more) => lib.secPlaces(hass, ["Kitchen", "Living room", "Cellar"].map(row), more).floors.map((f) => `${f.under ? "_" : ""}${f.rooms.map((r) => r.name).join(", ")}`).join(" / ");
   assert.equal(drawn(), "Kitchen, Living room / _Cellar");
-  assert.equal(drawn({ house_basement: { k: true, c: false } }), "Living room, Cellar / _Kitchen");
-  // A garden is outside by itself: it can be brought in, a room sent out, both sorted
+  assert.equal(drawn({ house_basement: { k: true, c: false } }), "Kitchen, Living room, Cellar", "a kitchen can't be there");
+  assert.equal(drawn({ house_basement: { k: true, c: false }, house_rooms: { k: "gym" } }), "Living room, Cellar / _Kitchen");
+  // A terrace is outside, never in the house, a pool can be brought in, a room sent out, both sorted
   const green = { ...hass, areas: { ...hass.areas, t: { area_id: "t", name: "Terrace", floor_id: "g" } } };
   const out = (more) => {
     const { rooms, others } = lib.secPlaces(green, ["Kitchen", "Terrace", ""].map(row), more);
     return [rooms, others].map((own) => own.map((r) => r.name).join(", "));
   };
   assert.deepEqual(out(), ["Kitchen", "Terrace, "]);
-  assert.deepEqual(out({ house_basement: { t: false } }), ["Kitchen, Terrace", ""]);
+  assert.deepEqual(out({ house_basement: { t: false } }), ["Kitchen", "Terrace, "]);
+  assert.deepEqual(out({ house_basement: { t: false }, house_rooms: { t: "pool" } }), ["Kitchen, Terrace", ""]);
   const balcony = { ...hass, areas: { b: { area_id: "b", name: "Balcony", floor_id: "g" } } };
   assert.deepEqual(lib.secPlaces(balcony, [row("Balcony")]).others, [], "part of the house");
   assert.deepEqual(out({ house_basement: { k: "outside" }, house_order: ["k", "t"] }), ["", "Kitchen, Terrace, "]);
@@ -202,11 +204,15 @@ test("settings: a room in the basement, moved, left out: saved at once, its aler
   const saved = (key) => calls.filter((c) => c.type === "security_panel/update_settings" && key in c).at(-1)?.[key];
   const pressed = (place) => new RegExp(`data-arg="${place}:kitchen" aria-pressed="true"`);
   assert.match(body("settings"), pressed("inside"));
-  click("il-place", "basement:kitchen");
-  assert.deepEqual(saved("house_basement"), { kitchen: true });
+  // Only the places such a room can have, no buttons with a single one
+  const places = (id) => [...body("settings").matchAll(new RegExp(`data-arg="(\\w+):${id}"`, "g"))].map((m) => m[1]).join();
+  assert.deepEqual(["kitchen", "garage", "bathroom", "entrance"].map(places), ["inside,outside", "inside,basement,outside", "inside,basement", ""]);
+  click("il-place", "basement:garage");
+  assert.deepEqual(saved("house_basement"), { garage: true });
   assert.equal(saved("house_rooms"), undefined);
   assert.match(body("settings"), /<div class="sub-h">Basement<\/div>/);
-  assert.match(body("settings"), pressed("basement"));
+  assert.match(body("settings"), /data-arg="basement:garage" aria-pressed="true"/);
+  click("il-place", "inside:garage");
   click("il-place", "outside:kitchen");
   assert.deepEqual(saved("house_basement"), { kitchen: "outside" });
   assert.equal(roomOf(body().split('data-slot="yard"')[0], "Kitchen"), undefined);

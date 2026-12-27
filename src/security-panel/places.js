@@ -12,8 +12,10 @@ const SEC_ROOMS_A_LEVEL = 4;
 
 const secPlain = (name) => (name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+/** What a room is, picked or told; nothing when it is not known. */
+const secRoomKnown = (area, name, chosen, language) => chosen?.[area?.area_id] || roomTold(name, area?.icon, language);
 /** What a room is drawn as: the illustration picked for its area, else what its name or its icon tells. */
-export const secRoomKind = (area, name, chosen, language) => chosen?.[area?.area_id] || roomTold(name, area?.icon, language) || "living";
+export const secRoomKind = (area, name, chosen, language) => secRoomKnown(area, name, chosen, language) || "living";
 
 const secIsOutside = (area, name) => SEC_OUTSIDE_ICONS.test(area?.icon || "") || (!area?.icon && SEC_OUTSIDE_NAMES.test(secPlain(name)));
 
@@ -23,6 +25,14 @@ export const SEC_PLACES = { inside: false, basement: true, outside: "outside" };
 const SEC_ON_THE_HOUSE = ["balcony", "veranda"];
 // Drawn as one of these, a room is outside by itself
 const SEC_OPEN_AIR = ["facade", "garden", "pool", "terrace"];
+// Where a room can really be, by what it is drawn as: these are never inside, those can be under the ground, or out of the house
+const SEC_NEVER_IN = ["facade", "garden", "terrace"];
+const SEC_UNDER = ["bedroom", "kids", "teen", "guest", "games", "cinema", "gym", "office", "bathroom", "toilet", "laundry", "corridor", "garage", "workshop", "cellar", "pool"];
+const SEC_OUT = ["facade", "garden", "terrace", "pool", "kitchen", "office", "guest", "gym", "toilet", "garage", "workshop"];
+/** The places of a room that can be chosen, all of them when nothing tells what it is (no `kind`); `now`: where it goes by itself, always one of them. */
+export const secChoices = (kind, now) => Object.keys(SEC_PLACES).filter((to) => !kind || to === now || (to === "inside" ? !SEC_NEVER_IN.includes(kind) : (to === "basement" ? SEC_UNDER : SEC_OUT).includes(kind)));
+/** What the settings say of the place of a room (`said`), unless it can't be there: it then goes by itself. */
+export const secSaid = (kind, said) => (secChoices(kind).some((to) => SEC_PLACES[to] === said) ? said : undefined);
 /**
  * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), and those `outside`, with what the
  * settings say. `of(room)` gives its { id, kind, loose (on no floor), basement (one of SEC_PLACES) }; `order`: the ids, the
@@ -74,6 +84,7 @@ export const secMove = (levels, id, by, hidden = []) => levels.flatMap((ids) => 
   return next;
 });
 const secRoomId = (r) => r.area?.area_id || r.key;
+const secPlaceSaid = (r, settings) => secSaid(r.known && r.kind, settings.house_basement?.[secRoomId(r)]);
 /** The levels, from top to bottom: Home Assistant's floors by their level, else by what their rooms are. */
 const secLevels = (hass, rooms, settings, out) => {
   const guess = (r) => SEC_LEVELS[r.kind] ?? 0;
@@ -100,7 +111,7 @@ const secLevels = (hass, rooms, settings, out) => {
   return secPlace(
     levels.sort((a, b) => b.level - a.level).map(({ name, level, rooms: own }) => ({ name, under: level <= -0.5, rooms: own })),
     settings.house_order || [],
-    (r) => ({ id: secRoomId(r), kind: r.kind, loose: loose.includes(r), basement: settings.house_basement?.[secRoomId(r)] }),
+    (r) => ({ id: secRoomId(r), kind: r.kind, loose: loose.includes(r), basement: secPlaceSaid(r, settings) }),
     out,
   );
 };
@@ -113,7 +124,7 @@ const secRows = (f) => {
 
 /**
  * The rows of the sensors (secSensorRows) by place: { rooms, others, levels, floors }, a place being { key, name, area,
- * kind, rows }; `settings`: what was picked for each area (house_rooms, house_basement, house_order, house_hidden). `rooms`: those of the house, on its
+ * kind, known (is it told, or picked), rows }; `settings`: what was picked for each area (house_rooms, house_basement, house_order, house_hidden). `rooms`: those of the house, on its
  * `levels`; `floors`: their rows, without the rooms left out; `others`: outside, then what is in no room (its key is "").
  */
 export const secPlaces = (hass, rows, settings = {}) => {
@@ -121,13 +132,13 @@ export const secPlaces = (hass, rows, settings = {}) => {
   const places = new Map();
   for (const row of rows) {
     const key = row.item.area || "";
-    if (!places.has(key)) places.set(key, { key, name: key, area: areas.get(key), kind: secRoomKind(areas.get(key), key, settings.house_rooms, hass?.language), rows: [] });
+    if (!places.has(key)) places.set(key, { key, name: key, area: areas.get(key), kind: secRoomKind(areas.get(key), key, settings.house_rooms, hass?.language), known: !!secRoomKnown(areas.get(key), key, settings.house_rooms, hass?.language), rows: [] });
     places.get(key).rows.push(row);
   }
   const all = [...places.values()].sort((a, b) => !a.key - !b.key || a.name.localeCompare(b.name));
   const nowhere = all.filter((p) => !p.key);
   // Outside by what they are, unless the settings put them in the house
-  const out = all.filter((p) => p.key && settings.house_basement?.[secRoomId(p)] === undefined && !SEC_ON_THE_HOUSE.includes(p.kind) && secIsOutside(p.area, p.name));
+  const out = all.filter((p) => p.key && secPlaceSaid(p, settings) === undefined && !SEC_ON_THE_HOUSE.includes(p.kind) && secIsOutside(p.area, p.name));
   const { levels, outside } = secLevels(hass, all.filter((p) => p.key && !out.includes(p)), settings, out);
   const others = [...outside, ...nowhere];
   const rooms = all.filter((p) => !others.includes(p));
