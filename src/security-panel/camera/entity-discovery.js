@@ -142,7 +142,7 @@ export function hcLens(hass, cam, cameraId, frigateId) {
   const reg = hass?.entities;
   const device = reg?.[cameraId]?.device_id;
   // Never a digital zoom, which may sit beside the lens' own
-  const own = device ? hcDeviceEntities(reg, device).filter((id) => !/digital/.test(`${id} ${reg[id]?.translation_key}`)) : [];
+  const own = device ? hcDeviceEntities(reg, device).filter((id) => !/digital_zoom/.test(`${id} ${reg[id]?.translation_key}`)) : [];
   const find = (domain, ...keys) => own.find((id) => id.startsWith(`${domain}.`) && keys.some((k) => id.endsWith(`_${k}`) || reg[id]?.translation_key === k));
   const level = find('number', 'zoom', 'zoom_level');
   if (level) return { level };

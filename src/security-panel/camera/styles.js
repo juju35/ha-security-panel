@@ -155,12 +155,15 @@ export const HC_WALL_STYLE = `
 .tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }
 @container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }
 @container (max-width: 279px) or (max-height: 157px) { .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }
-/* Optical zoom: a bar at the bottom of the image, in the place of the name while the pan & tilt pad is open; bottom centre
+/* Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
    in fullscreen, above the pad on a phone. */
 .lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
 .lens:not(:has(input)) { width: auto; }
 .tile.has-lens.ptz-open .lens, :is(.tile:fullscreen, .tile.pseudo).has-lens .lens { display: flex; }
-.tile.has-lens.ptz-open .label { display: none; }
+.tile.has-lens.ptz-open:not(.motion):not(.sound) .label { display: none; }
+.tile.has-lens.ptz-open .label { bottom: 44px; }
+.tile.has-lens.ptz-open .label :is(.dot, .text, .kind) { display: none; }
+.tile.has-lens.ptz-open:is(.motion, .sound) .fdown { bottom: 76px; }
 .tile:is(.off, .clip) .lens { display: none !important; }
 .tile.ptz-open:not(.has-ptz) .lens { width: min(220px, calc(100% - 16px)); }
 .tile.ptz-open:not(.has-ptz) .lens:not(:has(input)) { width: auto; }
@@ -176,7 +179,7 @@ export const HC_WALL_STYLE = `
 .lens input::-moz-range-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, #fff var(--v, 0%), rgba(255,255,255,0.35) var(--v, 0%)); }
 .lens input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }
 .lens input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
-@media (pointer: coarse) { .lens { height: 36px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }
+@media (pointer: coarse) { .lens { height: 36px; } .tile.has-lens.ptz-open :is(.label, .fdown) { bottom: 50px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }
 @container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }
 :is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }
 :is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }

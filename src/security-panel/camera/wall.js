@@ -6,7 +6,7 @@
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
 import { hcWatchPlay } from "./play-watch.js";
-import { HC_DEFAULTS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
+import { HC_DEFAULTS, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, hcEsc, hcMorph, hcT, hcWallColumns } from "./helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_WALL_STYLE } from "./styles.js";
@@ -1443,7 +1443,9 @@ export class SecurityCameraWall extends HTMLElement {
   _syncPtz(tile) {
     if (!tile._cam?.ptz && !tile._cam?.lens) return;
     for (const b of tile.querySelectorAll('.move, .lz')) {
-      b.classList.toggle('dis', this._state(b.dataset.entity) === 'unavailable');
+      const state = this._state(b.dataset.entity);
+      // A button never pressed is unknown too, but a number that is unknown cannot be stepped
+      b.classList.toggle('dis', state === 'unavailable' || (!!b.dataset.level && !Number.isFinite(Number.parseFloat(state))));
     }
     this._syncLens(tile);
   }
@@ -1451,7 +1453,8 @@ export class SecurityCameraWall extends HTMLElement {
   // The optical zoom's bar: − and +, with a slider between them when the camera tells its zoom (a number)
   _renderLens(tile, lens) {
     const bar = tile.querySelector('.lens');
-    tile._lensWant = null;
+    // The same lens drawn again (fullscreen): the value asked for still holds
+    if (!lens?.level || bar.querySelector('input')?.dataset.lens !== lens.level) tile._lensWant = null;
     tile._lensDrag = false;
     if (!lens) {
       bar.innerHTML = '';
@@ -1500,17 +1503,23 @@ export class SecurityCameraWall extends HTMLElement {
     input.style.setProperty('--v', `${span > 0 ? Math.round(((input.value - input.min) / span) * 100) : 0}%`);
   }
 
-  _setLens(tile, entity, value) {
+  // `rest`: sent once no other value comes for that long
+  _setLens(tile, entity, value, rest = 0) {
     tile._lensWant = value;
     clearTimeout(tile._lensTimer);
+    clearTimeout(tile._lensSend);
     // Refused or never reported: back to what the camera says, unless another value was asked for since
     const drop = () => {
       if (tile._lensWant !== value) return;
       tile._lensWant = null;
       this._syncLens(tile);
     };
-    tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
-    this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
+    const send = () => {
+      tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
+      this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
+    };
+    if (rest) tile._lensSend = setTimeout(send, rest);
+    else send();
     this._syncLens(tile);
   }
 
@@ -1527,7 +1536,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (!tile || !Number.isFinite(from)) return;
       const by = Math.max(step, Math.round((max - min) / 10 / step) * step);
       const to = Number(Math.max(min, Math.min(max, from + (dir === 'in' ? by : -by))).toFixed(4));
-      if (to !== from) this._setLens(tile, entity, to);
+      if (to !== from) this._setLens(tile, entity, to, HC_LENS_SEND_MS);
     } else this._call('button', 'press', { entity_id: entity }).catch(() => {});
   }
 

@@ -58,6 +58,9 @@ export const HC_PTZ_HOLD_MS = 500;
 export const HC_PTZ_REPEAT_MS = 350;
 // Optical zoom: how long the level asked for shows before the camera reports it.
 export const HC_LENS_WAIT_MS = 8000;
+// − and + on a number: sent once they rest this long, longer than HC_PTZ_REPEAT_MS so that a button held sends its end
+// alone (Reolink takes 3 seconds and more over each value).
+export const HC_LENS_SEND_MS = 400;
 // How long a privacy badge waits for its switch to answer before giving up.
 export const HC_PENDING_MS = 15000;
 export const HC_PTZ_ICONS = { left: 'mdi:chevron-left', right: 'mdi:chevron-right', up: 'mdi:chevron-up', down: 'mdi:chevron-down' };

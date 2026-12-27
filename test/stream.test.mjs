@@ -311,7 +311,6 @@ test("optical zoom: a slider when the camera tells its zoom, else − and + with
     slider: false,
     none: 0,
     got: [
-      ["number", "set_value", "number.n_zoom", 13],
       ["number", "set_value", "number.n_zoom", 25],
       ["button", "press", "button.g_ptz_zoom_out", null],
       ["button", "press", "button.g_ptz_stop", null],
