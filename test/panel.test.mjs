@@ -119,6 +119,9 @@ test("locks: with the setting, an unlocked one is fine while someone is home and
   for (const state of ["armed_home", "arming", "unavailable"]) assert.equal(status("unlocked", alarm(state)), "open", state);
   assert.equal(status("jammed"), "open");
   assert.equal(status("unavailable"), "silent");
+  // Another alarm than the main one, always armed or silent (the cameras'), changes nothing
+  const two = { ...inv, alarms: [...inv.alarms, { entity: "alarm_control_panel.cameras", name: "Cameras" }] };
+  for (const state of ["armed_away", "unavailable"]) assert.equal(lib.secModel(two, st("unlocked", { "alarm_control_panel.cameras": { state } })).status, "ok", state);
   // No alarm at all: someone home is enough
   assert.equal(lib.secModel({ ...inv, alarms: [] }, st("unlocked")).status, "ok");
   // A window left open still is
@@ -139,6 +142,17 @@ test("locks: a fine one is said unlocked with its button, without a warning; its
   assert.match(sensors, /1 unlocked/);
   assert.doesNotMatch(sensors, /class="[^"]*\bwarn\b/);
   assert.match(body("settings"), /data-set="locks_at_home" checked/);
+  // On the timeline, a lock without a door sensor keeps its bar, without the warning on its name
+  const lane = async (of) => {
+    const alone = { ...of, openings: of.openings.filter((o) => o.entity !== "binary_sensor.front_door") };
+    const p = await panel({ st, inv: alone });
+    // Unlocked since before the period: nothing in the logbook
+    p.el._activity = [];
+    const l = p.el._lanes(p.el._model(), NOW - 864e5, NOW).find((x) => x.entity === "lock.front_door");
+    return [l.tone, l.spans.at(-1).cls];
+  };
+  assert.deepEqual(await lane(inv), ["idle", "warn"]);
+  assert.deepEqual(await lane(inventory), ["warn", "warn"]);
   for (const more of [{ people: [] }, { locks: [] }]) assert.doesNotMatch((await panel({ st, inv: { ...inv, ...more } })).body("settings"), /locks_at_home/);
   const before = await panel({ st });
   assert.match(before.body("overview"), /One thing still open/);

@@ -37,7 +37,9 @@ export const SecActivityTab = (Base) =>
         const spans = rings ? lines.map((e) => ({ from: e.t, to: e.t, cls: "info", line: secLineId(e) })) : lines.length ? secSpans(entity, item, lines, before, start, now) : secSpans(entity, item, [], st, since, now);
         if (!spans.length && group !== "alarm" && !entity.startsWith("person.")) continue;
         const icon = group === "alarm" ? "mdi:shield-home" : rings ? "mdi:doorbell-video" : entity.startsWith("person.") ? "mdi:account" : secKindIcon(entity.startsWith("lock.") ? "lock" : item.kind);
-        const tone = spans.at(-1)?.to === now && !rings ? spans.at(-1).cls : "idle";
+        // A lock that may stay unlocked keeps its bar, not its warning
+        const fine = model.fine.some((l) => l.entity === entity);
+        const tone = spans.at(-1)?.to === now && !rings && !fine ? spans.at(-1).cls : "idle";
         lanes.push({ entity, name: item.name, group, spans, icon, tone, rings });
       }
       const at = (l) => SEC_LANE_GROUPS.indexOf(l.group) + (l.rings ? 9 : 0);

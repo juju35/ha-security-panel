@@ -63,10 +63,11 @@ export const SECURITY_ALERT_KINDS = ["smoke", "co", "gas", "leak", "tamper"];
 /** A detector with its state: on (true, false, null when it does not say). */
 export const secDetector = (item, st) => ({ ...item, st, since: secSince(st), on: secDead(st) ? null : st.state === "on" });
 
-// A lock that may stay unlocked for now (`fine`): the setting is on, someone is home and no alarm watches. A jammed one is
-// never fine, and an alarm that does not answer may be watching.
-const secFineLocks = (inv, states, locks, people) => {
-  const fine = !!inv?.settings?.locks_at_home && people.some((p) => p.st.state === "home") && (inv.alarms || []).every((a) => states?.[a.entity]?.state === "disarmed");
+// A lock that may stay unlocked for now (`fine`): the setting is on, someone is home and the main alarm, if
+// any, is disarmed: not the others, as that of the cameras may watch all day. A jammed one is never fine, and an alarm
+// that does not answer may be watching.
+const secFineLocks = (inv, alarm, locks, people) => {
+  const fine = !!inv?.settings?.locks_at_home && people.some((p) => p.st.state === "home") && (!alarm || alarm.st?.state === "disarmed");
   return fine ? locks.map((l) => (l.open && l.word !== "jammed" ? { ...l, fine: true } : l)) : locks;
 };
 
@@ -86,7 +87,7 @@ export const secModel = (inv, states) => {
   const films = (id) => !!states?.[id] && states[id].state !== "unavailable";
   const cameras = (inv?.cameras || []).map((c) => ({ ...c, st: states?.[c.camera], online: films(c.camera) || films(c.controls_from) }));
   const people = (inv?.people || []).map((p) => ({ ...p, st: states?.[p.entity] })).filter((p) => p.st);
-  const locks = secFineLocks(inv, states, read(inv?.locks, secLock), people);
+  const locks = secFineLocks(inv, alarm, read(inv?.locks, secLock), people);
   const fine = locks.filter((l) => l.fine).sort(secByOpen);
   const open = [...locks, ...openings].filter((i) => i.open && !i.fine).sort(secByOpen);
   // A sensor or a lock that does not answer: the home cannot be said closed
@@ -100,7 +101,8 @@ export const secModel = (inv, states) => {
 
 /**
  * Leaving (`away`) or going to bed (`night`): what the panel can do by itself (lock, close, arm) and what is left to
- * close by hand, the locks unlocked while someone is home included. A lock that asks for a code is left to its own button. Nothing here acts: the plan is shown first.
+ * close by hand, the locks unlocked while someone is home included. A lock that asks for a code is left to its own
+ * button. Nothing here acts: the plan is shown first.
  */
 export const secPlan = (model, mode) => {
   const auto = [];
