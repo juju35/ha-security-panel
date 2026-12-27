@@ -51,6 +51,7 @@ export const SecOverviewTab = (Base) =>
       import(`/security_panel/security-houses.js?v=${SECURITY_PANEL_VERSION}${tries ? `&retry=${tries}` : ""}`).then(
         (houses) => {
           this._drawer = houses.hmHouseSvg;
+          this._drawYard = houses.hmYardSvg;
           this._drawRoom = houses.hmRoomSvg;
           this._housesFailed = false;
           this._render();
@@ -68,11 +69,11 @@ export const SecOverviewTab = (Base) =>
     }
 
     /** A drawing, made once for the same house: { key, svg, ratio, places }. */
-    _art(slot, options) {
+    _art(slot, options, draw = this._drawer) {
       const key = `${slot}:${JSON.stringify(options)}`;
       const kept = this._arts.get(slot);
       if (kept?.key === key) return kept;
-      const drawn = { key, ...this._drawer({ ...options, u: `${slot}-` }) };
+      const drawn = { key, ...draw({ ...options, u: `${slot}-` }) };
       this._arts.set(slot, drawn);
       return drawn;
     }
@@ -93,11 +94,15 @@ export const SecOverviewTab = (Base) =>
       }
     }
 
-    _drawHouse(house) {
-      if (!this._drawer) return null;
+    /** Whether a room is lit: one of the lights of its area is on. */
+    _litRooms() {
       const lights = secLights(this._hass);
       this._houseLights = [...lights.values()].flat();
-      const lit = (place) => !!lights.get(place.area?.area_id)?.some((id) => this._hass.states[id]?.state === "on");
+      return (place) => !!lights.get(place.area?.area_id)?.some((id) => this._hass.states[id]?.state === "on");
+    }
+
+    _drawHouse(house, lit) {
+      if (!this._drawer) return null;
       const night = !!this._hass.themes?.darkMode;
       const floors = house.floors.map((f) => ({ under: f.under, rooms: f.rooms.map((p) => ({ key: p.key, type: p.kind, on: lit(p), heat: false })) }));
       const lived = night && floors.some((f) => f.rooms.some((r) => r.on));
@@ -135,8 +140,9 @@ export const SecOverviewTab = (Base) =>
     }
 
     _houseCard(model, house) {
-      const drawn = this._drawHouse(house);
-      const places = new Map(house.rooms.map((p) => [p.key, p]));
+      const lit = this._litRooms();
+      const drawn = this._drawHouse(house, lit);
+      const places = new Map([...house.rooms, ...house.others].map((p) => [p.key, p]));
       const room = ({ room: { key }, loft, ...at }) => {
         const place = places.get(key);
         const { tone, text, icon } = this._placeState(place.rows);
@@ -148,12 +154,16 @@ export const SecOverviewTab = (Base) =>
           `${loft ? SEC_ROOF : ""}<span class="tg">${calm ? secMdi("mdi:check") : ""}<b>${secEsc(place.name)}</b>${calm ? "" : `<span>${secEsc(text)}</span>`}</span><span class="dot">${calm ? "" : secMdi(icon)}</span></button>`
         );
       };
-      const cut = drawn ? `<div class="cut" style="aspect-ratio:${drawn.ratio.toFixed(3)}">${this._artBox("house", drawn)}${drawn.places.map(room).join("")}</div>` : `<div class="cut wait"></div>`;
-      const others = house.others.map((p) => {
+      const over = (slot, art) => `<div class="cut" style="aspect-ratio:${art.ratio.toFixed(3)}">${this._artBox(slot, art)}${art.places.map(room).join("")}</div>`;
+      const cut = drawn ? over("house", drawn) : `<div class="cut wait"></div>`;
+      // What is outside, on the grass under the house; what is in no room has its tile
+      const out = house.others.filter((p) => p.key && !this._inv.settings?.house_hidden?.includes(p.area?.area_id));
+      const yard = out.length && this._drawYard ? this._art("yard", { rooms: out.map((p) => ({ key: p.key, type: p.kind, on: lit(p) })), night: !!this._hass.themes?.darkMode }, this._drawYard) : null;
+      const others = house.others.filter((p) => !p.key).map((p) => {
         const { tone, text, icon } = this._placeState(p.rows);
-        return this._tile({ tone: `${tone}${p.key === this._room ? " picked" : ""}`, icon: tone === "ok" ? (p.key ? "mdi:tree-outline" : "mdi:help-circle-outline") : icon, name: p.name || this._t("sb_none"), text, act: "o-room", arg: p.key });
+        return this._tile({ tone: `${tone}${p.key === this._room ? " picked" : ""}`, icon: tone === "ok" ? "mdi:help-circle-outline" : icon, name: this._t("sb_none"), text, act: "o-room", arg: p.key });
       });
-      return this._home(model, cut + (others.length ? `<div class="tiles beside">${others.join("")}</div>` : ""));
+      return this._home(model, cut + (yard ? `<div class="sub-h">${this._e("il_out")}</div>${over("yard", yard)}` : "") + (others.length ? `<div class="tiles beside">${others.join("")}</div>` : ""));
     }
 
     /** The families instead of the house. */

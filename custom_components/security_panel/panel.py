@@ -70,7 +70,7 @@ def sources(entry: ConfigEntry) -> dict[str, Any]:
 _ACCEPTED = {
     CONF_HOUSE: vol.In(HOUSES),
     CONF_HOUSE_ROOMS: {str: vol.In(ILLUSTRATIONS)},
-    CONF_HOUSE_BASEMENT: {str: bool},
+    CONF_HOUSE_BASEMENT: {str: vol.Any(bool, "outside")},
     CONF_HOUSE_ORDER: [str],
     CONF_HOUSE_HIDDEN: [str],
     CONF_PHONE_HEADER: vol.In(PHONE_HEADERS),

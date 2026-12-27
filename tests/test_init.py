@@ -172,6 +172,7 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
         ("house_rooms", {"office": "castle"}, None),
         ("house_rooms", ["gym"], None),
         ("house_basement", {"office": True}, {"office": True}),
+        ("house_basement", {"office": "outside"}, {"office": "outside"}),
         ("house_basement", {"office": "deep"}, None),
         ("house_order", ["office", "kitchen"], ["office", "kitchen"]),
         ("house_hidden", ["office"], ["office"]),

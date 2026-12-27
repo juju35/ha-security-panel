@@ -9,4 +9,4 @@ import "./rooms-outdoors.js";
 import "./rooms.js";
 import "./house-styles.js";
 import "./house.js";
-export { hmHouseSvg, hmRoomSvg } from "./house.js";
+export { hmHouseSvg, hmRoomSvg, hmYardSvg } from "./house.js";

@@ -17,23 +17,29 @@ export const secRoomKind = (area, name, chosen, language) => chosen?.[area?.area
 
 const secIsOutside = (area, name) => SEC_OUTSIDE_ICONS.test(area?.icon || "") || (!area?.icon && SEC_OUTSIDE_NAMES.test(secPlain(name)));
 
+/** Where a room can be put, and what the settings keep of it; nothing is kept of one that goes by itself. */
+export const SEC_PLACES = { inside: false, basement: true, outside: "outside" };
+// Drawn as one of these, a room is outside by itself
+const SEC_OPEN_AIR = ["facade", "garden", "pool", "terrace"];
 /**
- * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), with what the settings say. `of(room)`
- * gives its { id, kind, loose (on no floor), basement (true, false, undefined: automatic) }; `order`: the ids, the first
- * on the left. A cellar on no floor is in the basement by itself, an attic is over every floor. `auto`: the ids of the
- * rooms that are in the basement when nothing is said.
+ * Where the rooms are drawn: `levels`, from top to bottom ({ name, under, rooms }), and those `outside`, with what the
+ * settings say. `of(room)` gives its { id, kind, loose (on no floor), basement (one of SEC_PLACES) }; `order`: the ids, the
+ * first on the left; `out`: the rooms that are outside by themselves. A garden is outside, a cellar on no floor is in the basement by itself, an
+ * attic is over every floor.
  */
-export const secPlace = (levels, order, of) => {
-  const auto = new Set();
+export const secPlace = (levels, order, of, out = []) => {
+  const outside = [...out];
   const moved = [[], []];
-  const out = levels
+  const placed = levels
     .map((l) => ({
       ...l,
       rooms: l.rooms.filter((r) => {
-        const { id, kind, loose, basement } = of(r);
-        const told = l.under || (kind === "cellar" && !!loose);
-        if (told) auto.add(id);
-        const under = basement ?? told;
+        const { kind, loose, basement } = of(r);
+        if (basement === "outside" || (basement === undefined && SEC_OPEN_AIR.includes(kind))) {
+          outside.push(r);
+          return false;
+        }
+        const under = basement ?? (l.under || (kind === "cellar" && !!loose));
         if (under !== l.under) moved[under ? 1 : 0].push(r);
         return under === l.under;
       }),
@@ -42,23 +48,24 @@ export const secPlace = (levels, order, of) => {
   for (const [n, rooms] of moved.entries()) {
     if (!rooms.length) continue;
     const under = n === 1;
-    const near = under ? out.find((l) => l.under) : out.findLast((l) => !l.under);
+    const near = under ? placed.find((l) => l.under) : placed.findLast((l) => !l.under);
     if (near) near.rooms.push(...rooms);
-    else out[under ? "push" : "unshift"]({ name: "", under, rooms });
+    else placed[under ? "push" : "unshift"]({ name: "", under, rooms });
   }
   const rank = new Map(order.map((id, n) => [id, n]));
   const at = (r) => rank.get(of(r).id) ?? order.length;
-  for (const l of out) l.rooms.sort((a, b) => at(a) - at(b));
-  const high = out.filter((l) => !l.under).flatMap((l) => l.rooms);
-  const attic = out.flatMap((l) => l.rooms).length > 1 && high.find((r) => of(r).kind === "attic");
-  if (!attic) return { levels: out, auto };
-  const rest = out.map((l) => ({ ...l, rooms: l.rooms.filter((r) => r !== attic) })).filter((l) => l.rooms.length);
-  return { levels: [{ name: "", attic: true, under: false, rooms: [attic] }, ...rest], auto };
+  for (const own of [outside, ...placed.map((l) => l.rooms)]) own.sort((a, b) => at(a) - at(b));
+  const high = placed.filter((l) => !l.under).flatMap((l) => l.rooms);
+  const attic = placed.flatMap((l) => l.rooms).length > 1 && high.find((r) => of(r).kind === "attic");
+  if (!attic) return { levels: placed, outside };
+  const rest = placed.map((l) => ({ ...l, rooms: l.rooms.filter((r) => r !== attic) })).filter((l) => l.rooms.length);
+  return { levels: [{ name: "", attic: true, under: false, rooms: [attic] }, ...rest], outside };
 };
-/** The ids of every level, `id` one place to the left (-1) or to the right (1) on its own. */
-export const secMove = (levels, id, by) => levels.flatMap((ids) => {
+/** The ids of every level, `id` one place to the left (-1) or to the right (1) on its own, over those left out (`hidden`). */
+export const secMove = (levels, id, by, hidden = []) => levels.flatMap((ids) => {
   const from = ids.indexOf(id);
-  const to = from + by;
+  let to = from + by;
+  while (hidden.includes(ids[to])) to += by;
   if (from < 0 || to < 0 || to >= ids.length) return ids;
   const next = [...ids];
   [next[from], next[to]] = [next[to], next[from]];
@@ -66,7 +73,7 @@ export const secMove = (levels, id, by) => levels.flatMap((ids) => {
 });
 const secRoomId = (r) => r.area?.area_id || r.key;
 /** The levels, from top to bottom: Home Assistant's floors by their level, else by what their rooms are. */
-const secLevels = (hass, rooms, settings) => {
+const secLevels = (hass, rooms, settings, out) => {
   const guess = (r) => SEC_LEVELS[r.kind] ?? 0;
   const floors = new Map();
   const loose = [];
@@ -92,6 +99,7 @@ const secLevels = (hass, rooms, settings) => {
     levels.sort((a, b) => b.level - a.level).map(({ name, level, rooms: own }) => ({ name, under: level <= -0.5, rooms: own })),
     settings.house_order || [],
     (r) => ({ id: secRoomId(r), kind: r.kind, loose: loose.includes(r), basement: settings.house_basement?.[secRoomId(r)] }),
+    out,
   );
 };
 /** A crowded level is spread over rows: every room is drawn, wide enough for its label. */
@@ -102,7 +110,7 @@ const secRows = (f) => {
 };
 
 /**
- * The rows of the sensors (secSensorRows) by place: { rooms, others, levels, auto, floors }, a place being { key, name, area,
+ * The rows of the sensors (secSensorRows) by place: { rooms, others, levels, floors }, a place being { key, name, area,
  * kind, rows }; `settings`: what was picked for each area (house_rooms, house_basement, house_order, house_hidden). `rooms`: those of the house, on its
  * `levels`; `floors`: their rows, without the rooms left out; `others`: outside, then what is in no room (its key is "").
  */
@@ -115,12 +123,15 @@ export const secPlaces = (hass, rows, settings = {}) => {
     places.get(key).rows.push(row);
   }
   const all = [...places.values()].sort((a, b) => !a.key - !b.key || a.name.localeCompare(b.name));
-  const others = all.filter((p) => !p.key || secIsOutside(p.area, p.name));
+  const nowhere = all.filter((p) => !p.key);
+  // Outside by what they are, unless the settings put them in the house
+  const out = all.filter((p) => p.key && settings.house_basement?.[secRoomId(p)] === undefined && secIsOutside(p.area, p.name));
+  const { levels, outside } = secLevels(hass, all.filter((p) => p.key && !out.includes(p)), settings, out);
+  const others = [...outside, ...nowhere];
   const rooms = all.filter((p) => !others.includes(p));
-  const { levels, auto } = secLevels(hass, rooms, settings);
   // Left out once placed: a floor stays where it is without them
   const shown = levels.map((l) => ({ ...l, rooms: l.rooms.filter((r) => !settings.house_hidden?.includes(secRoomId(r))) }));
-  return { rooms, others, levels, auto, floors: shown.flatMap(secRows) };
+  return { rooms, others, levels, floors: shown.flatMap(secRows) };
 };
 
 /** The lights of each area, by its id: a room is lit when one of them is on. */

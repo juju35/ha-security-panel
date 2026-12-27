@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.5.1"
+VERSION = "2.6.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -65,7 +65,8 @@ PHONE_HEADERS: Final = ("normal", "tall")
 # How the overview draws the home (src/security-houses)
 CONF_HOUSE: Final = "house"
 HOUSES: Final = ("juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin")
-# Areas: drawn in the basement or not, against what goes by itself; their order; those left out of the house
+# Areas: where they are drawn, against what goes by itself (True: in the basement, False: inside, "outside"); their
+# order; those left out of the house
 CONF_HOUSE_BASEMENT: Final = "house_basement"
 CONF_HOUSE_ORDER: Final = "house_order"
 CONF_HOUSE_HIDDEN: Final = "house_hidden"
