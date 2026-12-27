@@ -7,6 +7,7 @@
 
 ### Fixes
 - **Cameras**: the list of the preset positions keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
+- **Cameras**: on a phone, the light, tracking and siren buttons no longer fall on the pan & tilt arrows.
 
 ## 2.7.1 - 2026-12-27
 
