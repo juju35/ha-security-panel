@@ -525,7 +525,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const watched = model.openings.length + model.locks.length;
     const pill = status === "empty" ? "" : `<span class="pill ${tone}">${this._e(status === "ok" && !watched ? "all_clear" : `st_${status}`)}</span>`;
     const state = alarm ? (secDead(alarm.st) ? this._t("unavailable") : this._t(`a_${alarm.st.state}`)) : this._t("no_alarm");
-    const what = model.open.length ? this._t("sub_open", { n: model.open.length }) : model.silent.length ? this._t("n_silent", { n: model.silent.length }) : watched ? this._t("sub_ok") : "";
+    const what = model.open.length ? this._t("sub_open", { n: model.open.length }) : model.silent.length ? this._t("n_silent", { n: model.silent.length }) : model.fine.length ? this._t("n_unlocked", { n: model.fine.length }) : watched ? this._t("sub_ok") : "";
     const modes = alarm && !secDead(alarm.st) ? secModes(alarm.st) : [];
     const current = modes.find((m) => m.state === alarm.st.state) || (["arming", "pending", "triggered"].includes(alarm?.st?.state) ? modes[0] : null);
     const button = (m) => {
@@ -533,7 +533,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       const busy = on && m.state !== alarm.st.state;
       return `<button class="hbtn${on ? ` on ${busy ? (alarm.st.state === "triggered" ? "bad" : "warn") : "ok"}` : ""}${busy ? " busy" : ""}" data-act="mode" data-arg="${m.key}" title="${this._e(`m_${m.key}`)}" aria-label="${this._e(`m_${m.key}`)}" aria-pressed="${on}">${secIcon(m.icon)}</button>`;
     };
-    const any = (list) => (list.length ? (list.some((o) => o.open !== false) ? "warn" : "ok") : null);
+    const any = (list) => (list.length ? (list.some((o) => o.open !== false && !o.fine) ? "warn" : "ok") : null);
     const kinds = (...k) => model.openings.filter((o) => k.includes(o.kind));
     const detectors = (...k) => model.detectors.filter((d) => k.includes(d.kind));
     const alertOf = (...k) => (detectors(...k).length ? (detectors(...k).some((d) => d.on) ? "bad" : "ok") : null);
@@ -545,7 +545,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       night: !!this._hass?.themes?.darkMode,
       tab: this._current(model),
       tone,
-      locked: status === "ok" || armed,
+      locked: (status === "ok" && !model.fine.length) || armed,
       nodes: {
         door: any([...kinds("door", "gate"), ...model.locks]),
         window: any(kinds("window", "shutter", "opening")),
@@ -611,11 +611,11 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
 
   /** The answer, and what to do before leaving or going to bed. */
   _hero(model) {
-    const { status, open, silent } = model;
+    const { status, open, silent, fine } = model;
     const tone = this._tone(model);
     const watched = model.openings.length + model.locks.length;
     const [title, sub, icon] = {
-      ok: watched ? [this._t("hero_ok"), this._t("hero_ok_sub"), "mdi:shield-check"] : [this._t("all_clear"), this._t("hero_none_sub"), "mdi:shield-check"],
+      ok: watched ? [this._t("hero_ok"), fine.length ? `${this._t("n_unlocked", { n: fine.length })} · ${this._t("someone_home")}` : this._t("hero_ok_sub"), "mdi:shield-check"] : [this._t("all_clear"), this._t("hero_none_sub"), "mdi:shield-check"],
       silent: [this._t("n_silent", { n: silent.length }), this._t("hero_silent_sub"), "mdi:lan-disconnect"],
       open: [this._t("hero_open", { n: open.length }), this._t("hero_open_sub"), "mdi:door-open"],
       alert: [this._t("hero_alert"), this._t("hero_alert_sub"), "mdi:alert"],
@@ -636,7 +636,8 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
         const n = list.filter((i) => i.open).length;
         const off = list.filter((i) => i.open === null).length;
         const text = n ? this._t(k === "locks" ? "n_unlocked" : "n_open", { n }) : off ? this._t("n_silent", { n: off }) : this._t(`all_${word}`);
-        return this._tile({ tone: n || off ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "sensors", arg: k === "locks" ? "locks" : "openings" });
+        const warn = off || list.some((i) => i.open && !i.fine);
+        return this._tile({ tone: warn ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "sensors", arg: k === "locks" ? "locks" : "openings" });
       });
     if (model.cameras.length) {
       const off = model.cameras.filter((c) => !c.online).length;
@@ -665,7 +666,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   _openParts(i) {
     const now = Date.now();
     const lock = i.kind === "lock";
-    const tone = i.open === null ? "idle" : i.word === "jammed" ? "bad" : i.open ? "warn" : "ok";
+    const tone = i.open === null ? "idle" : i.word === "jammed" ? "bad" : i.open && !i.fine ? "warn" : "ok";
     const resting = i.word === "open" || i.word === "unlocked";
     const text = i.open && resting && i.since ? this._t(i.word === "open" ? "open_for" : "unlocked_for", { time: secDuration(this._lang, now - i.since) }) : this._t(i.word);
     const button = (act, label) => `<button class="b" data-act="${act}" data-arg="${secEsc(i.entity)}">${this._e(label)}</button>`;
@@ -909,7 +910,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       ["people", model.people.length],
     ];
     return (
-      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}${this._frigateSettings(model)}${this._roomsSettings()}</div>` +
+      `<div class="cols"><div class="col"><div class="c"><div class="h">${this._e("display")}</div>${["show_cameras", "show_people", "people_admin_only", ...(model.locks.length && model.people.length ? ["locks_at_home"] : []), "sidebar_badge", "admin_only"].map(set).join("")}${phone}${overlay}</div>${this._cameraPlaces(model)}${this._recordingFolders(model, set)}${this._frigateSettings(model)}${this._roomsSettings()}</div>` +
       `<div class="col"><div class="c"><div class="h">${this._e("found")}<button class="b" data-act="options">${this._e("options")}</button></div>` +
       `${found.map(([k, n]) => `<div class="found"><span>${this._e(k)}</span><b>${n}</b></div>`).join("")}<p class="note">${this._e("found_hint")}</p></div>${this._houseSettings(set)}</div></div>`
     );

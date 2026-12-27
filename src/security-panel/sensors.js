@@ -8,7 +8,7 @@ import { secKindIcon } from "./activity.js";
 
 const SEC_FILTERS = {
   all: () => true,
-  close: (r) => r.card === "openings" && (r.item.open || r.lock?.open),
+  close: (r) => r.card === "openings" && [r.item, r.lock].some((i) => i?.open && !i.fine),
   openings: (r) => r.card === "openings" && r.item.kind !== "lock",
   locks: (r) => r.lock || r.item.kind === "lock",
   motion: (r) => r.item.kind === "motion",
@@ -156,12 +156,14 @@ export const SecSensorsTab = (Base) =>
       if (open) return ["warn", this._t("n_open", { n: open })];
       if (silent) return ["warn", this._t("n_silent", { n: silent })];
       if (off) return ["warn", this._t("n_offline", { n: off })];
+      const fine = openings.filter((r) => r.item.fine || r.lock?.fine).length;
+      if (fine) return ["ok", this._t("n_unlocked", { n: fine })];
       return ["ok", this._t(openings.length ? "all_closed" : "all_clear")];
     }
 
     /** What needs an eye first, then by name; as it was while a row is unfolded, so that nothing moves under a finger. */
     _ordered(rows) {
-      const active = (r) => (r.item.open ?? r.item.on) || r.lock?.open;
+      const active = (r) => (r.card === "detectors" ? r.item.on : SEC_FILTERS.close(r));
       const silent = (r) => (r.item.open ?? r.item.on ?? null) === null || r.lock?.open === null;
       const rank = (r) => (active(r) ? 0 : silent(r) ? 1 : this._alarm.data && !r.sensor ? 3 : 2);
       const sorted = [...rows].sort((a, b) => rank(a) - rank(b) || a.item.name.localeCompare(b.item.name));

@@ -105,6 +105,45 @@ test("plan: a lock that asks for a code is left by hand", () => {
   assert.deepEqual(lib.secPlan(lib.secModel(inventory, st({ code_format: "^\\d{4}$" })), "away").hand.map((i) => i.entity), ["lock.front_door"]);
 });
 
+test("locks: with the setting, an unlocked one is fine while someone is home and the alarm is disarmed (#48)", () => {
+  const inv = { ...inventory, settings: { ...inventory.settings, locks_at_home: true } };
+  const st = (lock, more = {}) => ({ ...scenarios.closed, "alarm_control_panel.home": { ...states["alarm_control_panel.home"], state: "disarmed" }, "lock.front_door": { ...states["lock.front_door"], state: lock }, ...more });
+  const away = Object.fromEntries(inventory.people.map((p) => [p.entity, { ...states[p.entity], state: "not_home" }]));
+  const alarm = (state) => ({ "alarm_control_panel.home": { ...states["alarm_control_panel.home"], state } });
+  const status = (...a) => lib.secModel(inv, st(...a)).status;
+  for (const word of ["unlocked", "unlocking", "locking", "open"]) assert.equal(status(word), "ok", word);
+  assert.equal(lib.secBadge(inv, st("unlocked")), null);
+  // Off by default, everybody gone, the alarm on or silent, the lock jammed or silent: as before
+  assert.equal(lib.secModel(inventory, st("unlocked")).status, "open");
+  assert.equal(status("unlocked", away), "open");
+  for (const state of ["armed_home", "arming", "unavailable"]) assert.equal(status("unlocked", alarm(state)), "open", state);
+  assert.equal(status("jammed"), "open");
+  assert.equal(status("unavailable"), "silent");
+  // No alarm at all: someone home is enough
+  assert.equal(lib.secModel({ ...inv, alarms: [] }, st("unlocked")).status, "ok");
+  // A window left open still is
+  assert.deepEqual(lib.secModel(inv, st("unlocked", { "binary_sensor.office_window": { ...states["binary_sensor.office_window"], state: "on" } })).open.map((i) => i.entity), ["binary_sensor.office_window"]);
+  // Leaving and going to bed lock it all the same
+  for (const mode of ["away", "night"]) assert.deepEqual(lib.secPlan(lib.secModel(inv, st("unlocked")), mode).auto.map((i) => [i.entity, i.act]), [["lock.front_door", "lock"]]);
+});
+
+test("locks: a fine one is said unlocked with its button, without a warning; its setting is for homes with a lock and a person", async () => {
+  const st = { ...scenarios.closed, "alarm_control_panel.home": { ...states["alarm_control_panel.home"], state: "disarmed" }, "lock.front_door": { ...states["lock.front_door"], state: "unlocked" } };
+  const inv = { ...inventory, settings: { ...inventory.settings, locks_at_home: true } };
+  const { el, body } = await panel({ st, inv });
+  assert.match(body("overview"), /Everything is closed<\/b><span>1 unlocked · Someone is home/);
+  assert.match(el._bannerHtml(el._model()), /class="pill ok"[\s\S]*1 unlocked/);
+  assert.doesNotMatch(el._tabsHtml(el._model()), /class="badge/);
+  const sensors = body("sensors");
+  assert.match(sensors, /class="[^"]*\bok\b[^"]*"[\s\S]*Unlocked for[\s\S]*data-act="lock" data-arg="lock.front_door"/);
+  assert.match(sensors, /1 unlocked/);
+  assert.doesNotMatch(sensors, /class="[^"]*\bwarn\b/);
+  assert.match(body("settings"), /data-set="locks_at_home" checked/);
+  for (const more of [{ people: [] }, { locks: [] }]) assert.doesNotMatch((await panel({ st, inv: { ...inv, ...more } })).body("settings"), /locks_at_home/);
+  const before = await panel({ st });
+  assert.match(before.body("overview"), /One thing still open/);
+});
+
 test("badge: the count in amber, red for an alert, nothing when all is closed", () => {
   assert.deepEqual(lib.secBadge(inventory, states), { text: "2", level: "warn" });
   assert.equal(lib.secBadge(inventory, scenarios.closed), null);

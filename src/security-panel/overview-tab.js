@@ -114,14 +114,14 @@ export const SecOverviewTab = (Base) =>
       if (wrong.length !== 1) return { tone, text, icon: wrong.length ? "mdi:alert-circle-outline" : "mdi:check" };
       const [{ item, lock, card }] = wrong;
       if (card === "detectors") return { tone, text: this._detectorSays(item), icon: secKindIcon(item.kind, true) };
-      const i = item.open === false && lock ? lock : item;
+      const i = (item.open === false || item.fine) && lock ? lock : item;
       return { tone, text: this._openParts(i).text, icon: secKindIcon(i.kind, true) };
     }
 
     /** Something to look at: open, in alert, or that does not answer. */
     _isWrong({ item, lock, card }) {
       if (card === "detectors") return item.on === null || this._isAlert({ item, card });
-      return item.open !== false || (!!lock && lock.open !== false);
+      return [item, lock].some((i) => i && i.open !== false && !i.fine);
     }
 
     _isAlert({ item, card }) {

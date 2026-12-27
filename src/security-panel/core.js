@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.4.1";
+export const SECURITY_PANEL_VERSION = "2.5.0";
 // What is looked at every day first, what is set up last
 export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
@@ -57,6 +57,7 @@ export const SECURITY_PANEL_EN = {
   // The answer of the overview
   hero_ok: "Everything is closed",
   hero_ok_sub: "You can leave or go to bed",
+  someone_home: "Someone is home",
   hero_none_sub: "No lock, door or window sensor found",
   hero_silent_sub: "Their state is unknown: check them before leaving",
   hero_open: "{n} things still open",
@@ -173,6 +174,7 @@ export const SECURITY_PANEL_EN = {
   set_show_cameras: "Show the cameras on the overview",
   set_show_people: "Show who is home",
   set_people_admin_only: "Location of people for administrators only",
+  set_locks_at_home: "Locks may stay unlocked while someone is home",
   set_sidebar_badge: "Count of open things in the sidebar",
   set_admin_only: "Administrators only",
   set_show_house: "Show the house, room by room, on the overview",

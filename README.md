@@ -162,6 +162,7 @@ In the panel's **Settings** tab, for administrators:
 | Recordings for administrators only | off | The other users don't have the recordings in the panel. It hides them, it is not an access right: Home Assistant's media browser still lists them for every user, unless the option of the same name is on for the camera in Tapo Cameras (ha-tapo, 1.6.2 or newer) |
 | Show who is home | on | The people on the overview |
 | Location of people for administrators only | off | The other users see who is home or away, not the name of the place, on the overview and in the activity, and a click on a person no longer opens their location. It hides it in the panel, it is not an access right: Home Assistant's own pages, such as the map, still show it |
+| Locks may stay unlocked while someone is home | off | For locks that open by themselves on your return, for example. While a person of Home Assistant is *Home* and the alarm, if any, is disarmed, an unlocked lock is still said unlocked, but is no longer a warning nor counted in the sidebar. A jammed one always is, and **Leaving** and **Going to bed** still lock them |
 | Count of open things in the sidebar | on | The badge of the sidebar |
 | Header on phones | Normal | Tall: a 134 px header on phones, with the scene of the tab under the title and the buttons |
 | Administrators only | off | Off, every user has the panel, and sees in it the entities they may see |
@@ -268,7 +269,7 @@ To report a problem, download the diagnostics from **Settings → Devices & serv
 
 - Hidden and disabled entities, groups and diagnostic sensors are left out; hide an entity in Home Assistant to take it out of the panel. A disabled one still in Alarmo's configuration shows only when it keeps the alarm from arming
 - A garage door opener that also has a contact sensor is one opening; the motion of a camera is shown on its image
-- A lock counts as closed only when it is `locked`; a cover, only when it is `closed`
+- A lock counts as closed only when it is `locked`, unless [a setting](#settings) lets it stay unlocked while someone is home; a cover, only when it is `closed`
 - **Leaving** arms away, **Going to bed** arms night (home when the alarm has no night mode); an alarm already armed is left as it is. The panel waits, open, for what it closes: closing or cancelling it before the end leaves the alarm as it is
 - A lock that asks for a code is locked from its own button. Unlocking, opening and closing always ask first; codes are sent to Home Assistant and never kept
 - Cameras play as elsewhere in Home Assistant: WebRTC when the camera offers it, HLS or still pictures otherwise. When its WebRTC fails, a camera plays HLS alone, and WebRTC is tried again from time to time; each camera stops when it is off screen

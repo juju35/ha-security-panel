@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 - 2026-12-27
+
+### Features
+- **Locks may stay unlocked while someone is home**, a new setting, off by default: for locks that open by themselves on your return, say. The panel still says the lock is unlocked, with its **Lock** button, but no longer as a warning, nor in the count of the sidebar. The warning comes back once everybody has left or the alarm is no longer disarmed, and a jammed lock always warns. **Leaving** and **Going to bed** still lock it (#48).
+
 ## 2.4.1 - 2026-12-26
 
 ### Fixes

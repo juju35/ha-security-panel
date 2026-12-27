@@ -1,6 +1,6 @@
 {
   "name": "ha-security-panel",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Home Assistant sidebar panel for security: alarm, cameras, locks, openings, detectors, doorbell and presence, with an all-closed check.",
   "private": true,
   "type": "module",

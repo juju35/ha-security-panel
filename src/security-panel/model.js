@@ -63,40 +63,49 @@ export const SECURITY_ALERT_KINDS = ["smoke", "co", "gas", "leak", "tamper"];
 /** A detector with its state: on (true, false, null when it does not say). */
 export const secDetector = (item, st) => ({ ...item, st, since: secSince(st), on: secDead(st) ? null : st.state === "on" });
 
+// A lock that may stay unlocked for now (`fine`): the setting is on, someone is home and no alarm watches. A jammed one is
+// never fine, and an alarm that does not answer may be watching.
+const secFineLocks = (inv, states, locks, people) => {
+  const fine = !!inv?.settings?.locks_at_home && people.some((p) => p.st.state === "home") && (inv.alarms || []).every((a) => states?.[a.entity]?.state === "disarmed");
+  return fine ? locks.map((l) => (l.open && l.word !== "jammed" ? { ...l, fine: true } : l)) : locks;
+};
+
 const secByOpen = (a, b) => (b.word === "jammed") - (a.word === "jammed") || (b.since || 0) - (a.since || 0);
 
 /**
  * The whole picture. `status`: alarm (triggered), alert (a detector), open (something still open), ok, empty (nothing to
- * to watch). `open`: the openings and locks still open, the latest first.
+ * to watch). `open`: the openings and locks still open, the latest first, but for the locks that may stay unlocked while
+ * someone is home (`fine`).
  */
 export const secModel = (inv, states) => {
   const read = (list, fn) => (list || []).map((i) => fn(i, states?.[i.entity]));
   const alarm = inv?.alarms?.length ? { ...inv.alarms[0], st: states?.[inv.alarms[0].entity] } : null;
   const openings = read(inv?.openings, secOpening);
-  const locks = read(inv?.locks, secLock);
   const detectors = read(inv?.detectors, secDetector);
   // The native camera of a Frigate one (controls_from) plays while Frigate is unavailable
   const films = (id) => !!states?.[id] && states[id].state !== "unavailable";
   const cameras = (inv?.cameras || []).map((c) => ({ ...c, st: states?.[c.camera], online: films(c.camera) || films(c.controls_from) }));
   const people = (inv?.people || []).map((p) => ({ ...p, st: states?.[p.entity] })).filter((p) => p.st);
-  const open = [...locks, ...openings].filter((i) => i.open).sort(secByOpen);
+  const locks = secFineLocks(inv, states, read(inv?.locks, secLock), people);
+  const fine = locks.filter((l) => l.fine).sort(secByOpen);
+  const open = [...locks, ...openings].filter((i) => i.open && !i.fine).sort(secByOpen);
   // A sensor or a lock that does not answer: the home cannot be said closed
   const silent = [...locks, ...openings].filter((i) => i.open === null);
   const alerts = detectors.filter((d) => d.on && SECURITY_ALERT_KINDS.includes(d.kind));
   const triggered = (inv?.alarms || []).filter((a) => states?.[a.entity]?.state === "triggered");
   const any = alarm || openings.length || locks.length || detectors.length || cameras.length;
   const status = triggered.length ? "alarm" : alerts.length ? "alert" : open.length ? "open" : silent.length ? "silent" : any ? "ok" : "empty";
-  return { alarm, openings, locks, detectors, cameras, people, open, silent, alerts, triggered, status };
+  return { alarm, openings, locks, detectors, cameras, people, open, fine, silent, alerts, triggered, status };
 };
 
 /**
  * Leaving (`away`) or going to bed (`night`): what the panel can do by itself (lock, close, arm) and what is left to
- * close by hand. A lock that asks for a code is left to its own button. Nothing here acts: the plan is shown first.
+ * close by hand, the locks unlocked while someone is home included. A lock that asks for a code is left to its own button. Nothing here acts: the plan is shown first.
  */
 export const secPlan = (model, mode) => {
   const auto = [];
   const hand = [];
-  for (const i of model.open) {
+  for (const i of [...model.open, ...model.fine]) {
     if (i.kind === "lock") {
       if (i.word === "locking") auto.push({ ...i, act: "lock", moving: true });
       else if (i.code || i.word === "jammed") hand.push(i);

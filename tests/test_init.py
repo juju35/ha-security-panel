@@ -161,6 +161,7 @@ async def test_cameras_of_the_overview(hass: HomeAssistant, entry: MockConfigEnt
         ("overview_all", True, True),
         ("recordings_admin_only", True, True),
         ("people_admin_only", True, True),
+        ("locks_at_home", True, True),
         ("overview_all", "yes", None),
         ("show_house", False, False),
         ("house", "chalet", "chalet"),

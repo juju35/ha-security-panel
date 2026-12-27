@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.4.1"
+VERSION = "2.5.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -127,6 +127,8 @@ DEFAULTS: Final = {
     "show_people": True,
     # Where people are, but for home or away, is not shown to the other users
     "people_admin_only": False,
+    # A lock left unlocked is no warning while someone is home and the alarm is disarmed
+    "locks_at_home": False,
     "sidebar_badge": True,
     CONF_ADMIN_ONLY: False,
     CONF_PHONE_HEADER: "normal",
