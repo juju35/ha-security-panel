@@ -13,7 +13,7 @@ import { HcLensInset, hcEachLens, hcLensView, hcPairLenses, hcSwapLens } from ".
 import { HC_WALL_STYLE } from "./styles.js";
 import { HcTileIdle } from "./idle.js";
 import { HcTalk } from "./talk.js";
-import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./zoom.js";
+import { HC_DOUBLE_TAP_MS, HcTileZoom, hcKeepScroll } from "./zoom.js";
 
 // The HD / SD choice of this browser, and the event the walls of the page follow it with
 export const HC_QUALITY_KEY = 'security-panel-quality';
@@ -1649,6 +1649,7 @@ export class SecurityCameraWall extends HTMLElement {
     if (this._wallPseudo) this._setWallPseudo(false);
     else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
     else {
+      this._back = hcKeepScroll(this);
       const fallback = () => this._setWallPseudo(true);
       const request = this.requestFullscreen || this.webkitRequestFullscreen;
       if (!request) fallback();
@@ -1696,6 +1697,10 @@ export class SecurityCameraWall extends HTMLElement {
       this._syncTiles();
     }
     this._fitWall();
+    if (!on) {
+      this._back?.();
+      this._back = null;
+    }
   }
 
   // As many columns as make the pictures the largest
@@ -1870,6 +1875,10 @@ export class SecurityCameraWall extends HTMLElement {
     if (!on && tile !== this._pipTile) tile._pick = null;
     this._pickStream(tile, true);
     this._syncTiles();
+    if (!on) {
+      tile._back?.();
+      tile._back = null;
+    }
     tile._idle.wake();
   }
 
@@ -1881,6 +1890,7 @@ export class SecurityCameraWall extends HTMLElement {
       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
       return;
     }
+    tile._back = hcKeepScroll(tile);
     const fallback = () => this._setPseudo(tile, true);
     const request = tile.requestFullscreen || tile.webkitRequestFullscreen;
     if (!request) {

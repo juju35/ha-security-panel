@@ -408,3 +408,54 @@ test("hold to talk: the microphone open while the button is held, the camera hea
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("out of fullscreen, the page is where it was: a camera, the whole wall, a recording", { skip }, async () => {
+  for (const native of [true, false]) {
+    const page = await open();
+    await page.evaluate((native) => {
+      if (!native) Element.prototype.requestFullscreen = undefined;
+      // Safari puts nothing back by itself
+      document.scrollingElement.style.overflowAnchor = "none";
+      document.body.insertAdjacentHTML("beforeend", '<div style="height:2000px"></div>');
+      const el = document.createElement("sp-camera-wall");
+      el.setConfig({ cameras: ["camera.a"], columns: 1 });
+      document.body.append(el);
+      el.hass = { ...hass, states: { "camera.a": cam("camera.a") } };
+      window.el = el;
+      window.tile = el.shadowRoot.querySelector(".tile");
+      scrollTo(0, 1e6);
+    }, native);
+    const y = await page.evaluate(() => scrollY);
+    const steps = {
+      tile: [() => void el._toggleFullscreen(tile), (on) => el._fullscreen(tile) === on],
+      wall: [() => void el.toggleWall(), (on) => el._wallFull() === on],
+    };
+    for (const [what, [turn, full]] of Object.entries(steps)) {
+      await page.evaluate(turn);
+      await page.waitForFunction(full, true);
+      assert.notEqual(await page.evaluate(() => scrollY), y, `${what}: the page closed up`);
+      await page.evaluate(turn);
+      await page.waitForFunction(full, false);
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => scrollY), y, `${what} ${native}`);
+    }
+    if (native) {
+      await page.evaluate(() => {
+        el.remove();
+        window.el = document.createElement("sp-recordings");
+        el.setup({ sources: [{ key: "a", title: "A" }], lang: "en", t: (k) => k });
+        document.body.append(el);
+        el._build();
+        scrollTo(0, 1e6);
+      });
+      const at = await page.evaluate(() => scrollY);
+      await page.evaluate(() => el._full());
+      await page.waitForFunction(() => document.fullscreenElement);
+      await page.evaluate(() => el._full());
+      await page.waitForFunction(() => !document.fullscreenElement);
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => scrollY), at, "recording");
+    }
+    await page.close();
+  }
+});

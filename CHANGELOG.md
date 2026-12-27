@@ -11,6 +11,7 @@
 - **Dual lens cameras** (Reolink): the lamp, the siren and the privacy switch, which Home Assistant 2026.12 keeps on the camera's own device, are found from each lens; one lens' stream is no longer taken for the other's SD stream.
 - **Cameras**: the list of the preset positions keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
 - **Cameras**: on a phone, the light, tracking and siren buttons no longer fall on the pan & tilt arrows.
+- Near the end of a page, leaving fullscreen no longer scrolls the page up: a camera, the whole wall and the recordings.
 
 ## 2.7.1 - 2026-12-27
 
