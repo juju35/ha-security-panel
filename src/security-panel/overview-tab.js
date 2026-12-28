@@ -13,6 +13,8 @@ import { secMdi } from "./sensors.js";
 
 // The shape of a room under the roof
 const SEC_ROOF = '<svg class="roof" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L100 100H0Z"/></svg>';
+// On a computer, a building is drawn without the floors of its neighbours when they would push the rooms out of the screen
+const secShort = (style, rows) => style === "apartment" && globalThis.innerWidth >= 700 && globalThis.innerHeight < 620 + rows * 160;
 export const SECURITY_HOUSES = ["juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin"];
 // The rooms of the small houses of the settings
 const SEC_SAMPLE = [["bedroom", "office", "bathroom"], ["living", "kitchen", "hall"]].map((kinds) => ({ under: false, rooms: kinds.map((type) => ({ type, on: false, heat: false })) }));
@@ -119,7 +121,7 @@ export const SecOverviewTab = (Base) =>
       const style = this._inv.settings?.house || SECURITY_HOUSES[0];
       // Wide enough for four rooms; an apartment block has neighbours, no garden
       const walls = style === "apartment" ? { x0: 70, x1: 970 } : { x0: 112, x1: 928 };
-      return this._art("house", { floors, style, ...walls, rh: 156, night, lived, label: "" });
+      return this._art("house", { floors, style, ...walls, short: secShort(style, floors.length), rh: 156, night, lived, label: "" });
     }
 
     /** A room in a few words: { tone, text, icon }; what is wrong with it when it is one thing, else how many. */

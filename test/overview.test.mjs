@@ -460,3 +460,12 @@ test("garage: the car chosen is drawn in it, the one of the drawing without; its
   assert.deepEqual(calls.at(-1).house_cars, {});
   assert.doesNotMatch(drawn(), /<image/);
 });
+
+test("a short building has the same rooms, without the floors of the neighbours", () => {
+  const draw = (style, short) => hmHouseSvg({ floors: [{ rooms: [{ type: "living" }, { type: "kitchen" }] }, { rooms: [{ type: "bedroom" }] }], style, short, w: 1040, u: "t", label: "" });
+  const room = (d) => d.places.map((p) => [p.left, p.width, (p.height * 1040) / d.ratio].map((v) => v.toFixed(1)));
+  const [full, short] = [draw("apartment", false), draw("apartment", true)];
+  assert.ok(1040 / full.ratio - 1040 / short.ratio > 200);
+  assert.deepEqual(room(short), room(full));
+  assert.equal(draw("chalet", true).svg, draw("chalet", false).svg, "the other houses have none");
+});
