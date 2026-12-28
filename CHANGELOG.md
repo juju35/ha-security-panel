@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0 - 2026-12-28
+
+### Features
+- **Overview**: the car in a garage can be yours, one of the 456 cars of the catalogue, in a factory paint or any other colour (**Settings** → **Rooms and illustrations**, under the garage). The drawing is loaded from jsDelivr only when a car is chosen; without a choice nothing changes.
+
 ## 2.8.0 - 2026-12-27
 
 ### Features

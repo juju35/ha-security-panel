@@ -28,6 +28,7 @@ from .const import (
     CONF_FRIGATE_SD_STREAM,
     CONF_HOUSE,
     CONF_HOUSE_BASEMENT,
+    CONF_HOUSE_CARS,
     CONF_HOUSE_HIDDEN,
     CONF_HOUSE_ORDER,
     CONF_HOUSE_ROOMS,
@@ -70,6 +71,12 @@ def sources(entry: ConfigEntry) -> dict[str, Any]:
 _ACCEPTED = {
     CONF_HOUSE: vol.In(HOUSES),
     CONF_HOUSE_ROOMS: {str: vol.In(ILLUSTRATIONS)},
+    CONF_HOUSE_CARS: {
+        str: {
+            vol.Required("model"): vol.All(str, vol.Length(max=80), vol.Match(r"[a-z0-9]+(-[a-z0-9]+)*\Z")),
+            vol.Optional("paint"): vol.All(str, vol.Match(r"#?[0-9a-fA-F]{6}\Z")),
+        }
+    },
     CONF_HOUSE_BASEMENT: {str: vol.Any(bool, "outside")},
     CONF_HOUSE_ORDER: [str],
     CONF_HOUSE_HIDDEN: [str],

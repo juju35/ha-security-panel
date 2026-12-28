@@ -1,6 +1,7 @@
 // The Overview tab: the answer, the house cut open with a label on each room, what is left to close or the sensors of
 // the room picked, the cameras, who is home, the latest moments and the last 24 hours. The drawing of the house is a file
 // of its own, fetched when it is first shown; without it (turned off, no room, not loaded), a list of the families.
+import { ccCarImage, ccCarOf } from "./catalogue.js";
 import { secDuration, secEsc, SECURITY_PANEL_VERSION } from "./core.js";
 import { secKindIcon } from "./activity.js";
 import { SECURITY_ALERT_KINDS } from "./model.js";
@@ -101,10 +102,19 @@ export const SecOverviewTab = (Base) =>
       return (place) => !!lights.get(place.area?.area_id)?.some((id) => this._hass.states[id]?.state === "on");
     }
 
+    _carOf(place) {
+      return this._inv?.settings?.house_cars?.[place.area?.area_id];
+    }
+
+    /** The car of a garage, already drawn in its place: undefined, the one of the drawing. `o`: its model and paint. */
+    _garageCar(kind, o) {
+      return kind === "garage" && o?.model ? ccCarImage({ ...ccCarOf(o), redraw: this._carDrawn }, 835, 279, 296) : undefined;
+    }
+
     _drawHouse(house, lit) {
       if (!this._drawer) return null;
       const night = !!this._hass.themes?.darkMode;
-      const floors = house.floors.map((f) => ({ under: f.under, rooms: f.rooms.map((p) => ({ key: p.key, type: p.kind, on: lit(p), heat: false })) }));
+      const floors = house.floors.map((f) => ({ under: f.under, rooms: f.rooms.map((p) => ({ key: p.key, type: p.kind, on: lit(p), heat: false, car: this._garageCar(p.kind, this._carOf(p)) })) }));
       const lived = night && floors.some((f) => f.rooms.some((r) => r.on));
       const style = this._inv.settings?.house || SECURITY_HOUSES[0];
       // Wide enough for four rooms; an apartment block has neighbours, no garden
@@ -158,7 +168,7 @@ export const SecOverviewTab = (Base) =>
       const cut = drawn ? over("house", drawn) : `<div class="cut wait"></div>`;
       // What is outside, on the grass under the house; what is in no room has its tile
       const out = house.others.filter((p) => p.key && !this._inv.settings?.house_hidden?.includes(p.area?.area_id));
-      const yard = out.length && this._drawYard ? this._art("yard", { rooms: out.map((p) => ({ key: p.key, type: p.kind, on: lit(p) })), night: !!this._hass.themes?.darkMode }, this._drawYard) : null;
+      const yard = out.length && this._drawYard ? this._art("yard", { rooms: out.map((p) => ({ key: p.key, type: p.kind, on: lit(p), car: this._garageCar(p.kind, this._carOf(p)) })), night: !!this._hass.themes?.darkMode }, this._drawYard) : null;
       const others = house.others.filter((p) => !p.key).map((p) => {
         const { tone, text, icon } = this._placeState(p.rows);
         return this._tile({ tone: `${tone}${p.key === this._room ? " picked" : ""}`, icon: tone === "ok" ? "mdi:help-circle-outline" : icon, name: this._t("sb_none"), text, act: "o-room", arg: p.key });

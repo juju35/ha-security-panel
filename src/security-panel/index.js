@@ -32,6 +32,8 @@ import "./activity-tab.js";
 import "./room-names.js";
 import "./places.js";
 import "./room-drag.js";
+import "./catalogue.js";
+import "./car-picker.js";
 import "./illustrations.js";
 import "./overview-tab.js";
 import "./panel.js";

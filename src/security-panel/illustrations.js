@@ -3,6 +3,7 @@
 // at once, by area; a room left automatic is not stored.
 import { secEsc } from "./core.js";
 import { secSensorRows } from "./alarm.js";
+import { ccCarOf, ccWritten } from "./catalogue.js";
 import { SEC_PLACES, secChoices, secMove, secPlaces } from "./places.js";
 import { secDeal, secDragRow } from "./room-drag.js";
 import { roomTold } from "./room-names.js";
@@ -89,8 +90,19 @@ export const SecIllustrations = (Base) =>
         : `<button class="b" data-act="il-show" data-arg="${id}" aria-label="${secEsc(`${this._t("il_show")} · ${name}`)}">${secMdi("mdi:eye-outline")}${this._e("il_show")}</button>`;
       return (
         `<div class="il-row${place ? "" : " out"}" data-room="${id}">${place ? `<span class="rgrip" aria-hidden="true">${secMdi("mdi:drag-vertical")}</span>` : ""}${this._roomPicture(kind)}<div class="who"><b>${secEsc(name)}</b><button class="lnk" data-act="il-open" data-arg="${id}" aria-haspopup="dialog" aria-label="${secEsc(`${this._t("il_pick", { name })} · ${label}`)}">${secEsc(`${label} · ${this._t("il_change").toLocaleLowerCase(this._lang)}`)}</button>${known ? "" : `<span class="st unknown">${this._e("il_unknown")}</span>`}</div>` +
-        `<div class="il-tools">${tools}</div></div>`
+        `<div class="il-tools">${tools}</div>${place && kind === "garage" ? `<security-panel-car-picker class="il-car" data-keep="car:${id}"></security-panel-car-picker>` : ""}</div>`
       );
+    }
+
+    /** The pickers of the cars in the garages: what they show, once they are in the page. */
+    _feedCars() {
+      const cars = this._inv?.settings?.house_cars || {};
+      for (const el of this.shadowRoot.querySelectorAll("security-panel-car-picker")) el.setup?.({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(cars[el.dataset.keep.slice(4)]) });
+    }
+
+    _setCar(area, value) {
+      const { [area]: _, ...rest } = this._inv.settings?.house_cars || {};
+      this._setting("house_cars", value.car ? { ...rest, [area]: ccWritten(value) } : rest);
     }
 
     /** The rooms as they are drawn, level by level, by their ids. */

@@ -6,6 +6,7 @@
 [![Validate](https://github.com/juju35/ha-security-panel/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-security-panel/actions/workflows/validate.yml)
 [![Lint](https://github.com/juju35/ha-security-panel/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-security-panel/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-security-panel)](https://github.com/juju35/ha-security-panel/releases/latest)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-security-panel/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
@@ -152,6 +153,7 @@ In the panel's **Settings** tab, for administrators:
 | Show the house, room by room, on the overview | on | Off, or without any area, a tile per family stands for it: locks, doors, windows, detectors… |
 | Type of house | juju35 house | juju35 house, country house, chalet, seaside house, modern house, apartment or mobile home |
 | Rooms and illustrations | Automatic | What each room of the house is drawn as, when its name was not understood or another picture suits it better; where it is: inside, in the basement (a cellar on no floor is by itself) or outside (a garden or a terrace is by itself), among the places such a room can have, its place on its floor, by dragging its handle or with the arrows, and whether it is in the house: what is open or in alert in a room left out is still listed. Kept by area, for this panel only |
+| Car of a garage | The green one | Under the line of a garage: your own car, one of the 456 of the [catalogue](https://juju35.github.io/vehicle-images/), in a factory paint or any other colour. It is loaded from [jsDelivr](https://www.jsdelivr.com) only when a car is chosen; without internet access, the garage keeps the green one |
 | Show the cameras on the overview | on | Off, they only play in their tab |
 | Cameras on the overview | Automatic | With three cameras or more: the one in the large view and those in the two small ones. A camera chosen keeps its place when it is offline; in privacy mode, it leaves it to the next one. Automatic: the first cameras online, by area then by name |
 | Cameras shown | Three | With more than three cameras. All: the others under the large view, in their lighter stream (SD) when they have one. Each one is a live stream: on a slow network, keep Three |

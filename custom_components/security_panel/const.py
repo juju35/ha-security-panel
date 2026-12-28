@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.8.0"
+VERSION = "2.9.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -102,6 +102,8 @@ ILLUSTRATIONS: Final = (
     "balcony",
     "veranda",
 )
+# Area -> the car drawn in it when it is a garage: its id in the catalogue (juju35/vehicle-images) and its paint
+CONF_HOUSE_CARS: Final = "house_cars"
 # The cameras of the overview, by place: the large view, then the two small ones ("" or missing: chosen by the panel)
 CONF_OVERVIEW_CAMERAS: Final = "overview_cameras"
 OVERVIEW_PLACES: Final = 3
@@ -120,6 +122,7 @@ DEFAULTS: Final = {
     "show_house": True,
     CONF_HOUSE: HOUSES[0],
     CONF_HOUSE_ROOMS: {},
+    CONF_HOUSE_CARS: {},
     CONF_HOUSE_BASEMENT: {},
     CONF_HOUSE_ORDER: [],
     CONF_HOUSE_HIDDEN: [],

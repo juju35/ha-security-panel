@@ -445,3 +445,18 @@ test("a room dragged: past every row it crosses, under the pointer when the page
   }
   globalThis.window = window;
 });
+
+test("garage: the car chosen is drawn in it, the one of the drawing without; its picker writes the setting", async () => {
+  const { el, calls, body } = await home({ inv: settings({ house_cars: { garage: { model: "renault-espace" } } }) });
+  const drawn = () => {
+    body();
+    return el._arts.get("house").svg;
+  };
+  assert.match(drawn(), /<image[^>]*renault-espace\.svg/);
+  assert.match(body("settings"), /<security-panel-car-picker[^>]*data-keep="car:garage"/);
+  el._setCar("garage", { car: "bmw-x5", paint: "aa3322" });
+  assert.deepEqual(calls.at(-1), { type: "security_panel/update_settings", house_cars: { garage: { model: "bmw-x5", paint: "aa3322" } } });
+  el._setCar("garage", {});
+  assert.deepEqual(calls.at(-1).house_cars, {});
+  assert.doesNotMatch(drawn(), /<image/);
+});

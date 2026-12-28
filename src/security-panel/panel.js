@@ -1,6 +1,7 @@
 // The <security-panel> element: the banner, the tabs and the tab shown, each drawn as an HTML string and patched in
 // place (hcMorph), so that a new state never restarts a camera, an animation or a form. Clicks are handled once on the
 // shadow root through data-act attributes.
+import { ccWatchCars } from "./catalogue.js";
 import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./model.js";
 import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
 import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKindIcon } from "./activity.js";
@@ -51,6 +52,10 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    // A car of the catalogue came, or could not: the same function every time, drawn again once
+    this._carDrawn = () => this._render();
+    ccWatchCars(this.shadowRoot, this._carDrawn);
+    this.shadowRoot.addEventListener("car-changed", (ev) => this._setCar(ev.target.dataset.keep.slice(4), ev.detail.value));
     this._tab = "overview";
     this._inv = null;
     this._err = null;
@@ -490,6 +495,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     }
     this._feedWalls();
     this._feedArts();
+    this._feedCars();
     this._feedView();
     if (!this._fold && this.isConnected) this._attachFold();
   }

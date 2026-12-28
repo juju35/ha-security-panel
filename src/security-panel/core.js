@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.8.0";
+export const SECURITY_PANEL_VERSION = "2.9.0";
 // What is looked at every day first, what is set up last
 export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
@@ -232,6 +232,20 @@ export const SECURITY_PANEL_EN = {
   il_hall: "Entrance hall",
   il_corridor: "Corridor",
   il_garage: "Garage",
+  pic_car: "Vehicle",
+  pic_drawn: "The car drawn by default",
+  pic_change: "Change",
+  pic_close: "Close",
+  pic_reset: "Default",
+  pic_search: "Search a model",
+  pic_all: "All brands",
+  pic_more: "Show more",
+  pic_empty: "No model matches",
+  pic_request: "Request a model",
+  pic_error: "The catalogue could not be loaded",
+  pic_retry: "Try again",
+  pic_other_paint: "Any other colour",
+  pic_cdn: "The drawings are loaded from {h}",
   il_workshop: "Workshop",
   il_cellar: "Cellar",
   il_attic: "Attic",
