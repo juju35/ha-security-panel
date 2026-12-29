@@ -122,6 +122,9 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   connectedCallback() {
+    // The house goes by the height of the window
+    this._onHeight ??= () => this._fitHouse();
+    globalThis.addEventListener?.("resize", this._onHeight);
     this._timer ??= setInterval(() => document.visibilityState !== "hidden" && this._render(), SEC_TICK_MS);
     this._subscribe();
     // Back on the page: what changed in the alarm meanwhile was not heard
@@ -147,6 +150,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
   }
 
   disconnectedCallback() {
+    globalThis.removeEventListener?.("resize", this._onHeight);
     this._dragging = false;
     clearInterval(this._timer);
     clearTimeout(this._actTimer);
@@ -498,6 +502,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     this._feedCars();
     this._feedView();
     if (!this._fold && this.isConnected) this._attachFold();
+    this._fitHouse();
   }
 
   /** The camera walls of the page: their cameras when they change, and every new state. */

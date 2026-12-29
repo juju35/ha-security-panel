@@ -7,14 +7,13 @@ import { secKindIcon } from "./activity.js";
 import { SECURITY_ALERT_KINDS } from "./model.js";
 import { secLineId, secMoments } from "./moments.js";
 import { secSensorRows } from "./alarm.js";
+import { secTooTall } from "./house-fit.js";
 import { SecIllustrations } from "./illustrations.js";
 import { secLights, secPlaces } from "./places.js";
 import { secMdi } from "./sensors.js";
 
 // The shape of a room under the roof
 const SEC_ROOF = '<svg class="roof" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L100 100H0Z"/></svg>';
-// On a computer, a building is drawn without the floors of its neighbours: they would push the rooms out of the screen
-const secShort = (style) => style === "apartment" && globalThis.innerWidth >= 700;
 export const SECURITY_HOUSES = ["juju35", "country", "chalet", "coastal", "modern", "apartment", "cabin"];
 // The rooms of the small houses of the settings
 const SEC_SAMPLE = [["bedroom", "office", "bathroom"], ["living", "kitchen", "hall"]].map((kinds) => ({ under: false, rooms: kinds.map((type) => ({ type, on: false, heat: false })) }));
@@ -97,6 +96,17 @@ export const SecOverviewTab = (Base) =>
       }
     }
 
+    /** The building without its neighbours' floors when the whole of it does not fit on the screen: drawn again then. */
+    _fitHouse() {
+      const box = (slot) => this.shadowRoot.querySelector(`.cut > [data-slot="${slot}"]`)?.parentElement;
+      const house = this._tab === "overview" && box("house");
+      if (!house) return;
+      const short = secTooTall(house, box("yard"), { short: !!this._short, spare: this._arts.get("house")?.spare });
+      if (short === !!this._short) return;
+      this._short = short;
+      this._render();
+    }
+
     /** Whether a room is lit: one of the lights of its area is on. */
     _litRooms() {
       const lights = secLights(this._hass);
@@ -121,7 +131,7 @@ export const SecOverviewTab = (Base) =>
       const style = this._inv.settings?.house || SECURITY_HOUSES[0];
       // Wide enough for four rooms; an apartment block has neighbours, no garden
       const walls = style === "apartment" ? { x0: 70, x1: 970 } : { x0: 112, x1: 928 };
-      return this._art("house", { floors, style, ...walls, short: secShort(style), rh: 156, night, lived, label: "" });
+      return this._art("house", { floors, style, ...walls, short: !!this._short, rh: 156, night, lived, label: "" });
     }
 
     /** A room in a few words: { tone, text, icon }; what is wrong with it when it is one thing, else how many. */

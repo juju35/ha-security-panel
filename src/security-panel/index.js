@@ -35,6 +35,7 @@ import "./room-drag.js";
 import "./catalogue.js";
 import "./car-picker.js";
 import "./illustrations.js";
+import "./house-fit.js";
 import "./overview-tab.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
