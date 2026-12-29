@@ -171,8 +171,9 @@ export const SecOverviewTab = (Base) =>
         const on = key === this._room;
         const style = ["left", "top", "width", "height"].map((side) => `${side}:${at[side].toFixed(2)}%`).join(";") + (loft ? `;--head:${loft * 100}%` : "");
         const calm = tone === "ok";
+        const moving = calm && place.rows.some((r) => r.card === "detectors" && r.item.kind === "motion" && r.item.on === true);
         return (
-          `<button class="rm ${tone}${on ? " on" : ""}${loft ? " loft" : ""}" style="${style}" data-act="o-room" data-arg="${secEsc(key)}" aria-pressed="${on}" aria-label="${secEsc(`${place.name}, ${text}`)}" title="${secEsc(`${place.name} · ${text}`)}">` +
+          `<button class="rm ${tone}${moving ? " moving" : ""}${on ? " on" : ""}${loft ? " loft" : ""}" style="${style}" data-act="o-room" data-arg="${secEsc(key)}" aria-pressed="${on}" aria-label="${secEsc(`${place.name}, ${text}`)}" title="${secEsc(`${place.name} · ${text}`)}">` +
           `${loft ? SEC_ROOF : ""}<span class="tg">${calm ? secMdi("mdi:check") : ""}<b>${secEsc(place.name)}</b>${calm ? "" : `<span>${secEsc(text)}</span>`}</span><span class="dot">${calm ? "" : secMdi(icon)}</span></button>`
         );
       };
@@ -217,18 +218,26 @@ export const SecOverviewTab = (Base) =>
       const tone = left.some((i) => i.on) ? "bad" : left.some((i) => i.open) ? "warn" : "idle";
       const todo = left.length && !picked ? `<div class="c o2 todo"><div class="h">${this._e(left.some((i) => i.open) ? "sf_close" : "st_silent")}<small class="${tone}">${left.length}</small></div><div class="list">${tiles}</div></div>` : "";
       const n = model.alerts.length + model.open.length + model.silent.length;
-      return (place ? this._placeSheet(place, !!picked, n ? `${this._t(model.open.length ? "sf_close" : "st_silent")} · ${n}` : "") : "") + todo;
+      return (place ? this._placeSheet(model, place, !!picked, n ? `${this._t(model.open.length ? "sf_close" : "st_silent")} · ${n}` : "") : "") + todo;
     }
 
-    _placeSheet(place, picked, others) {
+    _placeSheet(model, place, picked, others) {
       const tile = (r) => {
         const state = this._rowState({ ...r, item: { ...r.item, area: null }, lock: r.lock && { ...r.lock, area: null } });
         // A tile with a button of its own cannot be one: the others open their details
         return this._tile({ name: r.item.name, ...state, ...(state.end.startsWith("<button") ? {} : { act: "more", arg: r.item.entity }) });
       };
+      const areaKey = place.name?.trim().toLowerCase();
+      const cams = areaKey && model?.cameras ? model.cameras.filter((c) => c.area?.trim().toLowerCase() === areaKey) : [];
+      const camTiles = cams.map((c) => {
+        const cTone = c.private ? "idle" : c.online ? "ok" : "warn";
+        const icon = c.private ? "mdi:eye-off-outline" : c.online ? "mdi:cctv" : "mdi:cctv-off";
+        const cText = c.private ? "Private" : c.online ? this._t("view_live") : this._t("unavailable");
+        return this._tile({ tone: cTone, icon, name: c.name, text: cText, act: "tab", arg: "cameras" });
+      });
       const back = others ? `<button class="b" data-act="o-room" data-arg="${secEsc(place.key)}">${secEsc(others)}</button>` : `<button class="x-close" data-act="o-room" data-arg="${secEsc(place.key)}" aria-label="${this._e("cancel")}">${secMdi("mdi:close")}</button>`;
       const [tone, text] = this._cardState(place.rows);
-      return `<div class="c o2 todo" data-sheet><div class="h">${place.name ? secEsc(place.name) : this._e("sb_none")}${picked ? back : `<small class="${tone}">${secEsc(text)}</small>`}</div><div class="list">${this._wrongFirst(place.rows).map(tile).join("")}</div></div>`;
+      return `<div class="c o2 todo" data-sheet><div class="h">${place.name ? secEsc(place.name) : this._e("sb_none")}${picked ? back : `<small class="${tone}">${secEsc(text)}</small>`}</div><div class="list">${this._wrongFirst(place.rows).map(tile).join("")}${camTiles.join("")}</div></div>`;
     }
 
     _wrongFirst(rows) {

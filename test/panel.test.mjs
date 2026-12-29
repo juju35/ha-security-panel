@@ -1013,3 +1013,50 @@ test("a translation key that names no stream, or a snapshot's, shared on the dev
   };
   assert.equal(lib.hcCamera(hass, "camera.salon_net", 0).sd, "camera.salon_fluide");
 });
+
+test("UX polish: guarded activity moments, room sheet camera, sensor pill counts, empty reset and moving room", async () => {
+  const { el, body } = await panel();
+  const sensors = body("sensors");
+  assert.match(sensors, /data-act="s-filter" data-arg="openings">Openings · \d+/);
+  assert.match(sensors, /data-act="s-filter" data-arg="locks">Locks · \d+/);
+  el._sFilter = "motion";
+  el._sQuery = "nonexistent";
+  const empty = el._bodyHtml(el._model());
+  assert.match(empty, /data-act="s-reset"/);
+  click(el, "s-reset");
+  assert.equal(el._sFilter, "all");
+  assert.equal(el._sQuery, "");
+
+  // Activity: opening during armed_away (790..900 min ago) is marked guarded
+  const actHtml = body("activity");
+  assert.match(actHtml, /class="mo guarded"[\s\S]*class="gbadge"/);
+
+  // Room sheet shows camera matching room area
+  const camInv = {
+    ...inventory,
+    cameras: [...inventory.cameras.map((c) => (c.camera === "camera.driveway" ? { ...c, area: "Entrance" } : c))],
+  };
+  const pCam = await panel({ inv: camInv });
+  const sheet = pCam.el._placeSheet(pCam.el._model(), { key: "entrance", name: "Entrance", rows: [] }, true, "");
+  assert.match(sheet, /Driveway/);
+  assert.match(sheet, /Live/);
+  assert.match(sheet, /data-act="tab" data-arg="cameras"/);
+
+  // Privacy camera whose stream is still reported idle must show calm idle tone, not ok
+  const privInv = {
+    ...inventory,
+    cameras: inventory.cameras.map((c) => (c.camera === "camera.garden" ? { ...c, area: "Garden" } : c)),
+  };
+  const privSt = { ...states, "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "on" } };
+  const pPriv = await panel({ inv: privInv, st: privSt });
+  const privSheet = pPriv.el._placeSheet(pPriv.el._model(), { key: "garden", name: "Garden", rows: [] }, true, "");
+  assert.match(privSheet, /class="t idle"[\s\S]*Garden[\s\S]*Private/);
+
+  // House card adds .moving class to an ok room with active motion sensor
+  const movSt = { ...scenarios.closed, "binary_sensor.hallway_motion": { ...states["binary_sensor.hallway_motion"], state: "on" } };
+  const pMov = await panel({ st: movSt });
+  pMov.el._drawer = ({ floors: f }) => ({ svg: "<svg></svg>", ratio: 1, places: f.flatMap((fl) => fl.rooms.map((r) => ({ room: r, left: 0, top: 0, width: 10, height: 10 }))) });
+  const rows = lib.secSensorRows(pMov.el._model(), null, pMov.el._hass);
+  const house = lib.secPlaces(pMov.el._hass, rows, pMov.el._inv.settings);
+  assert.match(pMov.el._houseCard(pMov.el._model(), house), /class="rm ok moving"/);
+});

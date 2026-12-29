@@ -97,7 +97,7 @@ export const SecSensorsTab = (Base) =>
       const q = this._sQuery.trim().toLowerCase();
       const has = Object.keys(SEC_FILTERS).filter((f) => f === "all" || all.some(SEC_FILTERS[f]));
       const filter = has.includes(this._sFilter) ? this._sFilter : "all";
-      const count = { all: all.length, close: all.filter(SEC_FILTERS.close).length };
+      const count = Object.fromEntries(has.map((f) => [f, all.filter(SEC_FILTERS[f]).length]));
       const pills = has.map((f) => `<button class="b${f === filter ? " on" : ""}" aria-pressed="${f === filter}" data-act="s-filter" data-arg="${f}">${this._e(SEC_FILTER_NAMES[f])}${count[f] ? ` · ${count[f]}` : ""}</button>`).join("");
       const rooms = all.some((r) => r.item.area);
       const by = rooms && this._sBy === "room" ? "room" : "type";
@@ -110,7 +110,8 @@ export const SecSensorsTab = (Base) =>
       const hot = rows.filter(SEC_FILTERS.close);
       const close = hot.length ? this._sensorCard(this._e("sf_close"), hot, hot, "", "close") : "";
       const rest = filter === "close" ? "" : by === "room" ? this._byRoom(rows) : this._byType(rows, whole);
-      const cards = close + rest || `<div class="c empty">${this._e("al_no_match")}</div>`;
+      const reset = filter !== "all" || q ? `<br><button class="b" data-act="s-reset">${this._e("f_all")}</button>` : "";
+      const cards = close + rest || `<div class="c empty">${this._e("al_no_match")}${reset}</div>`;
       const picked = all.find((r) => this._isPicked(r));
       return `<div>${bar}${failed}<div class="split${picked ? " on" : ""}"><div class="lists">${cards}${whole ? this._groupsCard() : ""}</div>${picked ? this._side(picked) : ""}</div></div>`;
     }
@@ -365,6 +366,10 @@ export const SecSensorsTab = (Base) =>
     _onSensors(act, arg, { f, v }) {
       const toggled = (list) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
       if (act === "s-filter") this._sFilter = arg;
+      else if (act === "s-reset") {
+        this._sFilter = "all";
+        this._sQuery = "";
+      }
       else if (act === "s-retry") this._alarm.load(this._hass);
       else if (act === "s-by") {
         this._sBy = arg;
