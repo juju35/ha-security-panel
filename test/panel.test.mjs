@@ -934,7 +934,7 @@ test("a dual lens camera counts as one: named after the camera, both its lenses 
   assert.doesNotMatch(body("settings"), /garden_telephoto/, "one place on the overview, one memory card");
 });
 
-test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notifications and private camera not offline", async () => {
+test("Reolink FR: localized streams, dual-lens, auto_tracking, cry and private camera not offline", async () => {
   const plain = (v) => JSON.parse(JSON.stringify(v));
   const reg = {
     "camera.salon_net": ["salon", "main"],
@@ -965,8 +965,7 @@ test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notific
   assert.equal(salon.track, "switch.salon_suivi_automatique");
   assert.deepEqual(plain(salon.sound), ["binary_sensor.salon_pleurs_de_bebe"]);
   assert.equal(lib.hcSoundKind(hass, "binary_sensor.salon_pleurs_de_bebe"), "baby_cry");
-  assert.equal(salon.notify, "switch.salon_notifications_push");
-  assert.equal(lib.hcCamera(hass, { camera: "camera.salon_net", notify: false }, 0).notify, null);
+  assert.equal(salon.notify, null, "the switch of the Reolink app's own alerts is not offered");
   assert.equal(lib.hcStreamRank("camera.jardin_ext"), null);
   assert.equal(lib.hcStreamRank("camera.salon_equilibre", "ext"), 2);
 
@@ -978,7 +977,7 @@ test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notific
   assert.equal(rest.length, 0);
   assert.deepEqual(plain(paired.lenses.map((c) => c.camera)), ["camera.jardin_net", "camera.jardin_net_2"]);
   assert.equal(paired.light, "light.jardin_projecteur");
-  assert.equal(paired.notify, "switch.jardin_notifications_push");
+  assert.equal(paired.notify, null);
 
   // Reolink marks camera entities unavailable while privacy_mode is on: do not count it as offline
   const st = {
@@ -990,8 +989,18 @@ test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notific
   assert.equal(p.el._model().cameras.find((c) => c.camera === "camera.garden").private, true);
   const fam = p.el._families(p.el._model()).join("");
   assert.doesNotMatch(fam, /1 offline/);
-  assert.match(fam, /All online/);
+  assert.match(fam, /2 online/, "private: no fault, but not said online");
   // Truly offline (privacy off + camera unavailable) still warns
   const pOff = await panel({ st: { ...st, "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "off" } } });
   assert.match(pOff.el._families(pOff.el._model()).join(""), /1 offline/);
+});
+
+test("two cameras of one device with the same translation keys: each keeps its own SD stream", () => {
+  const reg = { "camera.gate_main": "main", "camera.gate_sub": "sub", "camera.yard_main": "main", "camera.yard_sub": "sub" };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, translation_key]) => [id, { entity_id: id, device_id: "nvr", translation_key }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "idle", attributes: {} }])),
+  };
+  assert.equal(lib.hcCamera(hass, "camera.gate_main", 0).sd, "camera.gate_sub");
+  assert.equal(lib.hcCamera(hass, "camera.yard_main", 0).sd, "camera.yard_sub");
 });

@@ -182,17 +182,21 @@ def _pair_streams(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
         streams = [c for c in cams if not _is_snapshot(c["camera"], c.get("_tkey"))]
         if streams and len(streams) < len(cams):
             drop.update(c["camera"] for c in cams if _is_snapshot(c["camera"], c.get("_tkey")))
-        ranked = [(rank, c) for c in streams if (rank := stream_rank(c["camera"], c.get("_tkey"))) is not None]
+        # A key two of them share (the cameras of an NVR on one device) tells nothing: their entity ids do
+        keys = [c["_tkey"] for c in streams if c.get("_tkey")]
+        shared = len(set(keys)) < len(keys)
+        keyed = [(None if shared else c.get("_tkey"), c) for c in streams]
+        ranked = [(rank, key, c) for key, c in keyed if (rank := stream_rank(c["camera"], key)) is not None]
         if len(ranked) != len(streams):
             continue  # streams the ids do not tell apart
         # Cameras of their own (an NVR's channels, the lenses of a camera) share no name
         by_base: dict[str, list[tuple[int, dict[str, Any]]]] = {}
-        for rank, cam in ranked:
-            by_base.setdefault(stream_base(cam["camera"], cam.get("_tkey")), []).append((rank, cam))
+        for rank, key, cam in ranked:
+            by_base.setdefault(stream_base(cam["camera"], key), []).append((rank, cam))
         for same in by_base.values():
             same.sort(key=lambda rc: -rc[0])
             best, lightest = same[0][1], same[-1][1]
-            if same[0][0] == same[-1][0] or len({r for r, _ in same}) != len(same):
+            if same[0][0] == same[-1][0]:
                 continue
             if not best["sd"]:
                 best["sd"] = lightest["camera"]

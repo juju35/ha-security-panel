@@ -277,20 +277,37 @@ export const hcStreamBase = (id, tkey = null) => {
     .filter((w, i, all) => !HC_STREAM_RANKS[w] && !w.startsWith('profile') && (!/^\d+$/.test(w) || all[i - 1] === 'lens'))
     .join('_');
 };
+// The translation key its stream is read from: none when another camera of its device has the same one, as those of an NVR
+// would (their entity ids tell them apart). Read once until the registry changes.
+const hcSharedKeys = new WeakMap();
+export function hcStreamKey(reg, id) {
+  const { device_id: device, translation_key: tkey } = reg?.[id] || {};
+  if (!device || !tkey) return tkey || null;
+  let shared = hcSharedKeys.get(reg);
+  if (!shared) hcSharedKeys.set(reg, (shared = new Map()));
+  if (!shared.has(device)) {
+    const keys = hcDeviceEntities(reg, device)
+      .filter((e) => e.startsWith('camera.') && !reg[e].hidden)
+      .map((e) => reg[e].translation_key)
+      .filter(Boolean);
+    shared.set(device, new Set(keys).size < keys.length);
+  }
+  return shared.get(device) ? null : tkey;
+}
 // The lightest stream of a camera's device, when the camera is its most detailed one (snapshot cameras aside)
 export function hcDeviceSd(hass, id) {
   const reg = hass?.entities;
   const device = reg?.[id]?.device_id;
-  const tkey = reg?.[id]?.translation_key;
+  const tkey = hcStreamKey(reg, id);
   const rank = hcStreamRank(id, tkey);
   if (!device || rank === null) return null;
   const base = hcStreamBase(id, tkey);
   const others = hcDeviceEntities(reg, device).filter(
-    (e) => e !== id && e.startsWith('camera.') && !hcIsSnapshot(e, reg[e]?.translation_key) && hass.states?.[e] && hcStreamBase(e, reg[e]?.translation_key) === base,
+    (e) => e !== id && e.startsWith('camera.') && !hcIsSnapshot(e, reg[e]?.translation_key) && hass.states?.[e] && hcStreamBase(e, hcStreamKey(reg, e)) === base,
   );
   let best = null;
   for (const e of others) {
-    const r = hcStreamRank(e, reg[e]?.translation_key);
+    const r = hcStreamRank(e, hcStreamKey(reg, e));
     if (r === null || r >= rank) {
       if (r !== null && r > rank) return null; // not the most detailed stream
       continue;

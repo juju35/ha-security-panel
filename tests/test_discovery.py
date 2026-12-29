@@ -306,3 +306,19 @@ async def test_entity_id_ext_without_translation_key_is_not_a_stream_rank(hass: 
         "camera.nvr_jardin_ext",
         "camera.nvr_salon_main",
     ]
+
+
+def test_streams_of_one_device_with_equal_ranks_or_shared_keys():
+    from custom_components.security_panel.cameras import _pair_streams
+
+    def paired(*cams):
+        found = [{"camera": f"camera.{c}", "_device": "d", "_tkey": key, "sd": None} for c, key in cams]
+        return {c["camera"]: c["sd"] for c in _pair_streams(found)}
+
+    # ONVIF with four profiles: the two lightest have the same rank, it is still one camera
+    assert paired(*((f"gate_profile{i}", None) for i in range(4))) == {"camera.gate_profile0": "camera.gate_profile3"}
+    # Two cameras of one device with the same translation keys: their entity ids tell them apart
+    assert paired(("gate_main", "main"), ("gate_sub", "sub"), ("yard_main", "main"), ("yard_sub", "sub")) == {
+        "camera.gate_main": "camera.gate_sub",
+        "camera.yard_main": "camera.yard_sub",
+    }
