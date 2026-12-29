@@ -988,6 +988,10 @@ test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notific
   };
   const p = await panel({ st });
   assert.equal(p.el._model().cameras.find((c) => c.camera === "camera.garden").private, true);
-  assert.doesNotMatch(p.body("overview"), /1 offline/);
-  assert.match(p.body("overview"), /All online/);
+  const fam = p.el._families(p.el._model()).join("");
+  assert.doesNotMatch(fam, /1 offline/);
+  assert.match(fam, /All online/);
+  // Truly offline (privacy off + camera unavailable) still warns
+  const pOff = await panel({ st: { ...st, "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "off" } } });
+  assert.match(pOff.el._families(pOff.el._model()).join(""), /1 offline/);
 });
