@@ -33,6 +33,7 @@ const HC_ALL_STYLE = `
   .lanes div { position: relative; height: 20px; border-radius: 6px; overflow: hidden; background: var(--secondary-background-color, rgba(127,127,127,.12)); }
   .lanes i { position: absolute; top: 3px; bottom: 3px; min-width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--a) 65%, transparent); }
   .lanes .cursor { position: absolute; top: -2px; bottom: -2px; left: 96px; right: 0; height: auto; overflow: visible; background: none; pointer-events: none; }
+  .lanes .scrub { top: -4px; transform: translate(-50%, -100%); }
   .cursor b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--warning-color, #ffa600); }
   .hours { margin-left: 96px; }
   .stage:fullscreen { background: #000; padding: 6px; box-sizing: border-box; }
@@ -55,11 +56,7 @@ export function hcRecNext(lists, at) {
 export class HcRecordingsAll extends HcRecordingsBase {
   constructor() {
     super();
-    this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-    this.shadowRoot.addEventListener('keydown', (ev) => this._key(ev));
-    this._sources = [];
     this._cams = new Map(); // key → { source, days, clips, el, video, clip }
-    this._speed = 1;
     this._muted = true;
     this._at = 0;
   }
@@ -376,6 +373,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
     }
     this._q('.bar').onchange = (ev) => ev.target.localName === 'select' && this._goDay(ev.target.value);
     this._q('.stage').onfullscreenchange = () => this._fit();
+    this._bindScrub(this._q('.lanes'), () => this._q('.lanes div'));
     if (typeof IntersectionObserver === 'function') {
       this._io = new IntersectionObserver((entries) => {
         this._unseen = !entries.at(-1).isIntersecting;
@@ -404,7 +402,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
     this._q('.none').textContent = this._error ? this._t('rec_error', { e: this._error }) : this._t(this._loading || !this._days ? 'rec_loading' : days.length ? 'rec_none' : 'rec_no_days');
     const pct = (s) => ((s / HC_REC_DAY) * 100).toFixed(3);
     const line = ({ source, clips }) => `<span>${hcEsc(source.title)}</span><div data-key="${hcEsc(source.key)}">${clips.map((c, i) => `<i style="left:${pct(c.start)}%;width:${pct(Math.min(HC_REC_DAY, hcRecEnd(c, clips[i + 1])) - c.start)}%"></i>`).join('')}</div>`;
-    this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div>`);
+    this._set('.lanes', `${[...this._cams.values()].map(line).join('')}<div class="cursor"><b></b></div><span class="scrub" hidden></span>`);
     this._set('.hours', this._hours());
     this._drawClock();
   }
