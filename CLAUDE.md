@@ -83,6 +83,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - The pages are patched in place (`hcMorph`): an element with `data-keep` (a camera wall) is never redrawn, so its stream goes on.
 - `discovery.py` works by domain and device class, never by integration.
 - **Never say "closed" without knowing**: an entity unavailable, unknown or missing is `silent`.
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
