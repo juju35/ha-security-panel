@@ -123,7 +123,7 @@ test("a bar of the timeline opens its moment in the Activity tab", async () => {
 test("places: what a room is drawn as: picked, else told by its name in the panel's languages, else by its icon", () => {
   const kinds = {
     bathroom: ["Salle de bain", "Bad", "Badkamer", "Ванная", "Μπάνιο", "Salle de bain / WC"], toilet: ["Toilettes", "WC", "Gäste-WC", "Toaleta", "Туалет", "Τουαλέτα"], bedroom: ["Chambre", "Schlafzimmer", "Sypialnia", "Спальня"], guest: ["Chambre d'amis"], baby: ["Chambre bébé"], kids: ["Kinderzimmer"],
-    kitchen: ["Cuisine", "Küche", "Kuchyň", "Кухня"], office: ["Bureau", "Arbeitszimmer", "Pracovna"], garage: ["Garage", "Garaż", "Гараж"], cellar: ["Cave", "Keller"], laundry: ["Buanderie", "Laundry"], hall: ["Entrée", "Entrance"], corridor: ["Couloir", "Flur", "Коридор"], lounge: ["Séjour"], open_plan: ["Pièce de vie", "Cuisine ouverte", "Wohnküche", "Salon / cuisine", "Open space"], living: ["Salon", "Living room", "Whatever"],
+    kitchen: ["Cuisine", "Cuisine / salle à manger", "Cozinha / sala de jantar", "Küche", "Kuchyň", "Кухня"], office: ["Bureau", "Arbeitszimmer", "Pracovna"], garage: ["Garage", "Garaż", "Гараж"], cellar: ["Cave", "Keller"], laundry: ["Buanderie", "Laundry"], hall: ["Entrée", "Entrance"], corridor: ["Couloir", "Flur", "Коридор"], lounge: ["Séjour"], open_plan: ["Pièce de vie", "Cuisine ouverte", "Wohnküche", "Salon / cuisine", "Salon et cuisine", "Open space"], living: ["Salon", "Living room", "Whatever"],
   };
   for (const [kind, names] of Object.entries(kinds)) for (const name of names) assert.equal(lib.secRoomKind(undefined, name), kind, name);
   assert.equal(lib.secRoomKind({ icon: "mdi:car" }, "Whatever"), "garage");
