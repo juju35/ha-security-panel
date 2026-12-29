@@ -17,6 +17,20 @@ const RM_WORDS = [
     "wasruimte,washok,bijkeuken,pralnia,vesernica,vesraj,spalatorie,bryggers,vaskerum,tvattstuga,перално,прачечная," +
     "постирочная,пральня,mosokonyha,pracovna na bielizen,pradelna,pralnica,velas mazgatava,πλυσταριο,вешерница," +
     "вешерај,lavandaria"],
+  // Before the kitchen: the rooms that hold it with the table and the sofa
+  ["open_plan", "open plan*,open space,great room,kitchen living,living kitchen,kitchen and living,living and kitchen," +
+    "living room kitchen,piece de vie,piece a vivre,cuisine ouverte,cuisine americaine,cuisine salon," +
+    "salon cuisine,cuisine sejour,sejour cuisine,wohnkuche,offene kuche,kuche wohnzimmer,wohnzimmer kuche," +
+    "cocina salon,salon cocina,cocina abierta,cocina americana,cucina soggiorno,soggiorno cucina,woonkeuken," +
+    "open keuken,keuken woonkamer,woonkamer keuken,cozinha sala,sala cozinha,cozinha aberta,kuchnia salon," +
+    "salon kuchnia,salon z aneksem,koekkenalrum,kokkenalrum,kok vardagsrum,konyha nappali,nappali konyha," +
+    "amerikai konyha,кухня трапезария и хол,kuchyne jidelna a obyvaci pokoj,kokken spisestue og stue," +
+    "wohnkuche mit essbereich,κουζινα τραπεζαρια και σαλονι,kitchen dining and living room," +
+    "cocina comedor y salon,cuisine salle a manger et salon,konyha etkezo es nappali," +
+    "cucina pranzo e soggiorno,virtuve edamistaba un viesistaba,keuken eet en woonkamer," +
+    "kuchnia jadalnia i salon,bucatarie sufragerie si living,кухня столовая и гостиная," +
+    "kuchyna jedalen a obyvacka,kuhinja jedilnica in dnevna soba,кухиња трпезарија и дневна соба," +
+    "kuhinja trpezarija i dnevna soba,kok matplats och vardagsrum,кухня ідальня і вітальня"],
   ["kitchen", "kitchen*,cuisine,kitchenette,*kuche,cocina,cucina,keuken,cozinha,kuchnia,kuhinja,bucatarie,kokken,kok,кухня," +
     "konyha,kuchyna,kuchyne,virtuve,κουζινα,кухиња,кухнята,kuchyn"],
   ["games", "game* room,playroom,play room,games,gaming,billiard*,salle de jeu*,spielzimmer,spielraum,sala de juegos," +
@@ -82,7 +96,7 @@ const RM_WORDS = [
   ["attic", "attic,loft,grenier,combles,dachboden,speicher,dachgeschoss,atico,desvan,buhardilla,soffitta,mansarda,sottotetto," +
     "zolder,sotao,strych,poddasze,tavan,potkrovlje,loftsrum,vind,vinden,таван,чердак,мансарда,горище,padlas,povala," +
     "podkrovie,puda,podkrovi,podstresje,σοφιτα,поткровље,benini,pod"],
-  ["living", "living*,salon,салон,piece de vie,wohn*,soggiorno,salotto,woonkamer,sala de estar,dnevna*,camera de zi,stue," +
+  ["living", "living*,salon,салон,wohn*,soggiorno,salotto,woonkamer,sala de estar,dnevna*,camera de zi,stue," +
     "vardagsrum,хол,дневна,гостиная,вітальня,nappali,obyvacka,obyvaci*,dzivojama,viesistaba,σαλονι,καθιστικο,дневни"],
   ["lounge", "lounge,sitting room,family room,snug,sejour,stube,общая комната,загальна кімната,всекидневна," +
     "spolecenska mistnost,spolocenska miestnost,opholdsstue,tarsalgo,zitkamer,pokoj dzienny,atputas istaba," +

@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.10.1";
+export const SECURITY_PANEL_VERSION = "2.11.0";
 // What is looked at every day first, what is set up last
 export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
@@ -215,6 +215,7 @@ export const SECURITY_PANEL_EN = {
   il_group_outside: "Outside",
   il_living: "Living room",
   il_lounge: "Lounge",
+  il_open_plan: "Kitchen, dining and living room",
   il_kitchen: "Kitchen",
   il_dining: "Dining room",
   il_office: "Office",

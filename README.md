@@ -46,7 +46,7 @@ them all by itself, whatever their brand.
 ## Features
 
 - **Is everything closed?** The answer first, then each thing still open with how long it has been, and its **Close** or **Lock** button
-- **The house, room by room**: your areas on their floors in a house cut open, with what is open or in alert said in its room; 28 room pictures and seven types of house to choose from
+- **The house, room by room**: your areas on their floors in a house cut open, with what is open or in alert said in its room; 29 room pictures and seven types of house to choose from
 - **Leaving** and **Going to bed**: the panel shows what it can do and what is left to close by hand; on your go it locks, closes, and arms the alarm once everything it closes is closed
 - **Never a false "all closed"**: a sensor or a lock that does not answer is said, not counted as closed
 - **Alarm**: its modes as round buttons in the top bar, on every tab, with its code asked when it wants one

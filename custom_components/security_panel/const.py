@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "security_panel"
-VERSION = "2.10.1"
+VERSION = "2.11.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /security_panel, so the frontend's panel
 # route never shadows the files; nor /security, which is Home Assistant's)
@@ -75,6 +75,7 @@ CONF_HOUSE_ROOMS: Final = "house_rooms"
 ILLUSTRATIONS: Final = (
     "living",
     "lounge",
+    "open_plan",
     "kitchen",
     "dining",
     "office",
