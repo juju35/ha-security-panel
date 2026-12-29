@@ -41,6 +41,7 @@ export const secEvent = (entity, item, state) => {
   const domain = entity.split(".")[0];
   const kind = domain === "lock" ? "lock" : item.kind;
   if (domain === "event") return state === "unavailable" || state === "unknown" ? null : { key: "e_rang", icon: "mdi:doorbell-video", tone: "info" };
+  if (item.kind === "doorbell") return state === "on" ? { key: "e_rang", icon: "mdi:doorbell-video", tone: "info" } : null;
   if (state === "unavailable") return { key: "e_unavailable", icon: "mdi:lan-disconnect", tone: "idle" };
   if (domain === "alarm_control_panel") {
     if (["arming", "pending", "disarming", "unknown"].includes(state)) return null;

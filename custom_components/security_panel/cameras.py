@@ -99,13 +99,17 @@ def discover(hass: HomeAssistant, without: Collection[str] = ()) -> list[dict[st
             or (parent.area_id if parent else None)
         )
         area = areas.async_get_area(area_id) if area_id else None
+        controls = _controls(hass, entities, entry.device_id if entry else None)
+        sleep = controls.pop("sleep")
         cam = {
             "camera": eid,
             "name": _name(hass, eid, entry, device),
             "area": area.name if area else None,
             "sd": sd if sd in ids else None,
-            **_controls(hass, entities, entry.device_id if entry else None),
+            **controls,
         }
+        if sleep:
+            cam["sleep"] = sleep
         if frigate:
             cam["frigate"] = True
         elif cam["privacy"] is None and _supports_on_off(hass, eid):
@@ -240,13 +244,15 @@ def _pair_frigate(
         cam["privacy"] = controls["privacy"]
         cam["ptz"] = controls["ptz"]
         cam["motion"] = cam["motion"] or controls["motion"]
+        if controls["sleep"]:
+            cam["sleep"] = controls["sleep"]
     return [cam for cam in found if cam["camera"] not in drop]
 
 
 def _controls(hass: HomeAssistant, entities: er.EntityRegistry, device_id: str | None) -> dict[str, Any]:
     """Privacy switch, pan and tilt buttons and motion sensors of the camera's device."""
     if not device_id:
-        return {"privacy": None, "ptz": None, "motion": []}
+        return {"privacy": None, "ptz": None, "motion": [], "sleep": None}
     # A lens of a dual lens camera is a child device (Home Assistant 2026.12): the rest is on the camera's own
     device = dr.async_get(hass).async_get(device_id)
     parent_id = getattr(device, "parent_device_id", None)
@@ -272,6 +278,10 @@ def _controls(hass: HomeAssistant, entities: er.EntityRegistry, device_id: str |
         if ptz:
             if stop := find("button", f"{prefix}_stop"):
                 ptz["stop"] = stop
+            if guard := find("button", "guard_go_to"):
+                ptz["guard"] = guard
+            if patrol := find("switch", "ptz_patrol"):
+                ptz["patrol"] = patrol
             break
     sensors = [e for e in siblings if e.domain == "binary_sensor"]
     motion = [e.entity_id for e in sensors if e.translation_key in MOTION_KEYS]
@@ -282,7 +292,7 @@ def _controls(hass: HomeAssistant, entities: er.EntityRegistry, device_id: str |
             if (e.device_class or e.original_device_class) in MOTION_CLASSES
             or (not (e.device_class or e.original_device_class) and _state_class(hass, e.entity_id) in MOTION_CLASSES)
         ]
-    return {"privacy": privacy, "ptz": ptz or None, "motion": sorted(motion)}
+    return {"privacy": privacy, "ptz": ptz or None, "motion": sorted(motion), "sleep": find("binary_sensor", "sleep")}
 
 
 def _state_class(hass: HomeAssistant, entity_id: str) -> str | None:

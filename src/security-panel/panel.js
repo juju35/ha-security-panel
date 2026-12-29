@@ -182,7 +182,9 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
       this._watched = [...this._sources.keys()];
       const { alarms, locks, openings, detectors, cameras, people } = this._inv;
       this._ids = [...alarms, ...locks, ...openings, ...detectors, ...people].flatMap((i) => (i.battery ? [i.entity, i.battery] : [i.entity]));
-      for (const c of cameras) this._ids.push(c.camera, ...(c.privacy ? [c.privacy] : []));
+      for (const c of cameras) {
+        this._ids.push(c.camera, ...(c.privacy ? [c.privacy] : []), ...(c.controls_from ? [c.controls_from] : []), ...(c.battery ? [c.battery] : []), ...(c.sleep ? [c.sleep] : []));
+      }
       this._fetchActivity();
     } catch (err) {
       this._err = err?.code === "unauthorized" ? "denied" : err?.message || String(err);
@@ -457,7 +459,16 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const pairs = hcPairLenses(this._hass, cameras.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i)));
     return pairs.map((cam) => {
       const [first, second] = (cam.lenses || [cam]).map((lens) => own.get(lens.asked));
-      return second ? { ...first, name: cam.name, online: first.online || second.online, private: first.private || second.private, second } : first;
+      return second
+        ? {
+            ...first,
+            name: cam.name,
+            online: first.online || second.online,
+            private: first.private || second.private,
+            asleep: (first.asleep || second.asleep) && !(first.online || second.online),
+            second,
+          }
+        : first;
     });
   }
 
@@ -668,9 +679,9 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
         return this._tile({ tone: warn ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "sensors", arg: k === "locks" ? "locks" : "openings" });
       });
     if (model.cameras.length) {
-      const off = model.cameras.filter((c) => !c.online && !c.private).length;
-      // Made private, some cameras are unavailable on purpose (Reolink): no fault, but not online either
-      const dark = model.cameras.filter((c) => !c.online && c.private).length;
+      const off = model.cameras.filter((c) => !c.online && !c.private && !c.asleep).length;
+      // Made private or asleep (Reolink), cameras are unavailable on purpose: no fault, but not online either
+      const dark = model.cameras.filter((c) => !c.online && (c.private || c.asleep)).length;
       families.push(this._tile({ tone: off ? "warn" : "ok", icon: "mdi:cctv", name: `${this._t("cameras")} · ${model.cameras.length}`, text: off ? this._t("n_offline", { n: off }) : dark ? this._t("n_online", { n: model.cameras.length - dark }) : this._t("all_online"), end: off ? "" : secIcon("mdi:check"), act: "tab", arg: "cameras" }));
     }
     return families;

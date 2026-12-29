@@ -197,7 +197,7 @@ export const SecOverviewTab = (Base) =>
     _home(model, html) {
       const rows = secSensorRows(model, null, this._hass);
       const [tone, text] = this._cardState(rows);
-      const low = [...model.locks, ...model.openings, ...model.detectors].map((i) => [i.name, this._battery(i)]).filter(([, battery]) => battery);
+      const low = [...model.locks, ...model.openings, ...model.detectors, ...model.cameras].map((i) => [i.name, this._battery(i)]).filter(([, battery]) => battery);
       const notes = low.slice(0, SEC_LOW_SHOWN).map(([name, battery]) => `<span class="warn">${secMdi("mdi:battery-alert-variant-outline")}${secEsc(`${name} · ${battery}`)}</span>`);
       const motion = this._motion(model.detectors.filter((d) => d.kind === "motion"));
       if (motion?.latest) notes.push(`<span class="${motion.tone === "info" ? "info" : "idle"}">${secMdi("mdi:motion-sensor")}${secEsc(motion.text)}</span>`);
