@@ -6,11 +6,11 @@ import { SECURITY_ALERT_KINDS, secDead, secModel, secModes, secPlan } from "./mo
 import { SECURITY_TABS, secAgo, secClock, secDuration, secEsc, secLang, secLoadStrings, secT } from "./core.js";
 import { secActivity, secActivitySources, secFetchActivity, secHomeOrAway, secKindIcon } from "./activity.js";
 import { hcMorph } from "./camera/helpers.js";
-import { hcHidden } from "./camera/entity-discovery.js";
+import { hcHidden, hcStorage } from "./camera/entity-discovery.js";
 import { HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcCamera, hcFrigateConf } from "./camera/frigate.js";
 import { hcPairLenses } from "./camera/dual-lens.js";
 import { HC_EVENTS_MS, hcFetchEvents, hcStartOfDay } from "./camera/events.js";
-import { hcRecConf, hcRecSources, hcRecTapo } from "./camera/recordings-source.js";
+import { hcRecAuto, hcRecConf, hcRecSources } from "./camera/recordings-source.js";
 import { SecActivityTab } from "./activity-tab.js";
 import { SecAlarmTab } from "./alarm-tab.js";
 import { SecOverviewTab } from "./overview-tab.js";
@@ -821,11 +821,16 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     return model.everyLens.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i).frigate).filter(Boolean);
   }
 
-  /** Where the recordings are: the folders of the settings, else the SD cards of Tapo Cameras. */
+  /** Where the recordings are: the folders of the settings, else the SD cards of Tapo Cameras or Reolink. */
   _recordings(model) {
     if (this._inv.settings?.recordings_admin_only && !this._hass.user?.is_admin) return [];
     const folders = this._inv.settings?.recordings || {};
-    const cams = model.everyLens.map((c) => ({ key: c.camera, name: c.name, recordings: hcRecConf(folders[c.camera]) || hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from) }));
+    const cams = model.everyLens.map((c) => ({
+      key: c.camera,
+      name: c.name,
+      recordings: hcRecConf(folders[c.camera]) || hcRecAuto(this._hass, c.camera) || hcRecAuto(this._hass, c.controls_from),
+      storage: hcStorage(this._hass, {}, c.camera) || (c.controls_from ? hcStorage(this._hass, {}, c.controls_from) : null),
+    }));
     return hcRecSources(this._hass, cams, () => this._render());
   }
 
@@ -958,12 +963,12 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     return `<div class="c"><div class="h">${this._e("places")}</div>${many}${["place_large", "place_left", "place_right"].map(row).join("")}<p class="note">${this._e("places_hint")}</p></div>`;
   }
 
-  /** The folder of each camera's recordings, but for the Tapo cameras, whose SD card is found by itself. */
+  /** The folder of each camera's recordings, but for the Tapo and Reolink cameras, whose storage is found by itself. */
   _recordingFolders(model, set) {
     if (!model.cameras.length) return "";
     const folders = this._inv.settings?.recordings || {};
     const rows = model.everyLens
-      .filter((c) => folders[c.camera] || !(hcRecTapo(this._hass, c.camera) || hcRecTapo(this._hass, c.controls_from)))
+      .filter((c) => folders[c.camera] || !(hcRecAuto(this._hass, c.camera) || hcRecAuto(this._hass, c.controls_from)))
       .map((c) => `<label class="place">${secEsc(c.name)}<input type="text" data-recordings="${secEsc(c.camera)}" maxlength="500" placeholder="/media/…" value="${secEsc(folders[c.camera] || "")}"></label>`);
     const where = rows.length ? `${rows.join("")}<p class="note">${this._e("recordings_hint")}</p>` : "";
     return `<div class="c"><div class="h">${this._e("view_recordings")}</div>${where}${set("recordings_admin_only")}<p class="note">${this._e("recordings_admin_text")}</p></div>`;

@@ -238,6 +238,10 @@ export function hcTrack(hass, cam, cameraId) {
   if (cam.track === false) return null;
   return cam.track || hcSibling(hass, cameraId, 'switch', '_auto_track') || hcSibling(hass, cameraId, 'switch', '_auto_tracking') || null;
 }
+export function hcStorage(hass, cam, cameraId) {
+  if (cam.storage === false) return null;
+  return cam.storage || hcSibling(hass, cameraId, 'sensor', '_sd_storage') || hcSibling(hass, cameraId, 'sensor', '_hdd_storage') || null;
+}
 
 // Streams of one device (Reolink: Fluent, Balanced, Clear; UniFi Protect: High, Medium, Low; ONVIF: profiles):
 // how detailed a stream camera is, from its translation key or the words of its entity id (3: main, 2: medium, 1: sub),

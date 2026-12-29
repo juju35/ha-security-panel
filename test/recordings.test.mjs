@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lib } from "./load.mjs";
 
-const { hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcRecOn, hcRecNext, hcRecCopied, hcRecReady } = lib;
+const { HC_REC_TRIGGER_ICONS, hcRecAltQuality, hcRecTriggers, hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecReolink, hcRecAuto, hcRecIsHls, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcRecOn, hcRecNext, hcRecCopied, hcRecReady } = lib;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hms = (h, m, s = 0) => h * 3600 + m * 60 + s;
 
@@ -18,6 +18,9 @@ test("the start and the end in a file's name, guessed or by its format", () => {
   const range = { start: hms(10, 15), end: hms(10, 16, 2) };
   for (const name of ["10-15-00_10-16-02.mp4", "10:15:00 - 10:16:02", "101500-101602.mp4", "2026-12-23_10-15-00_10-16-02.mkv", "20261223101500_20261223101602.mp4"]) assert.deepEqual(plain(hcRecTimes(name)), range, name);
   assert.deepEqual(plain(hcRecTimes("12:05:10 0:00:21")), { start: hms(12, 5, 10), end: hms(12, 5, 31) }, "a length");
+  assert.deepEqual(plain(hcRecTimes("12:05:10 0:00:21 Person Motion")), { start: hms(12, 5, 10), end: hms(12, 5, 31) }, "Reolink triggers after length");
+  assert.deepEqual(plain(hcRecTimes("08:00:00 0:05:00 Timer")), { start: hms(8, 0, 0), end: hms(8, 5, 0) }, "Reolink timer clip");
+  assert.deepEqual(plain(hcRecTimes("23:59:50 0:00:20 Vehicle Pet")), { start: hms(23, 59, 50), end: 86400 + 10 }, "Reolink past midnight");
   assert.deepEqual(plain(hcRecTimes("front 10h15.mp4")), { start: hms(10, 15), end: null });
   assert.deepEqual(plain(hcRecTimes("23-59-30_00-00-30.mp4")), { start: hms(23, 59, 30), end: 86400 + 30 }, "past midnight");
   assert.deepEqual(plain(hcRecTimes("cam7 10-15-00 to 10-16-02.mp4", "HH-MM-SS to HH-MM-SS")), range, "MM is the minutes after the hours");
@@ -104,6 +107,155 @@ test("every camera: the recording going on at a moment, and the next one when no
   assert.equal(hcRecOn([], 5), null);
   assert.equal(hcRecNext([door, [{ start: 250, end: 260 }]], 200), 250);
   assert.equal(hcRecNext([door, []], 330), null);
+});
+
+test("Reolink: HLS detection, auto-discovery, dual-lens, NVR, single RES| and skipped EVE|", async () => {
+  assert.ok(hcRecIsHls("/api/reolink/hls/E1/tok/master.m3u8", ""));
+  assert.ok(hcRecIsHls("/api/reolink/hls/E1/tok/play?x=1", "application/x-mpegURL"));
+  assert.ok(hcRecIsHls("/stream", "application/vnd.apple.mpegurl"));
+  assert.ok(!hcRecIsHls("/api/tapo/clip.mp4", "video/mp4"));
+
+  const hass = {
+    states: {
+      "camera.salon_net": { attributes: { friendly_name: "Salon" } },
+      "camera.jardin_net": { attributes: { friendly_name: "Jardin" } },
+      "camera.jardin_net_2": { attributes: { friendly_name: "Jardin Zoom" } },
+      "camera.trackmix_main": { attributes: { friendly_name: "TrackMix" } },
+      "camera.trackmix_tele": { attributes: { friendly_name: "TrackMix Tele" } },
+      "camera.nvr_front": { attributes: { friendly_name: "Front" } },
+      "camera.nvr_back": { attributes: { friendly_name: "Back" } },
+      "camera.no_hdd": { attributes: { friendly_name: "No HDD" } },
+    },
+    entities: {
+      "camera.salon_net": { entity_id: "camera.salon_net", platform: "reolink", device_id: "d_salon", translation_key: "main" },
+      "camera.jardin_net": { entity_id: "camera.jardin_net", platform: "reolink", device_id: "d_jardin", translation_key: "main_lens_0" },
+      "camera.jardin_net_2": { entity_id: "camera.jardin_net_2", platform: "reolink", device_id: "d_jardin", translation_key: "main_lens_1" },
+      "camera.trackmix_main": { entity_id: "camera.trackmix_main", platform: "reolink", device_id: "d_tm", translation_key: "main" },
+      "camera.trackmix_tele": { entity_id: "camera.trackmix_tele", platform: "reolink", device_id: "d_tm", translation_key: "telephoto_main" },
+      "camera.nvr_front": { entity_id: "camera.nvr_front", platform: "reolink", device_id: "d_nvr_front", translation_key: "main" },
+      "camera.nvr_back": { entity_id: "camera.nvr_back", platform: "reolink", device_id: "d_nvr_back", translation_key: "main" },
+      "camera.no_hdd": { entity_id: "camera.no_hdd", platform: "reolink", device_id: "d_no_hdd", translation_key: "main" },
+    },
+    devices: {
+      d_salon: { primary_config_entry: "E_SALON" },
+      d_jardin: { primary_config_entry: "E_DUAL" },
+      d_tm: { primary_config_entry: "E_TM" },
+      d_nvr_front: { primary_config_entry: "E_NVR" },
+      d_nvr_back: { primary_config_entry: "E_NVR" },
+      d_no_hdd: { primary_config_entry: "E_NO_HDD" },
+    },
+    callWS: async () => ({
+      children: [
+        { media_content_id: "media-source://reolink/CAM|E_SALON|0", thumbnail: "/api/camera_proxy/camera.salon_net" },
+        { media_content_id: "media-source://reolink/CAM|E_DUAL|0", thumbnail: "/api/camera_proxy/camera.jardin_net" },
+        { media_content_id: "media-source://reolink/CAM|E_DUAL|1", thumbnail: "/api/camera_proxy/camera.jardin_net_2" },
+        { media_content_id: "media-source://reolink/CAM|E_TM|0", thumbnail: "/api/camera_proxy/camera.trackmix_main" },
+        { media_content_id: "media-source://reolink/CAM|E_NVR|0", thumbnail: "/api/camera_proxy/camera.nvr_front" },
+        { media_content_id: "media-source://reolink/CAM|E_NVR|1", thumbnail: "/api/camera_proxy/camera.nvr_back" },
+      ],
+    }),
+  };
+  assert.equal(hcRecReolink(hass, "camera.salon_net").found, "reolink");
+  assert.equal(hcRecAuto(hass, "camera.salon_net").path, "media-source://reolink/CAM|E_SALON|0");
+
+  const cams = [
+    ["camera.salon_net", "Salon"],
+    ["camera.jardin_net", "Jardin"],
+    ["camera.jardin_net_2", "Jardin Zoom"],
+    ["camera.trackmix_main", "TrackMix"],
+    ["camera.trackmix_tele", "TrackMix Tele"],
+    ["camera.nvr_front", "Front"],
+    ["camera.nvr_back", "Back"],
+    ["camera.no_hdd", "No HDD"],
+  ].map(([key, name]) => ({ key, name, recordings: hcRecAuto(hass, key) }));
+  let told = 0;
+  assert.equal(hcRecSources(hass, cams, () => told++).length, 0, "not known yet");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(told, 1);
+  assert.deepEqual(
+    plain(hcRecSources(hass, cams, () => told++)).map((s) => [s.key, s.path]),
+    [
+      ["camera.salon_net", "media-source://reolink/CAM|E_SALON|0"],
+      ["camera.jardin_net", "media-source://reolink/CAM|E_DUAL|0"],
+      ["camera.jardin_net_2", "media-source://reolink/CAM|E_DUAL|1"],
+      ["camera.trackmix_main", "media-source://reolink/CAM|E_TM|0"],
+      ["camera.nvr_front", "media-source://reolink/CAM|E_NVR|0"],
+      ["camera.nvr_back", "media-source://reolink/CAM|E_NVR|1"],
+    ],
+  );
+
+  const tree = {
+    "media-source://reolink/CAM|E1|0": [
+      { title: "High resolution", media_content_id: "media-source://reolink/RES|E1|0|main", can_expand: true, can_play: false },
+      { title: "Low resolution", media_content_id: "media-source://reolink/RES|E1|0|sub", can_expand: true, can_play: false },
+      { title: "Telephoto low resolution", media_content_id: "media-source://reolink/RES|E1|0|autotrack_sub", can_expand: true, can_play: false },
+    ],
+    "media-source://reolink/RES|E1|0|sub": [
+      { title: "2026/12/23", media_content_id: "media-source://reolink/DAY|E1|0|sub|2026|12|23", can_expand: true, can_play: false },
+    ],
+    "media-source://reolink/DAY|E1|0|sub|2026|12|23": [
+      { title: "Person", media_content_id: "media-source://reolink/EVE|E1|0|sub|2026|12|23|PERSON", can_expand: true, can_play: false },
+      { title: "Motion", media_content_id: "media-source://reolink/EVE|E1|0|sub|2026|12|23|MOTION", can_expand: true, can_play: false },
+      {
+        title: "12:05:10 0:00:21 Person Motion",
+        media_content_id: "media-source://reolink/FILE|E1|0|sub|clip.mp4|20261223120510|20261223120531",
+        can_expand: false,
+        can_play: true,
+        media_class: "video",
+        thumbnail: "/api/reolink/thumbnail/E1/0/sub/20261223120515",
+      },
+    ],
+    "media-source://reolink/CAM|E2|0": [
+      { title: "High resolution", media_content_id: "media-source://reolink/RES|E2|0|main", can_expand: true, can_play: false },
+    ],
+    "media-source://reolink/RES|E2|0|main": [
+      { title: "2026/12/24", media_content_id: "media-source://reolink/DAY|E2|0|main|2026|12|24", can_expand: true, can_play: false },
+    ],
+    "media-source://reolink/RES|E1|0|main": [
+      { title: "2026/12/22", media_content_id: "media-source://reolink/DAY|E1|0|main|2026|12|22", can_expand: true, can_play: false },
+    ],
+  };
+  const asked = [];
+  const reoHass = { async callWS({ media_content_id: id }) { asked.push(id); return { children: tree[id] || [] }; } };
+  const days = await hcRecDays(reoHass, { path: "media-source://reolink/CAM|E1|0", dayFormat: "", fileFormat: "" });
+  assert.deepEqual([...days.map((d) => d.day)], ["2026-12-23"]);
+  assert.deepEqual(asked, ["media-source://reolink/CAM|E1|0", "media-source://reolink/RES|E1|0|sub"]);
+
+  asked.length = 0;
+  const clips = await hcRecClips(reoHass, { path: "media-source://reolink/CAM|E1|0", dayFormat: "", fileFormat: "" }, days[0]);
+  assert.deepEqual(asked, ["media-source://reolink/DAY|E1|0|sub|2026|12|23"], "EVE| folders skipped");
+  assert.deepEqual(plain(clips), [
+    {
+      id: "media-source://reolink/FILE|E1|0|sub|clip.mp4|20261223120510|20261223120531",
+      day: "2026-12-23",
+      start: hms(12, 5, 10),
+      end: hms(12, 5, 31),
+      image: null,
+      thumbnail: "/api/reolink/thumbnail/E1/0/sub/20261223120515",
+      triggers: ["person"],
+    },
+  ]);
+
+  assert.deepEqual(plain(hcRecTriggers("12:05:10 0:00:21 Dog Vehicle Intrusion Person Package Motion Timer")), ["alert", "person", "package", "vehicle", "animal"]);
+  assert.deepEqual(plain(hcRecTriggers("12:05:10 0:00:21 People Pets Packages Vehicles Visitors")), ["person", "package", "vehicle", "animal"]);
+  assert.deepEqual(plain(hcRecTriggers("08:00:00 0:05:00 Motion Timer")), []);
+  assert.deepEqual(plain(hcRecTriggers("10-15-00_10-16-02.mp4")), []);
+  assert.ok(HC_REC_TRIGGER_ICONS.person && HC_REC_TRIGGER_ICONS.alert);
+  assert.equal(hcRecAltQuality("media-source://reolink/FILE|E1|0|sub|a.mp4|1|2"), "media-source://reolink/FILE|E1|0|main|a.mp4|1|2");
+  assert.equal(hcRecAltQuality("media-source://reolink/FILE|E1|0|main|a.mp4|1|2"), "media-source://reolink/FILE|E1|0|sub|a.mp4|1|2");
+  assert.equal(hcRecAltQuality("media-source://reolink/FILE|E1|0|autotrack_sub|a.mp4|1|2"), "media-source://reolink/FILE|E1|0|autotrack_main|a.mp4|1|2");
+  assert.equal(hcRecAltQuality("media-source://reolink/FILE|E1|0|autotrack_main|a.mp4|1|2"), "media-source://reolink/FILE|E1|0|autotrack_sub|a.mp4|1|2");
+  assert.equal(hcRecAltQuality("media-source://tapo_cameras/ENTRY/2026-12-22/1"), null);
+
+  asked.length = 0;
+  const mainOnly = await hcRecDays(reoHass, { path: "media-source://reolink/CAM|E2|0", dayFormat: "", fileFormat: "" });
+  assert.deepEqual([...mainOnly.map((d) => d.day)], ["2026-12-24"]);
+  assert.deepEqual(asked, ["media-source://reolink/CAM|E2|0", "media-source://reolink/RES|E2|0|main"]);
+
+  asked.length = 0;
+  const explicit = await hcRecDays(reoHass, { path: "media-source://reolink/RES|E1|0|main", dayFormat: "", fileFormat: "" });
+  assert.deepEqual([...explicit.map((d) => d.day)], ["2026-12-22"]);
+  assert.deepEqual(asked, ["media-source://reolink/RES|E1|0|main"]);
 });
 
 test("Tapo Cameras: a recording is given to the player once copied, asked for again when cut on the way", async () => {
