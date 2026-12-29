@@ -1013,3 +1013,24 @@ test("a translation key that names no stream, or a snapshot's, shared on the dev
   };
   assert.equal(lib.hcCamera(hass, "camera.salon_net", 0).sd, "camera.salon_fluide");
 });
+
+test("Reolink storage discovery passes sensor to hcRecSources", () => {
+  const ent = (id, key) => ({ entity_id: id, device_id: "d", platform: "reolink", translation_key: key });
+  const hass = {
+    devices: { d: { name: "Door", primary_config_entry: "e1" } },
+    entities: {
+      "camera.door": ent("camera.door", "main"),
+      "sensor.door_sd_storage": ent("sensor.door_sd_storage", "sd_storage"),
+    },
+    states: {
+      "camera.door": { entity_id: "camera.door", state: "idle", attributes: {} },
+      "sensor.door_sd_storage": { entity_id: "sensor.door_sd_storage", state: "78", attributes: { unit_of_measurement: "%" } },
+    },
+  };
+  const cam = lib.hcCamera(hass, "camera.door", 0);
+  assert.equal(lib.hcStorage(hass, {}, "camera.door"), "sensor.door_sd_storage");
+  assert.equal(lib.hcStorage(hass, { storage: false }, "camera.door"), null);
+  assert.equal(cam.storage, "sensor.door_sd_storage");
+  const [src] = lib.hcRecSources(hass, [{ key: "door", name: "Door", storage: cam.storage, recordings: { path: "media-source://reolink/RES|e1|0|sub" } }], () => {});
+  assert.equal(src.storage, "sensor.door_sd_storage");
+});

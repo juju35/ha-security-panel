@@ -18,8 +18,8 @@ const HC_ALL_STYLE = `
   .all { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   @container (max-width: 640px) { .all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
   .cam { position: relative; aspect-ratio: 16 / 9; min-height: 0; border-radius: 10px; overflow: hidden; background: #14171c; cursor: pointer; }
-  .cam video { width: 100%; height: 100%; display: block; object-fit: cover; }
-  .cam:not(.on) video { visibility: hidden; }
+  .cam video, .cam ha-hls-player { width: 100%; height: 100%; display: block; object-fit: cover; --video-max-height: 100%; }
+  .cam:not(.on) :is(video, ha-hls-player) { visibility: hidden; }
   .cam .name, .cam .off { position: absolute; font-size: 12px; pointer-events: none; }
   .cam .name { left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: #fff; padding: 3px 10px; border-radius: 999px; background: rgba(14,16,20,.55); }
   .cam .off { inset: 0; display: grid; place-items: center; padding: 8px 8px 28px; text-align: center; color: rgba(255,255,255,.65); }
@@ -92,6 +92,12 @@ export class HcRecordingsAll extends HcRecordingsBase {
     cam.wait?.abort();
     cam.clip = null;
     this._note(cam);
+    if (cam.hlsEl) {
+      cam.hlsEl.remove();
+      cam.hlsEl = null;
+      cam.media = cam.video;
+      if (cam.video) cam.video.hidden = false;
+    }
     if (!cam.video?.getAttribute('src')) return;
     cam.video.pause();
     cam.video.removeAttribute('src');
@@ -195,10 +201,11 @@ export class HcRecordingsAll extends HcRecordingsBase {
     this._held = false;
     for (const c of this._cams.values()) {
       // Safari may say a video is not ready while it plays: one that moves is not late
-      const { currentTime: t, seeking } = c.video;
+      const v = c.media || c.video;
+      const { currentTime: t, seeking } = v;
       const moves = t !== c.last && !seeking;
       c.last = t;
-      const slow = c.clip && !c.failed && c.video.readyState < 3 && !c.video.ended && !moves;
+      const slow = c.clip && !c.failed && v.readyState < 3 && !v.ended && !moves;
       c.since = slow ? c.since || now : 0;
       if (slow && now - c.since < (c.copying ? HC_ALL_COPY_MS : HC_ALL_WAIT_MS)) this._held = true;
     }
@@ -244,8 +251,8 @@ export class HcRecordingsAll extends HcRecordingsBase {
         clip.length ??= cam.clip.length;
         cam.clip = clip;
       }
-      const v = cam.video;
-      const loaded = !!v.getAttribute('src');
+      const v = cam.media || cam.video;
+      const loaded = !!(cam.hlsEl || v.getAttribute('src'));
       // A copy keeps the camera busy: only asked for once it is to be played, not at each move of the cursor
       const wanted = clip && (this._playing || (this._loaded && !hcRecCopied(clip.id)));
       if (wanted && !loaded && !cam.asked && !cam.failed) this._fetch(cam, clip);
@@ -254,6 +261,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
       if (v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - want) > (this._playing ? HC_ALL_DRIFT * this._speed : 0.2)) v.currentTime = want;
       v.playbackRate = this._speed;
       v.muted = this._muted;
+      if (cam.hlsEl) cam.hlsEl.muted = this._muted;
       // The ones that are ready wait for the late one, which is left playing: paused, Safari would not load it
       if (!this._playing || this._unseen || (this._held && !cam.since)) v.pause();
       else if (v.paused && !v.ended) this._play(v);
@@ -276,13 +284,27 @@ export class HcRecordingsAll extends HcRecordingsBase {
     cam.el.classList.toggle('on', !!clip);
     cam.video.removeAttribute('poster');
     if (!clip) return;
-    if (clip.image) {
-      this._url(clip.image)
+    if (clip.image || clip.thumbnail) {
+      this._thumbUrl(clip)
         .then((url) => {
-          if (cam.clip === clip) cam.video.poster = url;
+          if (url && cam.clip === clip) cam.video.poster = url;
         })
         .catch(() => {});
     }
+  }
+
+  _bindCamVideo(cam, v) {
+    v.onloadedmetadata = () => {
+      if (!cam.clip) return;
+      if (Number.isFinite(v.duration)) cam.clip.length = v.duration;
+      this._sync();
+    };
+    v.onerror = () => {
+      if (!(cam.hlsEl || v.getAttribute('src'))) return;
+      this._urls.delete(cam.clip?.id);
+      cam.failed = true;
+      this._note(cam);
+    };
   }
 
   async _fetch(cam, clip) {
@@ -290,10 +312,31 @@ export class HcRecordingsAll extends HcRecordingsBase {
     Object.assign(cam, { asked: true, wait, copying: hcRecCopied(clip.id) });
     this._note(cam);
     try {
-      const url = await this._url(clip.id);
+      const { url, hls } = await this._resolve(clip.id);
       if (cam.copying && !wait.signal.aborted) await hcRecReady(url, wait.signal);
       if (wait.signal.aborted) return;
-      cam.video.src = url;
+      if (!hls || cam.video.canPlayType?.('application/vnd.apple.mpegurl')) cam.video.src = url;
+      else {
+        const mounted = await this._mountHls(cam.video, url, {
+          fit: 'cover',
+          muted: this._muted,
+          autoPlay: this._playing,
+          onFatal: (el) => {
+            if (cam.hlsEl !== el) return;
+            this._urls.delete(cam.clip?.id);
+            cam.failed = true;
+            this._note(cam);
+          },
+        });
+        if (wait.signal.aborted) {
+          mounted.el.remove();
+          cam.video.hidden = false;
+          return;
+        }
+        cam.hlsEl = mounted.el;
+        cam.media = mounted.video || cam.video;
+        if (mounted.video) this._bindCamVideo(cam, mounted.video);
+      }
     } catch (_e) {
       if (wait.signal.aborted) return;
       this._urls.delete(clip.id);
@@ -326,19 +369,9 @@ export class HcRecordingsAll extends HcRecordingsBase {
     for (const source of this._sources) {
       const el = [...this.shadowRoot.querySelectorAll('.cam')].find((n) => n.dataset.key === source.key);
       const video = el.querySelector('video');
-      const cam = { source, clips: [], el, video, clip: null, last: 0 };
+      const cam = { source, clips: [], el, video, media: video, hlsEl: null, clip: null, last: 0 };
       video.muted = true;
-      video.onloadedmetadata = () => {
-        if (!cam.clip) return;
-        if (Number.isFinite(video.duration)) cam.clip.length = video.duration;
-        this._sync();
-      };
-      video.onerror = () => {
-        if (!video.getAttribute('src')) return;
-        this._urls.delete(cam.clip?.id);
-        cam.failed = true;
-        this._note(cam);
-      };
+      this._bindCamVideo(cam, video);
       this._cams.set(source.key, cam);
     }
     this._q('.bar').onchange = (ev) => ev.target.localName === 'select' && this._goDay(ev.target.value);
