@@ -3,7 +3,7 @@
 // live, the other one a small still picture over it. Home Assistant 2026.12 gives each lens a child device; before, the
 // lenses share the camera's device and their entity ids tell them apart.
 import { hcT } from "./helpers.js";
-import { hcDeviceEntities, hcParentDevice, hcStreamRank } from "./entity-discovery.js";
+import { hcDeviceEntities, hcIsSnapshot, hcParentDevice, hcStreamRank } from "./entity-discovery.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera } from "./frigate.js";
 
 // Which lens a camera entity is: { group: the camera's device, n, kind: wide | tele | null, name }, null for an ordinary one
@@ -24,6 +24,8 @@ export function hcLensOf(hass, id) {
   }
   const own = /_lens_(\d+)(_|$)/.exec(id);
   if (own) return { group: device, n: Number(own[1]), kind: null, name: '' };
+  const tkLens = /_lens_(\d+)(_|$)/.exec(entry.translation_key || '');
+  if (tkLens) return { group: device, n: Number(tkLens[1]), kind: null, name: '' };
   // A telephoto camera beside the camera's own: Tapo Cameras (telephoto), Reolink's streams (telephoto_*, autotrack_* before)
   if (!['reolink', 'tapo_cameras'].includes(entry.platform)) return null;
   const tele = (e) => /^(telephoto|autotrack)(_|$)/.test(hass.entities[e]?.translation_key || '');
@@ -33,10 +35,10 @@ export function hcLensOf(hass, id) {
 
 // The camera entity of the other lens: of the same stream (Clear, Fluent) when it has it, else its most detailed one
 function hcOtherLens(hass, id, lens) {
-  const rank = hcStreamRank(id);
+  const rank = hcStreamRank(id, hass.entities?.[id]?.translation_key);
   const ids = Object.values(hass.entities)
-    .filter((e) => e.entity_id.startsWith('camera.') && !e.hidden && !e.entity_id.includes('snapshot') && hass.states?.[e.entity_id])
-    .map((e) => ({ id: e.entity_id, lens: hcLensOf(hass, e.entity_id), rank: hcStreamRank(e.entity_id) || 0 }))
+    .filter((e) => e.entity_id.startsWith('camera.') && !e.hidden && !hcIsSnapshot(e.entity_id, e.translation_key) && hass.states?.[e.entity_id])
+    .map((e) => ({ id: e.entity_id, lens: hcLensOf(hass, e.entity_id), rank: hcStreamRank(e.entity_id, e.translation_key) || 0 }))
     .filter((e) => e.lens?.group === lens.group && e.lens.n !== lens.n);
   const n = Math.min(...ids.map((e) => e.lens.n));
   return ids.filter((e) => e.lens.n === n).sort((a, b) => (b.rank === rank) - (a.rank === rank) || b.rank - a.rank)[0]?.id || null;

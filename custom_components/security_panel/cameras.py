@@ -49,7 +49,10 @@ STREAM_RANKS = {
     "balanced": 2, "medium": 2,
     "fluent": 1, "low": 1, "sub": 1, "substream": 1, "sd": 1,
 }  # fmt: skip
+# Translation keys also carry "ext" (Reolink balanced), kept out of STREAM_RANKS so "*_ext" ids stay apart
+STREAM_KEY_RANKS = {**STREAM_RANKS, "ext": 2}
 SNAPSHOT = "snapshot"
+SNAPSHOT_KEYS = ("snapshots_", "telephoto_snapshots_", "autotrack_snapshots_")
 # Detections shown as the camera's motion badge: by translation key when the integration gives them (Tapo Cameras:
 # motion and person, not vehicles or pets), else by device class
 MOTION_KEYS = ("motion", "person")
@@ -108,11 +111,13 @@ def discover(hass: HomeAssistant, without: Collection[str] = ()) -> list[dict[st
         elif cam["privacy"] is None and _supports_on_off(hass, eid):
             cam["privacy"] = eid  # turned off to hide it (Arlo, Netatmo)
         cam["_device"] = entry.device_id if entry else None
+        cam["_tkey"] = entry.translation_key if entry else None
         found.append(cam)
     found = _pair_streams(found)
     found = _pair_frigate(hass, entities, found)
     for cam in found:
         cam.pop("_device", None)
+        cam.pop("_tkey", None)
     return sorted(found, key=lambda cam: (cam["area"] is None, (cam["area"] or "").casefold(), cam["name"].casefold()))
 
 
@@ -121,11 +126,19 @@ def _supports_on_off(hass: HomeAssistant, entity_id: str) -> bool:
     return bool(state and int(state.attributes.get("supported_features") or 0) & CAMERA_ON_OFF)
 
 
-def stream_rank(entity_id: str) -> int | None:
-    """How detailed a stream camera is, from its entity id (3: main, 2: medium, 1: sub), None when it does not say.
+def _is_snapshot(entity_id: str, translation_key: str | None = None) -> bool:
+    return SNAPSHOT in entity_id or bool(translation_key and translation_key.startswith(SNAPSHOT_KEYS))
+
+
+def stream_rank(entity_id: str, translation_key: str | None = None) -> int | None:
+    """How detailed a stream camera is, from its translation key or entity id (3: main, 2: medium, 1: sub), else None.
 
     ONVIF profiles: the lower the profile number, the more detailed (profile 0 or 1 is the main stream).
     """
+    if translation_key:
+        tk_ranks = [STREAM_KEY_RANKS[w] for w in translation_key.split("_") if w in STREAM_KEY_RANKS]
+        if tk_ranks:
+            return max(tk_ranks)
     words = entity_id.split(".", 1)[-1].split("_")
     ranks = [STREAM_RANKS[w] for w in words if w in STREAM_RANKS]
     if ranks:
@@ -139,10 +152,14 @@ def stream_rank(entity_id: str) -> int | None:
     return None
 
 
-def stream_base(entity_id: str) -> str:
-    """A stream camera's entity id without its stream words: the streams of one camera share it (garden_clear and
-    garden_fluent: garden), the channels of an NVR do not (main_gate, back_low_wall), nor the lenses of a camera
-    (garden_clear_lens_0, garden_clear_lens_1)."""
+def stream_base(entity_id: str, translation_key: str | None = None) -> str:
+    """A stream camera's key without its stream words: the streams of one camera share it (garden_clear and
+    garden_fluent: garden; main_lens_0 and sub_lens_0: tk:lens_0), the channels of an NVR do not (main_gate,
+    back_low_wall), nor the lenses of a camera (garden_clear_lens_0, garden_clear_lens_1)."""
+    if translation_key:
+        tk_words = translation_key.split("_")
+        if any(w in STREAM_KEY_RANKS for w in tk_words):
+            return "tk:" + "_".join(w for w in tk_words if w not in STREAM_KEY_RANKS)
     words = entity_id.split(".", 1)[-1].split("_")
     kept = [
         w
@@ -162,20 +179,20 @@ def _pair_streams(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for cams in by_device.values():
         if len(cams) < 2:
             continue
-        streams = [c for c in cams if SNAPSHOT not in c["camera"]]
+        streams = [c for c in cams if not _is_snapshot(c["camera"], c.get("_tkey"))]
         if streams and len(streams) < len(cams):
-            drop.update(c["camera"] for c in cams if SNAPSHOT in c["camera"])
-        ranked = [(rank, c) for c in streams if (rank := stream_rank(c["camera"])) is not None]
+            drop.update(c["camera"] for c in cams if _is_snapshot(c["camera"], c.get("_tkey")))
+        ranked = [(rank, c) for c in streams if (rank := stream_rank(c["camera"], c.get("_tkey"))) is not None]
         if len(ranked) != len(streams):
             continue  # streams the ids do not tell apart
         # Cameras of their own (an NVR's channels, the lenses of a camera) share no name
         by_base: dict[str, list[tuple[int, dict[str, Any]]]] = {}
         for rank, cam in ranked:
-            by_base.setdefault(stream_base(cam["camera"]), []).append((rank, cam))
+            by_base.setdefault(stream_base(cam["camera"], cam.get("_tkey")), []).append((rank, cam))
         for same in by_base.values():
             same.sort(key=lambda rc: -rc[0])
             best, lightest = same[0][1], same[-1][1]
-            if same[0][0] == same[-1][0]:
+            if same[0][0] == same[-1][0] or len({r for r, _ in same}) != len(same):
                 continue
             if not best["sd"]:
                 best["sd"] = lightest["camera"]

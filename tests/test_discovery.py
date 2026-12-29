@@ -267,3 +267,42 @@ async def test_a_lens_takes_the_controls_and_the_area_of_its_camera(hass: HomeAs
     monkeypatch.setattr(dr.DeviceEntry, "parent_device_id", parent, raising=False)
     [cam] = async_inventory(hass, {})["cameras"]
     assert (cam["area"], cam["privacy"]) == ("Garden", "switch.gate_privacy_mode")
+
+
+async def test_reolink_localized_streams_paired_by_translation_key(hass: HomeAssistant, add):
+    """French Reolink E1 Zoom: Net / Fluide / Équilibré / Instantanés paired via translation_key."""
+    for object_id, key in (
+        ("salon_net", "main"),
+        ("salon_fluide", "sub"),
+        ("salon_equilibre", "ext"),
+        ("salon_instantanes_net", "snapshots_main"),
+    ):
+        add(f"camera.{object_id}", "idle", device="Salon", platform="reolink", translation_key=key)
+    [cam] = async_inventory(hass, {})["cameras"]
+    assert (cam["camera"], cam["sd"]) == ("camera.salon_net", "camera.salon_fluide")
+
+
+async def test_reolink_localized_dual_lens_streams_stay_apart(hass: HomeAssistant, add):
+    """French Reolink TrackFlex: both lenses on one device carry lens_0 / lens_1 in translation_key."""
+    for object_id, key in (
+        ("jardin_net", "main_lens_0"),
+        ("jardin_fluide", "sub_lens_0"),
+        ("jardin_net_2", "main_lens_1"),
+        ("jardin_fluide_2", "sub_lens_1"),
+        ("jardin_instantanes_net", "snapshots_main_lens_0"),
+    ):
+        add(f"camera.{object_id}", "idle", device="Jardin", platform="reolink", translation_key=key)
+    assert {cam["camera"]: cam["sd"] for cam in async_inventory(hass, {})["cameras"]} == {
+        "camera.jardin_net": "camera.jardin_fluide",
+        "camera.jardin_net_2": "camera.jardin_fluide_2",
+    }
+
+
+async def test_entity_id_ext_without_translation_key_is_not_a_stream_rank(hass: HomeAssistant, add):
+    """French 'ext' (extérieur) in an entity_id must not be mistaken for Reolink's balanced 'ext' stream."""
+    add("camera.nvr_jardin_ext", "idle", device="NVR", platform="synology_dsm")
+    add("camera.nvr_salon_main", "idle", device="NVR", platform="synology_dsm")
+    assert sorted(cam["camera"] for cam in async_inventory(hass, {})["cameras"]) == [
+        "camera.nvr_jardin_ext",
+        "camera.nvr_salon_main",
+    ]

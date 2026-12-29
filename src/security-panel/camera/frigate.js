@@ -143,7 +143,7 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
     quality: quality,
     power: cam.power || null,
     // Its detection notifications switch: a bell badge, which never hides the camera
-    notify: cam.notify || null,
+    notify: cam.notify === false ? null : cam.notify || hcSibling(hass, ctl, 'switch', '_push_notifications') || null,
     ptz: hcPtz(hass, cam, ctl, frigate ? asked : null),
     lens: hcLens(hass, cam, ctl, frigate ? asked : null),
     // A preset select of the camera's device (Reolink: select.*_ptz_preset, Tapo: Cameras Control's

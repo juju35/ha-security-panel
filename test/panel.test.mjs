@@ -933,3 +933,61 @@ test("a dual lens camera counts as one: named after the camera, both its lenses 
   assert.equal(el._walls.all.cameras.length, 4);
   assert.doesNotMatch(body("settings"), /garden_telephoto/, "one place on the overview, one memory card");
 });
+
+test("Reolink FR: localized streams, dual-lens, auto_tracking, cry, push_notifications and private camera not offline", async () => {
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const reg = {
+    "camera.salon_net": ["salon", "main"],
+    "camera.salon_fluide": ["salon", "sub"],
+    "camera.salon_equilibre": ["salon", "ext"],
+    "camera.salon_instantanes_net": ["salon", "snapshots_main"],
+    "switch.salon_suivi_automatique": ["salon", "auto_tracking"],
+    "binary_sensor.salon_pleurs_de_bebe": ["salon", "cry"],
+    "switch.salon_notifications_push": ["salon", "push_notifications"],
+    "switch.salon_mode_prive": ["salon", "privacy_mode"],
+    "camera.jardin_net": ["jardin", "main_lens_0"],
+    "camera.jardin_fluide": ["jardin", "sub_lens_0"],
+    "camera.jardin_net_2": ["jardin", "main_lens_1"],
+    "camera.jardin_fluide_2": ["jardin", "sub_lens_1"],
+    "camera.jardin_instantanes_net": ["jardin", "snapshots_main_lens_0"],
+    "light.jardin_projecteur": ["jardin", "floodlight"],
+    "siren.jardin_sirene": ["jardin", "siren"],
+    "switch.jardin_suivi_automatique": ["jardin", "auto_tracking"],
+    "switch.jardin_notifications_push": ["jardin", "push_notifications"],
+  };
+  const hass = {
+    devices: { salon: { name: "Salon" }, jardin: { name: "Jardin" } },
+    entities: Object.fromEntries(Object.entries(reg).map(([id, [device_id, translation_key]]) => [id, { entity_id: id, device_id, platform: "reolink", translation_key }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "idle", attributes: { supported_features: 2 } }])),
+  };
+  const salon = lib.hcCamera(hass, "camera.salon_net", 0);
+  assert.equal(salon.sd, "camera.salon_fluide");
+  assert.equal(salon.track, "switch.salon_suivi_automatique");
+  assert.deepEqual(plain(salon.sound), ["binary_sensor.salon_pleurs_de_bebe"]);
+  assert.equal(lib.hcSoundKind(hass, "binary_sensor.salon_pleurs_de_bebe"), "baby_cry");
+  assert.equal(salon.notify, "switch.salon_notifications_push");
+  assert.equal(lib.hcCamera(hass, { camera: "camera.salon_net", notify: false }, 0).notify, null);
+  assert.equal(lib.hcStreamRank("camera.jardin_ext"), null);
+  assert.equal(lib.hcStreamRank("camera.salon_equilibre", "ext"), 2);
+
+  const l0 = lib.hcCamera(hass, "camera.jardin_net", 0);
+  const l1 = lib.hcCamera(hass, "camera.jardin_net_2", 1);
+  assert.equal(l0.sd, "camera.jardin_fluide");
+  assert.equal(l1.sd, "camera.jardin_fluide_2");
+  const [paired, ...rest] = lib.hcPairLenses(hass, [l1, l0]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(plain(paired.lenses.map((c) => c.camera)), ["camera.jardin_net", "camera.jardin_net_2"]);
+  assert.equal(paired.light, "light.jardin_projecteur");
+  assert.equal(paired.notify, "switch.jardin_notifications_push");
+
+  // Reolink marks camera entities unavailable while privacy_mode is on: do not count it as offline
+  const st = {
+    ...states,
+    "camera.garden": { ...states["camera.garden"], state: "unavailable" },
+    "switch.garden_privacy": { ...states["switch.garden_privacy"], state: "on" },
+  };
+  const p = await panel({ st });
+  assert.equal(p.el._model().cameras.find((c) => c.camera === "camera.garden").private, true);
+  assert.doesNotMatch(p.body("overview"), /1 offline/);
+  assert.match(p.body("overview"), /All online/);
+});

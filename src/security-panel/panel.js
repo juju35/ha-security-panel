@@ -457,7 +457,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
     const pairs = hcPairLenses(this._hass, cameras.map((c, i) => hcCamera(this._hass, secCameraEntry(c), i)));
     return pairs.map((cam) => {
       const [first, second] = (cam.lenses || [cam]).map((lens) => own.get(lens.asked));
-      return second ? { ...first, name: cam.name, online: first.online || second.online, second } : first;
+      return second ? { ...first, name: cam.name, online: first.online || second.online, private: first.private || second.private, second } : first;
     });
   }
 
@@ -668,7 +668,7 @@ export class SecurityPanel extends SecOverviewTab(SecActivityTab(SecAlarmTab(Sec
         return this._tile({ tone: warn ? "warn" : "ok", icon: n && k !== "locks" ? secKindIcon(k, true) : ic, name: `${this._t(`k_${k}`)} · ${list.length}`, text, end: n || off ? "" : secIcon("mdi:check"), act: "sensors", arg: k === "locks" ? "locks" : "openings" });
       });
     if (model.cameras.length) {
-      const off = model.cameras.filter((c) => !c.online).length;
+      const off = model.cameras.filter((c) => !c.online && !c.private).length;
       families.push(this._tile({ tone: off ? "warn" : "ok", icon: "mdi:cctv", name: `${this._t("cameras")} · ${model.cameras.length}`, text: off ? this._t("n_offline", { n: off }) : this._t("all_online"), end: off ? "" : secIcon("mdi:check"), act: "tab", arg: "cameras" }));
     }
     return families;

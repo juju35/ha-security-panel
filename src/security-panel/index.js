@@ -48,6 +48,8 @@ export { secSceneSvg } from "./scene.js";
 export { hcDuration, hcFetchEvents, hcLabelGroup, hcLabelName } from "./camera/events.js";
 export { HcTileIdle } from "./camera/idle.js";
 export { hcCamera, hcFrigateConf } from "./camera/frigate.js";
+export { hcSoundKind, hcStreamRank } from "./camera/entity-discovery.js";
+export { hcPairLenses } from "./camera/dual-lens.js";
 export { hcWallColumns } from "./camera/helpers.js";
 export { hcRecNext, hcRecOn } from "./camera/recordings-all.js";
 export { hcRecAt, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecPath, hcRecReady, hcRecSources, hcRecTapo, hcRecTimes } from "./camera/recordings-source.js";
