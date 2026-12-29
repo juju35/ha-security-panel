@@ -30,7 +30,7 @@ export const SecActivityTab = (Base) =>
         if (doors.has(entity) || !this._hass.states[entity]) continue;
         const lines = rows.filter((e) => e.entity === entity);
         const st = this._placeOf(entity, this._hass.states[entity].state);
-        const rings = entity.startsWith("event.");
+        const rings = entity.startsWith("event.") || item.kind === "doorbell";
         const before = this._placeOf(entity, this._before?.[entity]);
         // Nothing in the logbook: as it is now, but only since when that is known
         const since = before === st ? start : Math.max(start, Date.parse(this._hass.states[entity].last_changed) || now);
@@ -149,12 +149,13 @@ export const SecActivityTab = (Base) =>
       // Over a day, in hours: "4 days" would round too much
       const time = (ms) => (ms < 24 * SEC_HOUR ? secDuration(this._lang, ms) : new Intl.NumberFormat(this._lang, { style: "unit", unit: "hour", maximumFractionDigits: 0 }).format(ms / SEC_HOUR));
       const has = (id) => [...this._sources.keys()].some((k) => k.startsWith(id));
+      const hasDoorbell = [...this._sources.entries()].some(([k, { item }]) => k.startsWith("event.") || item.kind === "doorbell");
       const list = [
         [n.openings, this._t("f_openings")],
         ...(n.longest?.ms >= 60000 ? [[time(n.longest.ms), `${this._t("tl_longest")} · ${n.longest.name}`]] : []),
         ...(n.armed === null ? [] : [[time(n.armed), this._t("tl_armed")]]),
         ...(has("person.") ? [[n.home, this._t("tl_arrivals")]] : []),
-        ...(has("event.") ? [[n.rang, this._t("doorbells")]] : []),
+        ...(hasDoorbell ? [[n.rang, this._t("doorbells")]] : []),
       ];
       return `<div class="c"><div class="h">${this._e("tl_sum")}</div><div class="nums">${list.map(([v, k]) => `<div><b>${secEsc(v)}</b><span>${secEsc(k)}</span></div>`).join("")}</div></div>`;
     }

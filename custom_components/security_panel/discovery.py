@@ -138,6 +138,9 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     # A garage door opener with its own contact: the cover says as much, and closes it
     motorised = {device_id for item in openings if (device_id := home.device_id(item["entity"]))}
     cameras = [c for c in discover(hass, home.excluded_integrations) if not home.left_out(c["camera"])]
+    for cam in cameras:
+        if battery := home.battery(cam["camera"]) or (cam.get("controls_from") and home.battery(cam["controls_from"])):
+            cam["battery"] = battery
     filmed = {device_id for cam in cameras if (device_id := home.device_id(cam["camera"]))}
     detectors = []
     for state in states("binary_sensor"):
@@ -156,13 +159,22 @@ def async_inventory(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, A
     locks = [home.item(state) for state in states("lock")]
     alarms = _sorted(home.item(state) for state in states("alarm_control_panel"))
     alarms.sort(key=lambda a: a["entity"] != options.get(CONF_ALARM))
+    event_doorbells = [home.item(s) for s in states("event") if home.device_class(s) == "doorbell"]
+    doorbell_devices = {d for item in event_doorbells if (d := home.device_id(item["entity"]))}
+    visitor_doorbells = [
+        home.item(s, "doorbell")
+        for s in states("binary_sensor")
+        if (entry := home.entities.async_get(s.entity_id))
+        and entry.translation_key == "visitor"
+        and home.device_id(s.entity_id) not in doorbell_devices
+    ]
     return {
         "alarms": alarms,
         "locks": _sorted(locks),
         "openings": _sorted(openings),
         "detectors": _sorted(detectors),
         "cameras": cameras,
-        "doorbells": _sorted(home.item(s) for s in states("event") if home.device_class(s) == "doorbell"),
+        "doorbells": _sorted(event_doorbells + visitor_doorbells),
         "people": sorted((home.item(s) for s in states("person")), key=lambda p: p["name"].casefold()),
     }
 

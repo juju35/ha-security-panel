@@ -11,7 +11,7 @@ const secDomain = (entity) => entity.split(".")[0];
 /** What a state is on the timeline: { cls, zone? }; null when there is nothing to draw (closed, disarmed, away). */
 export const secSpanOf = (entity, item, state) => {
   const domain = secDomain(entity);
-  if (!state || state === "unavailable" || state === "unknown" || domain === "event") return null;
+  if (!state || state === "unavailable" || state === "unknown" || domain === "event" || item.kind === "doorbell") return null;
   if (domain === "alarm_control_panel") return state === "triggered" ? { cls: "bad" } : state.startsWith("armed") ? { cls: "vio" } : null;
   if (domain === "person") return state === "home" ? { cls: "ok" } : state === "not_home" ? null : { cls: "info", zone: state };
   if (domain === "lock") return ["unlocked", "open", "jammed"].includes(state) ? { cls: "warn" } : null;
@@ -132,7 +132,7 @@ export const secSummary = (rows, lanes) => {
 
 /** The state of each entity when a period starts, from the recorder; nothing where it cannot be read. */
 export const secFetchBefore = async (hass, sources, start) => {
-  const ids = [...sources.keys()].filter((id) => hass.states?.[id] && !id.startsWith("event."));
+  const ids = [...sources.keys()].filter((id) => hass.states?.[id] && !id.startsWith("event.") && sources.get(id)?.item?.kind !== "doorbell");
   if (!ids.length) return {};
   try {
     const res = await hass.callWS({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(start + 1000).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true });

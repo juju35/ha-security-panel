@@ -248,6 +248,28 @@ async def test_streams_of_one_device(hass: HomeAssistant, add):
     assert (cam["camera"], cam["sd"]) == ("camera.yard_clear", "camera.yard_fluent")
 
 
+async def test_reolink_doorbell_and_battery_camera(hass: HomeAssistant, add):
+    add("camera.doorbell", "idle", device="Doorbell", platform="reolink")
+    add("binary_sensor.doorbell_visitor", "off", device="Doorbell", platform="reolink", translation_key="visitor")
+    add("camera.event_bell", "idle", device="EventBell")
+    add("event.event_bell", "unknown", device="EventBell", device_class="doorbell")
+    add("binary_sensor.event_bell_visitor", "off", device="EventBell", translation_key="visitor")
+    add("camera.argus", "unavailable", device="Argus", platform="reolink")
+    add("sensor.argus_battery", "18", device="Argus", platform="reolink", device_class="battery")
+    add("binary_sensor.argus_sleep", "on", device="Argus", platform="reolink", translation_key="sleep")
+    found = async_inventory(hass, {})
+    assert [(d["entity"], d.get("kind")) for d in found["doorbells"]] == [
+        ("binary_sensor.doorbell_visitor", "doorbell"),
+        ("event.event_bell", None),
+    ]
+    argus = next(c for c in found["cameras"] if c["camera"] == "camera.argus")
+    assert argus["battery"] == "sensor.argus_battery"
+    assert argus["sleep"] == "binary_sensor.argus_sleep"
+    doorbell = next(c for c in found["cameras"] if c["camera"] == "camera.doorbell")
+    assert "battery" not in doorbell
+    assert "sleep" not in doorbell
+
+
 async def test_the_lenses_of_a_camera_stay_apart_each_with_its_streams(hass: HomeAssistant, add):
     """Both lenses of a dual lens camera on one device: the stream of one is not the SD stream of the other."""
     for lens in (0, 1):
@@ -322,3 +344,28 @@ def test_streams_of_one_device_with_equal_ranks_or_shared_keys():
         "camera.gate_main": "camera.gate_sub",
         "camera.yard_main": "camera.yard_sub",
     }
+
+
+async def test_reolink_guard_button_and_frigate_battery_sleep_fallback(hass: HomeAssistant, add):
+    """Guard return button (localized) and battery/sleep inherited from Frigate's controls_from native camera."""
+    add("camera.gate", "idle", device="Gate", platform="reolink", translation_key="main")
+    add("button.gate_ptz_gauche", "unknown", device="Gate", platform="reolink", translation_key="ptz_left")
+    add("button.gate_arret_ptz", "unknown", device="Gate", platform="reolink", translation_key="ptz_stop")
+    add("button.gate_retour_veille", "unknown", device="Gate", platform="reolink", translation_key="guard_go_to")
+    add("switch.gate_patrouille_ptz", "off", device="Gate", platform="reolink", translation_key="ptz_patrol")
+    add("camera.argus", "unavailable", device="Argus", area="Garden", platform="reolink")
+    add("sensor.argus_battery", "14", device="Argus", platform="reolink", device_class="battery")
+    add("binary_sensor.argus_sleep", "on", device="Argus", platform="reolink", translation_key="sleep")
+    add("camera.argus_frigate", "idle", device="ArgusFrigate", area="Garden", platform="frigate")
+    found = async_inventory(hass, {})["cameras"]
+    gate = next(c for c in found if c["camera"] == "camera.gate")
+    assert gate["ptz"] == {
+        "left": "button.gate_ptz_gauche",
+        "stop": "button.gate_arret_ptz",
+        "guard": "button.gate_retour_veille",
+        "patrol": "switch.gate_patrouille_ptz",
+    }
+    frigate = next(c for c in found if c["camera"] == "camera.argus_frigate")
+    assert frigate["controls_from"] == "camera.argus"
+    assert frigate["battery"] == "sensor.argus_battery"
+    assert frigate["sleep"] == "binary_sensor.argus_sleep"

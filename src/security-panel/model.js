@@ -86,7 +86,11 @@ export const secModel = (inv, states) => {
   // The native camera of a Frigate one (controls_from) plays while Frigate is unavailable; a private camera (Reolink) turns unavailable on purpose
   const films = (id) => !!states?.[id] && states[id].state !== "unavailable";
   const hidden = (c) => !!(c.privacy && (c.privacy.startsWith("camera.") ? states?.[c.privacy]?.state === "off" : states?.[c.privacy]?.state === "on"));
-  const cameras = (inv?.cameras || []).map((c) => ({ ...c, st: states?.[c.camera], online: films(c.camera) || films(c.controls_from), private: hidden(c) }));
+  const cameras = (inv?.cameras || []).map((c) => {
+    const online = films(c.camera) || films(c.controls_from);
+    const asleep = !online && !!c.sleep && states?.[c.sleep]?.state === "on";
+    return { ...c, st: states?.[c.camera], online, private: hidden(c), asleep };
+  });
   const people = (inv?.people || []).map((p) => ({ ...p, st: states?.[p.entity] })).filter((p) => p.st);
   const locks = secFineLocks(inv, alarm, read(inv?.locks, secLock), people);
   const fine = locks.filter((l) => l.fine).sort(secByOpen);
