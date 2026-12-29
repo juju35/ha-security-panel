@@ -1004,3 +1004,12 @@ test("two cameras of one device with the same translation keys: each keeps its o
   assert.equal(lib.hcCamera(hass, "camera.gate_main", 0).sd, "camera.gate_sub");
   assert.equal(lib.hcCamera(hass, "camera.yard_main", 0).sd, "camera.yard_sub");
 });
+
+test("a translation key that names no stream, or a snapshot's, shared on the device: the streams are still paired", () => {
+  const reg = { "camera.salon_net": "main", "camera.salon_fluide": "sub", "camera.salon_a": "snapshots_main", "camera.salon_b": "snapshots_main", "camera.salon_c": "camera", "camera.salon_d": "camera" };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, translation_key]) => [id, { entity_id: id, device_id: "salon", translation_key }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "idle", attributes: {} }])),
+  };
+  assert.equal(lib.hcCamera(hass, "camera.salon_net", 0).sd, "camera.salon_fluide");
+});

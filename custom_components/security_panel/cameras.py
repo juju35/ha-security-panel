@@ -183,7 +183,7 @@ def _pair_streams(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if streams and len(streams) < len(cams):
             drop.update(c["camera"] for c in cams if _is_snapshot(c["camera"], c.get("_tkey")))
         # A key two of them share (the cameras of an NVR on one device) tells nothing: their entity ids do
-        keys = [c["_tkey"] for c in streams if c.get("_tkey")]
+        keys = [k for c in streams if (k := c.get("_tkey")) and any(w in STREAM_KEY_RANKS for w in k.split("_"))]
         shared = len(set(keys)) < len(keys)
         keyed = [(None if shared else c.get("_tkey"), c) for c in streams]
         ranked = [(rank, key, c) for key, c in keyed if (rank := stream_rank(c["camera"], key)) is not None]
