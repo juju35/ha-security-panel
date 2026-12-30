@@ -5,7 +5,7 @@
 import { hcGoFull } from "./zoom.js";
 import { hcEsc, hcWallColumns } from "./helpers.js";
 import { HC_REC_DAY, HC_REC_SPEEDS, HC_REC_STYLE, HcRecordingsBase, hcRecToday } from "./recordings.js";
-import { hcRecClips, hcRecCopied, hcRecDays, hcRecReady } from "./recordings-source.js";
+import { hcRecClips, hcRecCopied, hcRecDays, hcRecNative, hcRecRate } from "./recordings-source.js";
 
 const HC_ALL_TICK_MS = 250;
 const HC_ALL_WAIT_MS = 8000; // how long the clock waits for a video that loads
@@ -248,6 +248,8 @@ export class HcRecordingsAll extends HcRecordingsBase {
         clip.length ??= cam.clip.length;
         cam.clip = clip;
       }
+      // Not copied that far yet: asked for again from there
+      if (clip && cam.live && this._beyond(cam, this._at - clip.start)) this._put(cam, clip);
       const v = cam.media || cam.video;
       const loaded = !!(cam.hlsEl || v.getAttribute('src'));
       // A copy keeps the camera busy: only asked for once it is to be played, not at each move of the cursor
@@ -256,7 +258,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
       if (!clip || !loaded) continue;
       const want = Math.min(this._at - clip.start, Number.isFinite(v.duration) ? v.duration : Infinity);
       if (v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - want) > (this._playing ? HC_ALL_DRIFT * this._speed : 0.2)) v.currentTime = want;
-      v.playbackRate = this._speed;
+      hcRecRate(v, this._speed);
       v.muted = this._muted;
       if (cam.hlsEl) cam.hlsEl.muted = this._muted;
       // The ones that are ready wait for the late one, which is left playing: paused, Safari would not load it
@@ -277,7 +279,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
 
   _put(cam, clip) {
     this._drop(cam);
-    Object.assign(cam, { clip, failed: false, asked: false, copying: false, since: 0, last: 0 });
+    Object.assign(cam, { clip, failed: false, asked: false, copying: false, live: false, whole: false, since: 0, last: 0 });
     cam.el.classList.toggle('on', !!clip);
     cam.video.removeAttribute('poster');
     if (!clip) return;
@@ -293,15 +295,31 @@ export class HcRecordingsAll extends HcRecordingsBase {
   _bindCamVideo(cam, v) {
     v.onloadedmetadata = () => {
       if (!cam.clip) return;
-      if (Number.isFinite(v.duration)) cam.clip.length = v.duration;
+      if (Number.isFinite(v.duration) && !cam.live) cam.clip.length = v.duration;
       this._sync();
     };
     v.onerror = () => {
-      if (!(cam.hlsEl || v.getAttribute('src'))) return;
+      if (!(cam.hlsEl || v.getAttribute('src')) || this._loadWhole(cam)) return;
       this._urls.delete(cam.clip?.id);
       cam.failed = true;
       this._note(cam);
     };
+  }
+
+  // A moment the copy being played has not reached
+  _beyond(cam, offset) {
+    const { seekable } = cam.media || cam.video;
+    return !!seekable?.length && offset > seekable.end(seekable.length - 1) + 1;
+  }
+
+  // A recording being copied that can't be played on the way: once it is whole
+  _loadWhole(cam) {
+    if (!cam.live) return false;
+    const { clip } = cam;
+    this._put(cam, clip);
+    cam.whole = true;
+    this._sync();
+    return true;
   }
 
   async _fetch(cam, clip) {
@@ -309,17 +327,18 @@ export class HcRecordingsAll extends HcRecordingsBase {
     Object.assign(cam, { asked: true, wait, copying: hcRecCopied(clip.id) });
     this._note(cam);
     try {
-      const { url, hls } = await this._resolve(clip.id);
-      if (cam.copying && !wait.signal.aborted) await hcRecReady(url, wait.signal);
+      const { url, hls, live } = await this._playable(clip.id, Math.max(0, this._at - clip.start), wait.signal, cam.whole);
       if (wait.signal.aborted) return;
-      if (!hls || cam.video.canPlayType?.('application/vnd.apple.mpegurl')) cam.video.src = url;
+      cam.live = !!live;
+      if (hcRecNative(cam.video, hls, live)) cam.video.src = url;
       else {
         const mounted = await this._mountHls(cam.video, url, {
           fit: 'cover',
           muted: this._muted,
           autoPlay: this._playing,
+          live,
           onFatal: (el) => {
-            if (cam.hlsEl !== el) return;
+            if (cam.hlsEl !== el || this._loadWhole(cam)) return;
             this._urls.delete(cam.clip?.id);
             cam.failed = true;
             this._note(cam);

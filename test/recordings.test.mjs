@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lib } from "./load.mjs";
 
-const { HC_REC_TRIGGER_ICONS, hcRecAltQuality, hcRecTriggers, hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecReolink, hcRecAuto, hcRecIsHls, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcRecOn, hcRecNext, hcRecCopied, hcRecReady } = lib;
+const { HC_REC_TRIGGER_ICONS, hcRecAltQuality, hcRecTriggers, hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecReolink, hcRecAuto, hcRecIsHls, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcRecOn, hcRecNext, hcRecCopied, hcRecLive, hcRecReach, hcRecNative, hcRecLiveId, hcRecReady } = lib;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hms = (h, m, s = 0) => h * 3600 + m * 60 + s;
 
@@ -300,4 +300,42 @@ test("every button the player updates is in its controls", () => {
   assert.ok(asked.includes("prev") && asked.includes("next"));
   const drawn = src.split("\n").filter((l) => l.includes('class="ctl"') || l.includes("btn('")).join("\n");
   assert.deepEqual([...new Set(asked)].filter((act) => !drawn.includes(`btn('${act}'`) && !drawn.includes(`data-act="${act}"`)), []);
+});
+
+test("Tapo Cameras: a recording being copied is played once its playlist has the moment asked for", async () => {
+  assert.equal(hcRecLiveId("media-source://tapo_cameras/E/2026-12-22/1-2"), "media-source://tapo_cameras/E/2026-12-22/1-2.m3u8");
+  const part = "#EXTM3U\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXTINF:2.0,\n0.m4s\n#EXTINF:4.5,\n1.m4s\n";
+  assert.equal(hcRecReach(part), 6.5);
+  assert.equal(hcRecReach(`${part}#EXT-X-ENDLIST\n`), Infinity);
+
+  const real = globalThis.fetch;
+  const { signal } = new AbortController();
+  let asked = 0;
+  const answers = (...list) => {
+    asked = 0;
+    globalThis.fetch = async () => {
+      const [status, text = ""] = list[Math.min(asked++, list.length - 1)];
+      return { ok: status === 200, status, text: async () => text };
+    };
+  };
+  try {
+    answers([200, part]);
+    await hcRecLive("/r.m3u8", 0, signal);
+    assert.equal(asked, 1);
+    // The camera is slow to answer, then not that far yet
+    answers([504], [200, part], [200, `${part}#EXTINF:20,\n2.m4s\n`]);
+    await hcRecLive("/r.m3u8", 20, signal);
+    assert.equal(asked, 3);
+    answers([404]);
+    await assert.rejects(hcRecLive("/r.m3u8", 0, signal), /404/);
+  } finally {
+    globalThis.fetch = real;
+  }
+
+  const chrome = { canPlayType: () => "maybe" };
+  assert.ok(hcRecNative(chrome, false, false), "a file");
+  assert.ok(hcRecNative(chrome, true, false), "a whole playlist");
+  assert.ok(!hcRecNative(chrome, true, true), "Chrome can't seek in one that grows");
+  assert.ok(hcRecNative({ ...chrome, webkitSetPresentationMode() {} }, true, true), "Safari can");
+  assert.ok(!hcRecNative({ canPlayType: () => "" }, true, false));
 });

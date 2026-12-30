@@ -52,7 +52,7 @@ export { hcAutoReply, hcBattery, hcBatteryState, hcDayNight, hcDetect, hcDetectK
 export { hcPairLenses } from "./camera/dual-lens.js";
 export { hcWallColumns } from "./camera/helpers.js";
 export { hcRecNext, hcRecOn } from "./camera/recordings-all.js";
-export { HC_REC_TRIGGER_ICONS, hcRecAltQuality, hcRecAt, hcRecAuto, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecIsHls, hcRecPath, hcRecReady, hcRecReolink, hcRecSources, hcRecTapo, hcRecTimes, hcRecTriggers } from "./camera/recordings-source.js";
+export { HC_REC_TRIGGER_ICONS, hcRecAltQuality, hcRecAt, hcRecAuto, hcRecClips, hcRecConf, hcRecCopied, hcRecDayOf, hcRecDays, hcRecIsHls, hcRecLive, hcRecLiveId, hcRecNative, hcRecPath, hcRecReach, hcRecReady, hcRecReolink, hcRecSources, hcRecTapo, hcRecTimes, hcRecTriggers } from "./camera/recordings-source.js";
 export { HcTileZoom } from "./camera/zoom.js";
 export { secAlarmNew, secAutomation, secAutomationSave, secBlocks, secGroupSave, secModesSave, secMqttSave, secSensorRows, secSensorSave, secUserSave } from "./alarm.js";
 export { secLights, secMove, secPlaces, secRoomKind } from "./places.js";

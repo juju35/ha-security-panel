@@ -205,7 +205,7 @@ The **Recordings** view shows a camera's recordings from Home Assistant's media:
 
 **All cameras** plays them together: a picture per camera, one clock and one play button, and a line per camera over the day. A tap on a line goes to that moment; only the cameras that filmed then play, without their sound until you ask for it, and a moment nobody filmed is skipped. A tap on a picture opens that camera alone at the same moment.
 
-- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played: count 25 s or so for 1:40. Played again, it starts at once
+- With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played, and plays while it is copied with ha-tapo 1.8.0 or newer; before, it starts once it is whole: count 25 s or so for 1:40. Played again, it starts at once
 - With **Reolink**, there is nothing to set either: the recordings of its SD card, Home Hub or NVR play as a stream (HLS), in SD until you ask for HD, with a filter by what was detected (person, vehicle, animal, package, alert) and how full the storage is; they have no download button
 - With anything else that writes its recordings in Home Assistant's media, give each camera its folder in the **Settings** tab: `/media/front_door`, or a `media-source://…` address of the media browser
 
