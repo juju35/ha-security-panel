@@ -28,7 +28,9 @@ export const HC_REC_STYLE = `
   .chip { font-size: 13px; padding: 4px 11px; border-radius: 14px; display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--divider-color); --mdc-icon-size: 15px; }
   .chip.on { background: color-mix(in srgb, var(--a) 16%, transparent); border-color: transparent; color: var(--a); }
   .chip.favs { margin-left: auto; }
-  .stor { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; height: 28px; border-radius: 14px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.12)); --mdc-icon-size: 15px; }
+  .kinds { display: inline-flex; flex-wrap: wrap; gap: 6px; } .kinds.own { flex-basis: 100%; }
+  .stor[hidden] { display: none; }
+  .stor:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; height: 28px; border-radius: 14px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.12)); --mdc-icon-size: 15px; }
   .stage { border-radius: 12px; overflow: hidden; background: #0d0f12; color: #fff; display: flex; flex-direction: column; }
   .screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; touch-action: pan-y; }
   .screen.zoomed { touch-action: none; cursor: grab; }
@@ -93,7 +95,7 @@ export class HcRecordingsBase extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-    this.shadowRoot.addEventListener('keydown', (ev) => this._key(ev));
+    this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
     this._urls = new Map();
     this._sources = [];
     this._speed = 1;
@@ -264,6 +266,7 @@ export class HcRecordings extends HcRecordingsBase {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._start();
+    else if (this._frame) this._drawStorage();
   }
   get hass() {
     return this._hass;
@@ -628,9 +631,9 @@ export class HcRecordings extends HcRecordingsBase {
     const t = (k) => hcEsc(this._t(k));
     const btn = (act, icon, key, extra = '') => `<button data-act="${act}" title="${t(key)}" aria-label="${t(key)}"${extra}><ha-icon icon="${icon}"></ha-icon></button>`;
     this.shadowRoot.innerHTML = `<style>${HC_REC_STYLE}</style><div class="bar"></div>
-      <div class="stage"><div class="screen"><video playsinline preload="metadata"></video><div class="when"></div><div class="hint"></div><button class="big" data-act="play" title="${t('rec_play')}" aria-label="${t('rec_play')}"><ha-icon icon="mdi:play"></ha-icon></button></div>
+      <div class="stage" tabindex="0"><div class="screen"><video playsinline preload="metadata"></video><div class="when"></div><div class="hint"></div><button class="big" data-act="play" title="${t('rec_play')}" aria-label="${t('rec_play')}"><ha-icon icon="mdi:play"></ha-icon></button></div>
       <div class="seek"><span class="pos"></span><input type="range" min="0" max="1" step="0.1" value="0" aria-label="${t('rec_position')}"><span class="len"></span></div>
-      <div class="ctl">${btn('play', 'mdi:play', 'rec_play')}${btn('sound', 'mdi:volume-high', 'rec_sound')}<button data-act="speed" title="${t('rec_speed')}"></button><button data-act="recq" hidden></button><button data-act="zoom" title="${t('rec_zoom')}"></button><span class="gap"></span>
+      <div class="ctl">${btn('prev', 'mdi:skip-previous', 'rec_prev')}${btn('play', 'mdi:play', 'rec_play')}${btn('next', 'mdi:skip-next', 'rec_next')}${btn('sound', 'mdi:volume-high', 'rec_sound')}<button data-act="speed" title="${t('rec_speed')}"></button><button data-act="recq" hidden></button><button data-act="zoom" title="${t('rec_zoom')}"></button><span class="gap"></span>
       ${btn('fav', 'mdi:star-outline', 'rec_fav')}${btn('shot', 'mdi:camera-outline', 'rec_picture')}<a class="dl" title="${t('rec_download')}" aria-label="${t('rec_download')}"><ha-icon icon="mdi:download"></ha-icon></a>${btn('full', 'mdi:fullscreen', 'rec_fullscreen')}<button data-act="live" title="${t('rec_live')}" aria-label="${t('rec_live')}"><ha-icon icon="mdi:cctv"></ha-icon><span class="lbl">${t('rec_live')}</span></button></div></div>
       <div class="day" role="presentation"></div><div class="hours"></div><div class="strip"></div>`;
     this._video = this._q('video');
@@ -688,13 +691,9 @@ export class HcRecordings extends HcRecordingsBase {
       ? `<button class="chip${!this._trig ? ' on' : ''}" data-act="trig" data-trig="" aria-pressed="${!this._trig}">${t('f_all')}</button>` +
         trigKinds.map((k) => `<button class="chip${this._trig === k ? ' on' : ''}" data-act="trig" data-trig="${k}" aria-pressed="${this._trig === k}"><ha-icon icon="${HC_REC_TRIGGER_ICONS[k]}"></ha-icon>${hcEsc(trigLabel(k))}</button>`).join('')
       : '';
-    const storSt = this._source()?.storage ? this._hass?.states?.[this._source().storage] : null;
-    const storVal = storSt ? Number.parseFloat(storSt.state) : Number.NaN;
-    const storUnit = storSt?.attributes?.unit_of_measurement || '%';
-    const storLabel = storSt?.attributes?.friendly_name || 'Storage';
-    const storPill = Number.isFinite(storVal)
-      ? `<span class="stor" title="${hcEsc(`${storLabel}: ${Math.round(storVal)}${storUnit}`)}" aria-label="${hcEsc(`${storLabel}: ${Math.round(storVal)}${storUnit}`)}"><ha-icon icon="mdi:micro-sd"></ha-icon>${Math.round(storVal)}${hcEsc(storUnit)}</span>`
-      : '';
+    // On a row of their own under the cameras
+    const own = this._sources.length > 1;
+    const kinds = trigChips ? `<span class="kinds${own ? ' own' : ''}">${trigChips}</span>` : '';
     this._set(
       '.bar',
       this._dayBar(
@@ -702,10 +701,12 @@ export class HcRecordings extends HcRecordingsBase {
         this._day,
       ) +
         (this._sources.length > 1 ? `<button class="chip" data-act="all" aria-pressed="false">${t('tl_all_cameras')}</button>` + this._sources.map((s) => `<button class="chip${s.key === this._key ? ' on' : ''}" data-act="cam" data-key="${hcEsc(s.key)}" aria-pressed="${s.key === this._key}">${hcEsc(s.title)}</button>`).join('') : '') +
-        trigChips +
-        storPill +
-        (this._favs.length || this._favsOn ? `<button class="chip favs${this._favsOn ? ' on' : ''}" data-act="favs" aria-pressed="${!!this._favsOn}"><ha-icon icon="mdi:star"></ha-icon>${t('rec_favs')}</button>` : ''),
+        (own ? '' : kinds) +
+        '<span class="stor" hidden></span>' +
+        (this._favs.length || this._favsOn ? `<button class="chip favs${this._favsOn ? ' on' : ''}" data-act="favs" aria-pressed="${!!this._favsOn}"><ha-icon icon="mdi:star"></ha-icon>${t('rec_favs')}</button>` : '') +
+        (own ? kinds : ''),
     );
+    this._drawStorage();
     const list = this._list();
     const none = !this._clip && !list.length;
     this._q('.stage').hidden = none;
@@ -770,6 +771,23 @@ export class HcRecordings extends HcRecordingsBase {
     } catch (_e) {
       // no picture: the play icon stays
     }
+  }
+
+  // How full the camera's card is; the only thing here that follows the states of Home Assistant
+  _drawStorage() {
+    const el = this._q('.stor');
+    const id = this._source()?.storage;
+    const st = id ? this._hass?.states?.[id] : null;
+    if (!el || (st === this._stored && el.textContent)) return;
+    this._stored = st;
+    const value = Number.parseFloat(st?.state);
+    el.hidden = !Number.isFinite(value);
+    if (el.hidden) return;
+    const text = `${Math.round(value)}${st.attributes?.unit_of_measurement || '%'}`;
+    if (el.textContent === text) return;
+    el.innerHTML = `<ha-icon icon="mdi:micro-sd"></ha-icon>${hcEsc(text)}`;
+    el.title = `${this._t('rec_storage')}: ${text}`;
+    el.setAttribute('aria-label', el.title);
   }
 
   _drawPlayer() {
@@ -883,6 +901,8 @@ export class HcRecordings extends HcRecordingsBase {
         const idx = list.findIndex((x) => x.id === this._clip?.id);
         const to = list[idx + (el.dataset.act === 'next' ? 1 : -1)];
         if (to) this._show(to);
+        // The last one: its button is off, the keyboard stays with the player
+        if (el.disabled) this._q('.stage').focus({ preventScroll: true });
         break;
       }
       case 'trig': {
@@ -943,14 +963,16 @@ export class HcRecordings extends HcRecordingsBase {
     }
   }
 
-  _key(ev) {
+  // Not `_key`, the camera chosen
+  _onKey(ev) {
     const target = ev.composedPath()[0];
     const tag = target?.localName || '';
-    if (/^(select|input|textarea)$/.test(tag) || !this._clip) return;
+    // A shortcut of the browser (Ctrl+F…) is not ours
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(select|input|textarea)$/.test(tag) || !this._clip) return;
     if (ev.key === ' ' && !/^(button|a)$/.test(tag)) this._click({ composedPath: () => [{ dataset: { act: 'play' } }] });
     else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-      const v = this._video;
-      const loaded = !!v?.getAttribute('src');
+      const v = this._media();
+      const loaded = this._loaded();
       const delta = ev.key === 'ArrowLeft' ? -10 : 10;
       const cur = loaded ? v.currentTime || 0 : this._from || 0;
       const next = Math.max(0, Math.min(this._length() || Infinity, cur + delta));

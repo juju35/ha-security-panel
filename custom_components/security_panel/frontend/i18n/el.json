@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Ροή SD",
   "frigate_sd_hint": "Ροή go2rtc του Frigate για SD· {camera} είναι το όνομα της κάμερας",
-  "cam_frigate_down": "Το Frigate δεν είναι διαθέσιμο"
+  "cam_frigate_down": "Το Frigate δεν είναι διαθέσιμο",
+  "rec_prev": "Προηγούμενη εγγραφή",
+  "rec_next": "Επόμενη εγγραφή",
+  "rec_storage": "Χώρος σε χρήση",
+  "cam_settings": "Ρυθμίσεις κάμερας",
+  "cam_day_night": "Ημέρα και νύχτα",
+  "cam_lamp_mode": "Προβολέας",
+  "cam_auto_reply": "Αυτόματη απάντηση",
+  "cam_chime": "Ήχος κουδουνιού",
+  "cam_reply": "Γρήγορη απάντηση",
+  "cam_asleep": "Σε αναστολή",
+  "cam_charging": "Φορτίζει",
+  "cam_wifi": "Αδύναμο Wi-Fi",
+  "cam_pre_siren": "Πρώτα προειδοποίηση",
+  "cam_ptz_guard": "Επιστροφή στη θέση φύλαξης",
+  "cam_ptz_patrol": "Περιπολία",
+  "cam_private": "Ιδιωτικό",
+  "tl_guarded": "Όσο ο συναγερμός ήταν ενεργός ή δεν ήταν κανείς στο σπίτι"
 }

@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD plūsma",
   "frigate_sd_hint": "Frigate go2rtc plūsma SD; {camera} ir kameras nosaukums",
-  "cam_frigate_down": "Frigate nav pieejams"
+  "cam_frigate_down": "Frigate nav pieejams",
+  "rec_prev": "Iepriekšējais ieraksts",
+  "rec_next": "Nākamais ieraksts",
+  "rec_storage": "Aizņemtā krātuve",
+  "cam_settings": "Kameras iestatījumi",
+  "cam_day_night": "Diena un nakts",
+  "cam_lamp_mode": "Prožektors",
+  "cam_auto_reply": "Automātiskā atbilde",
+  "cam_chime": "Durvju zvana skaņa",
+  "cam_reply": "Ātrā atbilde",
+  "cam_asleep": "Miega režīmā",
+  "cam_charging": "Uzlādējas",
+  "cam_wifi": "Vājš Wi-Fi",
+  "cam_pre_siren": "Vispirms brīdināt",
+  "cam_ptz_guard": "Atpakaļ sardzes pozīcijā",
+  "cam_ptz_patrol": "Patruļa",
+  "cam_private": "Privāti",
+  "tl_guarded": "Kamēr signalizācija bija ieslēgta vai neviena nebija mājās"
 }

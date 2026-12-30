@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD tok",
   "frigate_sd_hint": "go2rtc tok iz Frigate za SD; {camera} je naziv kamere",
-  "cam_frigate_down": "Frigate nedostupan"
+  "cam_frigate_down": "Frigate nedostupan",
+  "rec_prev": "Prethodni snimak",
+  "rec_next": "Sledeći snimak",
+  "rec_storage": "Zauzet prostor",
+  "cam_settings": "Podešavanja kamere",
+  "cam_day_night": "Dan i noć",
+  "cam_lamp_mode": "Reflektor",
+  "cam_auto_reply": "Automatski odgovor",
+  "cam_chime": "Zvuk zvona",
+  "cam_reply": "Brzi odgovor",
+  "cam_asleep": "U mirovanju",
+  "cam_charging": "Puni se",
+  "cam_wifi": "Slab Wi-Fi",
+  "cam_pre_siren": "Prvo upozori",
+  "cam_ptz_guard": "Nazad na stražarsku poziciju",
+  "cam_ptz_patrol": "Patrola",
+  "cam_private": "Privatno",
+  "tl_guarded": "Dok je alarm bio uključen ili nikog nije bilo kod kuće"
 }

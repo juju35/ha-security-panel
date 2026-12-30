@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD-stream",
   "frigate_sd_hint": "go2rtc-stream van Frigate voor SD; {camera} is de cameranaam",
-  "cam_frigate_down": "Frigate niet beschikbaar"
+  "cam_frigate_down": "Frigate niet beschikbaar",
+  "rec_prev": "Vorige opname",
+  "rec_next": "Volgende opname",
+  "rec_storage": "Gebruikte opslag",
+  "cam_settings": "Camera-instellingen",
+  "cam_day_night": "Dag en nacht",
+  "cam_lamp_mode": "Schijnwerper",
+  "cam_auto_reply": "Automatisch antwoord",
+  "cam_chime": "Deurbelgeluid",
+  "cam_reply": "Snel antwoord",
+  "cam_asleep": "In slaapstand",
+  "cam_charging": "Wordt opgeladen",
+  "cam_wifi": "Zwakke wifi",
+  "cam_pre_siren": "Eerst waarschuwen",
+  "cam_ptz_guard": "Terug naar de bewakingspositie",
+  "cam_ptz_patrol": "Patrouille",
+  "cam_private": "Privé",
+  "tl_guarded": "Terwijl het alarm aanstond of niemand thuis was"
 }

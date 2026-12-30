@@ -369,6 +369,9 @@ export const SecSensorsTab = (Base) =>
       else if (act === "s-reset") {
         this._sFilter = "all";
         this._sQuery = "";
+        // Safari leaves the focus in the search box, which is then not drawn again
+        const search = this.shadowRoot.querySelector("input[data-search=tab]");
+        if (search) search.value = "";
       }
       else if (act === "s-retry") this._alarm.load(this._hass);
       else if (act === "s-by") {

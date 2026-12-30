@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD-ström",
   "frigate_sd_hint": "Frigates go2rtc-ström för SD; {camera} är kamerans namn",
-  "cam_frigate_down": "Frigate inte tillgänglig"
+  "cam_frigate_down": "Frigate inte tillgänglig",
+  "rec_prev": "Föregående inspelning",
+  "rec_next": "Nästa inspelning",
+  "rec_storage": "Använt lagringsutrymme",
+  "cam_settings": "Kamerainställningar",
+  "cam_day_night": "Dag och natt",
+  "cam_lamp_mode": "Strålkastare",
+  "cam_auto_reply": "Automatiskt svar",
+  "cam_chime": "Dörrklockans ljud",
+  "cam_reply": "Snabbsvar",
+  "cam_asleep": "I viloläge",
+  "cam_charging": "Laddar",
+  "cam_wifi": "Svagt wifi",
+  "cam_pre_siren": "Varna först",
+  "cam_ptz_guard": "Tillbaka till vaktpositionen",
+  "cam_ptz_patrol": "Patrull",
+  "cam_private": "Privat",
+  "tl_guarded": "Medan larmet var på eller ingen var hemma"
 }

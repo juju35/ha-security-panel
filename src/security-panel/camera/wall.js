@@ -1242,7 +1242,7 @@ export class SecurityCameraWall extends HTMLElement {
     stream.addEventListener('hc-player', () => this._renderTools(tile));
     tile._idle = new HcTileIdle(tile, {
       after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
-      busy: () => tile.classList.contains('asking') || !!tile._lensDrag || tile._talk.held || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+      busy: () => ['asking', 'set-open'].some((k) => tile.classList.contains(k)) || !!tile._lensDrag || tile._talk.held || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1275,14 +1275,12 @@ export class SecurityCameraWall extends HTMLElement {
       this._renderKind(tile);
     });
     tile.addEventListener('load', () => this._renderKind(tile));
+    // Fullscreen: a horizontal swipe of one finger, or of the mouse, goes to the next camera
     let sw = null;
     const openEl = tile.querySelector('.open');
     openEl.addEventListener('pointerdown', (ev) => {
-      if (!this._fullscreen(tile) || tile._zoom.k !== 1 || ev.button > 0) {
-        sw = null;
-        return;
-      }
-      sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      const one = ev.isPrimary && !(ev.button > 0) && this._fullscreen(tile) && tile._zoom.k === 1;
+      sw = one ? { x: ev.clientX, y: ev.clientY, id: ev.pointerId } : null;
     });
     openEl.addEventListener('pointerup', (ev) => {
       if (!sw || ev.pointerId !== sw.id) return;
@@ -1293,6 +1291,8 @@ export class SecurityCameraWall extends HTMLElement {
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) {
         clearTimeout(tile._tap);
         tile._tap = null;
+        // A mouse sends a click after it, which is no tap on either camera
+        this._swiped = ev.timeStamp;
         this._stepFullscreen(tile, dx < 0 ? 1 : -1);
       }
     });
@@ -1465,12 +1465,19 @@ export class SecurityCameraWall extends HTMLElement {
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
     const replies = cam.reply ? this._hass?.states?.[cam.reply]?.attributes?.options || [] : [];
-    const dnOpts = full && cam.dayNight ? this._hass?.states?.[cam.dayNight]?.attributes?.options || [] : [];
-    const flmOpts = full && cam.floodlightMode ? this._hass?.states?.[cam.floodlightMode]?.attributes?.options || [] : [];
-    const arOpts = full && cam.autoReply ? this._hass?.states?.[cam.autoReply]?.attributes?.options || [] : [];
+    // The camera's settings, in fullscreen only: behind one button
+    const fullSels = full
+      ? [
+          ['dnsl', cam.dayNight, 'day_night'],
+          ['flmsl', cam.floodlightMode, 'lamp_mode'],
+          ['arsl', cam.autoReply, 'auto_reply'],
+        ]
+          .map(([cls, id, key]) => [cls, id, key, id ? this._options(id) : []])
+          .filter(([, , , opts]) => opts.length)
+      : [];
     const chime = full && cam.chime ? cam.chime : null;
     const talk = tile._stream.canTalk;
-    const sig = JSON.stringify([talk, cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.mrec, cam.light, cam.track, cam.siren, cam.preset, presets, cam.reply, replies, cam.dayNight, dnOpts, cam.floodlightMode, flmOpts, cam.autoReply, arOpts, chime, !!(cam.sd || cam.sdStream || cam.quality)]);
+    const sig = JSON.stringify([talk, cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.mrec, cam.light, cam.track, cam.siren, cam.preset, presets, cam.reply, replies, fullSels, chime, !!(cam.sd || cam.sdStream || cam.quality)]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
     this._renderFullQuality(tile, full);
@@ -1485,6 +1492,7 @@ export class SecurityCameraWall extends HTMLElement {
     if (tile._audio) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
     if (hcPipSupported()) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
     if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
+    if (fullSels.length || chime) tools += btn('cset', 'data-action="cset" aria-expanded="false"', 'mdi:tune-variant', this._t('settings'));
     if (full) tools += btn('full', 'data-action="fullscreen"', 'mdi:fullscreen-exit', this._t('exit_fullscreen'));
     else tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
     tile.querySelector('.tools').innerHTML = tools;
@@ -1507,7 +1515,7 @@ export class SecurityCameraWall extends HTMLElement {
               'move guard',
               `data-action="guard" data-entity="${hcEsc(cam.ptz.guard)}"`,
               'mdi:home-outline',
-              this._hass?.states?.[cam.ptz.guard]?.attributes?.friendly_name || this._t('ptz'),
+              this._t('ptz_guard'),
             )
           : '')
       : '';
@@ -1522,7 +1530,7 @@ export class SecurityCameraWall extends HTMLElement {
     // auto tracking and its alarm
     const switches = [...cam.switches, ['mrec', cam.mrec], ['light', cam.light], ['track', cam.track], ['patrol', cam.ptz?.patrol], ['siren', cam.siren]].filter(([, e]) => e);
     const hasReply = !presets.length && replies.length > 0;
-    const rlabel = hasReply ? this._hass?.states?.[cam.reply]?.attributes?.friendly_name || 'Quick reply' : '';
+    const rlabel = hasReply ? this._t('reply') : '';
     const icon = (action, entity) =>
       action === 'light' ? HC_LIGHT_ICONS[hcLightKind(this._hass, entity)] : HC_SWITCH_ICONS[action];
     frs.innerHTML =
@@ -1569,26 +1577,24 @@ export class SecurityCameraWall extends HTMLElement {
     }
     tile.classList.toggle('has-ptz', !!cam.ptz);
     tile.classList.toggle('has-lens', !!cam.lens);
-    const fullSels = [
-      ['dnsl', cam.dayNight, dnOpts],
-      ['flmsl', cam.floodlightMode, flmOpts],
-      ['arsl', cam.autoReply, arOpts],
-    ].filter(([, id, opts]) => id && opts.length);
     let fbar = tile.querySelector('.fullbar');
     if (fullSels.length || chime) {
       if (!fbar) {
         fbar = document.createElement('div');
         fbar.className = 'fullbar';
+        fbar.setAttribute('role', 'group');
         tile.querySelector('.pad').before(fbar);
       }
+      fbar.setAttribute('aria-label', this._t('settings'));
       fbar.innerHTML =
         fullSels
-          .map(([cls, id, opts]) => {
-            const name = this._hass?.states?.[id]?.attributes?.friendly_name || '';
-            return `<select class="${cls}" data-select="${hcEsc(id)}" aria-label="${hcEsc(name)}" title="${hcEsc(name)}">${opts.map((o) => `<option value="${hcEsc(o)}">${hcEsc(o)}</option>`).join('')}</select>`;
-          })
-          .join('') + (chime ? btn('chime', `data-action="chime" data-entity="${hcEsc(chime)}"`, 'mdi:bell-ring-outline', '') : '');
-    } else fbar?.remove();
+          .map(([cls, id, key, opts]) => `<label><span>${hcEsc(this._t(key))}</span><select class="${cls}" data-select="${hcEsc(id)}">${opts.map(([o, text]) => `<option value="${hcEsc(o)}">${hcEsc(text)}</option>`).join('')}</select></label>`)
+          .join('') + (chime ? `<div class="row"><span>${hcEsc(this._t('chime'))}</span>${btn('chime', `data-action="chime" data-entity="${hcEsc(chime)}"`, 'mdi:bell-ring-outline', '')}</div>` : '');
+    } else {
+      fbar?.remove();
+      tile.classList.remove('set-open');
+    }
+    tile.querySelector('.btn.cset')?.setAttribute('aria-expanded', String(tile.classList.contains('set-open')));
     if (!cam.ptz && !cam.lens) tile.classList.remove('ptz-open');
     this._soundIcon(tile);
     this._syncPtz(tile);
@@ -1607,14 +1613,9 @@ export class SecurityCameraWall extends HTMLElement {
       tile.classList.toggle('off', !ok);
       if (!ok) {
         const cam = tile._cam;
-        const privacyOn = !!cam?.privacy && (cam.privacy.startsWith('camera.') ? this._state(cam.privacy) === 'off' : this._state(cam.privacy) === 'on');
-        const sleepOn = !privacyOn && !!cam?.sleep && this._state(cam.sleep) === 'on';
-        const naIcon = privacyOn ? 'mdi:eye-off-outline' : sleepOn ? 'mdi:sleep' : 'mdi:cctv-off';
-        const naText = privacyOn
-          ? 'Private'
-          : sleepOn
-            ? this._hass?.states?.[cam.sleep]?.attributes?.friendly_name || 'Sleep'
-            : this._t(cam?.down ? 'frigate_down' : 'unavailable');
+        const sleepOn = !!cam?.sleep && this._state(cam.sleep) === 'on';
+        const naIcon = sleepOn ? 'mdi:sleep' : 'mdi:cctv-off';
+        const naText = this._t(sleepOn ? 'asleep' : cam?.down ? 'frigate_down' : 'unavailable');
         const naI = tile.querySelector('.na ha-icon');
         const naS = tile.querySelector('.na span');
         if (naI && naI.getAttribute('icon') !== naIcon) naI.setAttribute('icon', naIcon);
@@ -1670,11 +1671,11 @@ export class SecurityCameraWall extends HTMLElement {
       if (show) {
         const text = Number.isFinite(pct) ? `${Math.round(pct)}%` : '';
         const icon = chg ? 'mdi:battery-charging' : 'mdi:battery-alert-variant-outline';
-        const label = chg
-          ? this._hass?.states?.[cam.batteryState]?.attributes?.friendly_name || 'Charging'
-          : this._hass?.states?.[cam.battery]?.attributes?.friendly_name || text;
-        const html = `<ha-icon icon="${icon}"></ha-icon>${hcEsc(text)}`;
-        if (bat.innerHTML !== html) bat.innerHTML = html;
+        const label = chg ? this._t('charging') : this._hass?.states?.[cam.battery]?.attributes?.friendly_name || text;
+        if (bat._drawn !== icon + text) {
+          bat._drawn = icon + text;
+          bat.innerHTML = `<ha-icon icon="${icon}"></ha-icon>${hcEsc(text)}`;
+        }
         const aria = text ? `${label}: ${text}` : label;
         if (bat.title !== label || bat.getAttribute('aria-label') !== aria) {
           bat.title = label;
@@ -1687,7 +1688,7 @@ export class SecurityCameraWall extends HTMLElement {
       const asleep = !!cam?.sleep && this._state(cam.sleep) === 'on';
       if (slp.hidden !== !asleep) slp.hidden = !asleep;
       if (asleep) {
-        const label = this._hass?.states?.[cam.sleep]?.attributes?.friendly_name || 'Sleep';
+        const label = this._t('asleep');
         if (slp.title !== label) {
           slp.title = label;
           slp.setAttribute('aria-label', label);
@@ -1702,8 +1703,7 @@ export class SecurityCameraWall extends HTMLElement {
       const weak = Number.isFinite(val) && (unit.toLowerCase() === 'dbm' || val < 0 ? val <= -80 : unit === '%' ? val <= 20 : val <= 1);
       if (wif.hidden !== !weak) wif.hidden = !weak;
       if (weak) {
-        const name = st?.attributes?.friendly_name || 'Wi-Fi';
-        const label = `${name}: ${Math.round(val)}${unit ? ` ${unit}` : ''}`;
+        const label = `${this._t('wifi')}: ${Math.round(val)}${unit ? ` ${unit}` : ''}`;
         if (wif.title !== label) {
           wif.title = label;
           wif.setAttribute('aria-label', label);
@@ -2058,7 +2058,7 @@ export class SecurityCameraWall extends HTMLElement {
     tile._zoom.reset();
     this._keepAwake(on || this._wallFull());
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
-    tile.classList.remove('ptz-open', 'reply-open');
+    tile.classList.remove('ptz-open', 'reply-open', 'set-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
     tile._stream.aspectRatio = on ? undefined : hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
@@ -2204,11 +2204,12 @@ export class SecurityCameraWall extends HTMLElement {
     ask.setAttribute('role', 'alertdialog');
     const text = this._t('siren_ask', { c: tile._cam?.name || '' });
     ask.setAttribute('aria-label', text);
+    ask.classList.toggle('pre', !!tile._cam?.preSiren);
     const pre = tile._cam?.preSiren;
     const preOk = !!pre && !['unavailable', undefined].includes(this._state(pre));
     const b = (action, label, target = entity) =>
       `<span class="sbtn ${action}" data-action="${action}" data-entity="${hcEsc(target)}" role="button" tabindex="0">${hcEsc(label)}</span>`;
-    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${preOk ? b('siren_pre', this._hass?.states?.[pre]?.attributes?.friendly_name || 'Pre-siren', pre) : ''}${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
+    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${preOk ? b('siren_pre', this._t('pre_siren'), pre) : ''}${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
     tile.append(ask);
     ask.querySelector('.siren_no').focus({ preventScroll: true });
     tile._sirenTimer = setTimeout(() => this._sirenAsk(tile, null), HC_SIREN_ASK_MS);
@@ -2239,7 +2240,7 @@ export class SecurityCameraWall extends HTMLElement {
           if (on) {
             const attrs = this._hass?.states?.[b.dataset.entity]?.attributes || {};
             const k = Number(attrs.color_temp_kelvin);
-            const color = Number.isFinite(k) && k >= 5000 ? '#e3f2fd' : Number.isFinite(k) && k >= 3800 ? '#fff8e1' : '#ffd54f';
+            const color = Number.isFinite(k) && k >= 5000 ? '#9fd4ff' : Number.isFinite(k) && k >= 3800 ? '#ffeaa8' : '#ffd54f';
             const br = Number(attrs.brightness);
             const opacity = Number.isFinite(br) && br > 0 ? (0.55 + (Math.min(255, br) / 255) * 0.45).toFixed(2) : '';
             if (icon._lc !== color) {
@@ -2267,7 +2268,7 @@ export class SecurityCameraWall extends HTMLElement {
       if (b.classList.contains('dis') !== !usable) b.classList.toggle('dis', !usable);
       const label =
         action === 'patrol' || action === 'chime'
-          ? this._hass?.states?.[b.dataset.entity]?.attributes?.friendly_name || (action === 'chime' ? 'Chime' : this._t('ptz'))
+          ? this._t(action === 'chime' ? 'chime' : 'ptz_patrol')
           : this._t(`${action === 'light' ? hcLightKind(this._hass, b.dataset.entity) : HC_SWITCH_WORDS[action]}_${on ? 'on' : 'off'}`);
       if (b.title !== label || b.getAttribute('aria-pressed') !== String(on)) {
         b.title = label;
@@ -2275,6 +2276,16 @@ export class SecurityCameraWall extends HTMLElement {
         b.setAttribute('aria-pressed', String(on));
       }
     }
+    // How many buttons the smallest tiles keep (the lit ones), and how many the small ones leave out: the name's place
+    const own = [...tile.querySelectorAll('.frs .btn:not(.talk)')];
+    const counts = { '--frs-on': own.filter((b) => !b.matches('.off, .patrol, .reply')).length, '--frs-less': own.filter((b) => b.matches('.mrec.off, .patrol.off')).length };
+    for (const [k, v] of Object.entries(counts)) if (tile.style.getPropertyValue(k) !== String(v)) tile.style.setProperty(k, String(v));
+  }
+
+  // The choices of a select of Home Assistant, [value, text]: in the user's words when it has them
+  _options(id) {
+    const st = this._hass?.states?.[id];
+    return (st?.attributes?.options || []).map((o) => [o, this._hass.formatEntityState?.(st, o) || o]);
   }
 
   _flashSent(btn) {
@@ -2306,7 +2317,9 @@ export class SecurityCameraWall extends HTMLElement {
     const idx = tiles.indexOf(tile);
     if (idx < 0) return;
     const next = tiles[(idx + dir + tiles.length) % tiles.length];
-    if (!next || next === tile) return;
+    // Where the page was goes with the fullscreen: put back once out of the last camera, not between two of them
+    next._back = tile._back;
+    tile._back = null;
     if (tile.classList.contains('pseudo')) {
       this._setPseudo(tile, false);
       this._setPseudo(next, true);
@@ -2488,6 +2501,10 @@ export class SecurityCameraWall extends HTMLElement {
 
   _onClick(ev) {
     const path = ev.composedPath();
+    if (this._swiped && ev.detail && ev.timeStamp - this._swiped < 100) {
+      this._swiped = 0;
+      return;
+    }
     // The preset list is a native select: its clicks are its own
     if (path.some((n) => n.localName === 'select')) return;
     if (path.some((n) => n.dataset?.wall !== undefined)) {
@@ -2527,6 +2544,8 @@ export class SecurityCameraWall extends HTMLElement {
     // Held, not tapped (_onTalk)
     if (action === 'talk') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
+    else if (action === 'cset') btn.setAttribute('aria-expanded', String(tile.classList.toggle('set-open')));
+    else if (path.some((n) => n.classList?.contains?.('fullbar')) && !btn) return;
     else if (action === 'reply') tile.classList.toggle('reply-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
@@ -2587,7 +2606,10 @@ export class SecurityCameraWall extends HTMLElement {
     const single = () => {
       tile._tap = null;
       if (revealed) return;
-      if (tile.classList.contains('ptz-open') || tile.classList.contains('reply-open')) tile.classList.remove('ptz-open', 'reply-open');
+      if (['ptz-open', 'reply-open', 'set-open'].some((c) => tile.classList.contains(c))) {
+        tile.classList.remove('ptz-open', 'reply-open', 'set-open');
+        tile.querySelector('.btn.cset')?.setAttribute('aria-expanded', 'false');
+      }
       else this._toggleFullscreen(tile);
     };
     if (ev.type !== 'click' || !ev.detail || tile.classList.contains('off')) {

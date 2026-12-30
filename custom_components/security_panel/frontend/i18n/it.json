@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Flusso SD",
   "frigate_sd_hint": "Flusso go2rtc di Frigate in SD; {camera} è il nome della telecamera",
-  "cam_frigate_down": "Frigate non disponibile"
+  "cam_frigate_down": "Frigate non disponibile",
+  "rec_prev": "Registrazione precedente",
+  "rec_next": "Registrazione successiva",
+  "rec_storage": "Spazio usato",
+  "cam_settings": "Impostazioni della telecamera",
+  "cam_day_night": "Giorno e notte",
+  "cam_lamp_mode": "Proiettore",
+  "cam_auto_reply": "Risposta automatica",
+  "cam_chime": "Suono del campanello",
+  "cam_reply": "Risposta rapida",
+  "cam_asleep": "In standby",
+  "cam_charging": "In carica",
+  "cam_wifi": "Wi-Fi debole",
+  "cam_pre_siren": "Avvisa prima",
+  "cam_ptz_guard": "Torna alla posizione di guardia",
+  "cam_ptz_patrol": "Pattugliamento",
+  "cam_private": "Privato",
+  "tl_guarded": "Con l’allarme inserito o nessuno in casa"
 }

@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "SD ток",
   "frigate_sd_hint": "go2rtc ток из Frigate за SD; {camera} је назив камере",
-  "cam_frigate_down": "Frigate недоступан"
+  "cam_frigate_down": "Frigate недоступан",
+  "rec_prev": "Претходни снимак",
+  "rec_next": "Следећи снимак",
+  "rec_storage": "Заузет простор",
+  "cam_settings": "Подешавања камере",
+  "cam_day_night": "Дан и ноћ",
+  "cam_lamp_mode": "Рефлектор",
+  "cam_auto_reply": "Аутоматски одговор",
+  "cam_chime": "Звук звона",
+  "cam_reply": "Брзи одговор",
+  "cam_asleep": "У мировању",
+  "cam_charging": "Пуни се",
+  "cam_wifi": "Слаб Wi-Fi",
+  "cam_pre_siren": "Прво упозори",
+  "cam_ptz_guard": "Назад на стражарску позицију",
+  "cam_ptz_patrol": "Патрола",
+  "cam_private": "Приватно",
+  "tl_guarded": "Док је аларм био укључен или никог није било код куће"
 }

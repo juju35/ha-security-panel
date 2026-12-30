@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Stream SD",
   "frigate_sd_hint": "Stream go2rtc Frigate pro SD; {camera} je název kamery",
-  "cam_frigate_down": "Frigate nedostupný"
+  "cam_frigate_down": "Frigate nedostupný",
+  "rec_prev": "Předchozí záznam",
+  "rec_next": "Následující záznam",
+  "rec_storage": "Obsazené úložiště",
+  "cam_settings": "Nastavení kamery",
+  "cam_day_night": "Den a noc",
+  "cam_lamp_mode": "Reflektor",
+  "cam_auto_reply": "Automatická odpověď",
+  "cam_chime": "Zvuk zvonku",
+  "cam_reply": "Rychlá odpověď",
+  "cam_asleep": "V režimu spánku",
+  "cam_charging": "Nabíjí se",
+  "cam_wifi": "Slabá Wi-Fi",
+  "cam_pre_siren": "Nejdřív varovat",
+  "cam_ptz_guard": "Zpět do strážní polohy",
+  "cam_ptz_patrol": "Hlídka",
+  "cam_private": "Soukromé",
+  "tl_guarded": "Když byl alarm zapnutý nebo nikdo nebyl doma"
 }

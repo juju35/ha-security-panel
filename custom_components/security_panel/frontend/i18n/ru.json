@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Поток SD",
   "frigate_sd_hint": "Поток go2rtc Frigate для SD; {camera} — имя камеры",
-  "cam_frigate_down": "Frigate недоступен"
+  "cam_frigate_down": "Frigate недоступен",
+  "rec_prev": "Предыдущая запись",
+  "rec_next": "Следующая запись",
+  "rec_storage": "Занято места",
+  "cam_settings": "Настройки камеры",
+  "cam_day_night": "День и ночь",
+  "cam_lamp_mode": "Прожектор",
+  "cam_auto_reply": "Автоответ",
+  "cam_chime": "Звук звонка",
+  "cam_reply": "Быстрый ответ",
+  "cam_asleep": "В режиме сна",
+  "cam_charging": "Заряжается",
+  "cam_wifi": "Слабый Wi-Fi",
+  "cam_pre_siren": "Сначала предупредить",
+  "cam_ptz_guard": "Вернуться на пост",
+  "cam_ptz_patrol": "Патрулирование",
+  "cam_private": "Приватно",
+  "tl_guarded": "Когда сигнализация была включена или никого не было дома"
 }

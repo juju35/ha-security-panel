@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.13.0 - 2026-12-30
+
+### Features
+- **Reolink recordings**, found by themselves (SD card, Home Hub, NVR): a filter by what was detected, a mark on each recording, an SD / HD switch and how full the storage is.
+- **Reolink cameras**, on the image: what was detected (visitor, person, vehicle, animal, package, line crossed…), a low or charging battery, a weak Wi-Fi, *Asleep* over a battery camera at rest; buttons for the manual recording, the patrol, the guard position and a doorbell's quick replies; **Warn first** before the siren.
+- **Camera settings** in fullscreen, behind one button: day and night mode, floodlight mode, automatic reply, doorbell chime.
+- **Fullscreen**: swipe the image, or press the left and right arrow keys, to go to the next camera.
+- **Recordings**: previous and next buttons, a recording that follows within 5 seconds plays by itself, the hour under the pointer on the 24 hours, and the keyboard (Space, arrows, M, F).
+- **Overview**: a room shows its cameras with its sensors, and has a blue frame while something moves in it.
+- **Activity**: a shield on what was opened while the alarm was armed or nobody was home.
+- **Sensors**: each filter says how many it holds, and a search without result has a button to show them all again.
+
+### Performance
+- What a camera's device offers is looked for once, no longer at every state change of the home.
+
 ## 2.12.0 - 2026-12-29
 
 ### Features

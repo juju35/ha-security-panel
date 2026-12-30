@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Flux SD",
   "frigate_sd_hint": "Flux go2rtc din Frigate pentru SD; {camera} este numele camerei",
-  "cam_frigate_down": "Frigate indisponibil"
+  "cam_frigate_down": "Frigate indisponibil",
+  "rec_prev": "Înregistrarea precedentă",
+  "rec_next": "Înregistrarea următoare",
+  "rec_storage": "Spațiu folosit",
+  "cam_settings": "Setările camerei",
+  "cam_day_night": "Zi și noapte",
+  "cam_lamp_mode": "Proiector",
+  "cam_auto_reply": "Răspuns automat",
+  "cam_chime": "Sunetul soneriei",
+  "cam_reply": "Răspuns rapid",
+  "cam_asleep": "În repaus",
+  "cam_charging": "Se încarcă",
+  "cam_wifi": "Wi-Fi slab",
+  "cam_pre_siren": "Avertizează întâi",
+  "cam_ptz_guard": "Înapoi la poziția de gardă",
+  "cam_ptz_patrol": "Patrulare",
+  "cam_private": "Privat",
+  "tl_guarded": "Cu alarma armată sau fără nimeni acasă"
 }

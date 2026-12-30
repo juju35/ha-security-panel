@@ -37,7 +37,7 @@ export const HC_WALL_STYLE = `
 .open { position: absolute; inset: 0; outline: none; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
 .open:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4); }
 .tile { touch-action: pan-x pan-y; }
-.tile.zoomed { touch-action: none; }
+.tile.zoomed, :is(.tile:fullscreen, .tile.pseudo) { touch-action: none; }
 .open { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tile > sp-camera-stream { transform-origin: 0 0; }
 .tile.zoom-ease > sp-camera-stream { transition: transform 0.2s ease-out; }
@@ -83,6 +83,7 @@ export const HC_WALL_STYLE = `
 .wallx ha-icon { --mdc-icon-size: 20px; }
 .fullq, .lfold, .lpill, .tile > :is(.label, .pad, .lens, .frs, .presetsel, .replysel, .fullbar) { transition: opacity 0.3s; }
 .tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle :is(.fullq, .lfold, .lpill), .tile.idle > :is(.tools, .pad, .lens, .frs, .presetsel, .replysel, .fullbar, .unzoom) { opacity: 0; }
+.tile.off .slp { display: none; }
 .tile.locked > :is(.lens2, .tools, .pad, .lens, .frs, .presetsel, .replysel, .fullbar, .unzoom), .tile.locked .fullq { pointer-events: none; }
 :is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }
 .tile.off .tools .btn.pip { display: none; }
@@ -123,7 +124,7 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo) .lens2 .lfold { left: calc(var(--l2) - 44px); }
 :is(.tile:fullscreen, .tile.pseudo) .lpill { height: 40px; font-size: 14px; padding: 0 16px 0 12px; }
 :is(.tile:fullscreen, .tile.pseudo) .lname { font-size: 13px; line-height: 20px; }
-.tile.ptz-open .btn.ptz, .tile.reply-open .btn.reply, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }
+.tile.ptz-open .btn.ptz, .tile.reply-open .btn.reply, .tile.set-open .btn.cset, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }
 .tile.ptz-open .tools .btn:not(.ptz) { display: none; }
 .tile { --pad: min(120px, 58cqh); }
 .pad { display: none; position: absolute; width: var(--pad); height: var(--pad); border-radius: 50%; right: 8px; bottom: 8px; background: rgba(14, 16, 20, 0.26); border: 1px solid rgba(255, 255, 255, 0.2); }
@@ -173,11 +174,8 @@ export const HC_WALL_STYLE = `
 :is(.presetsel, .replysel, .fullbar select) option { color: #000; }
 .tile.ptz-open .presetsel, :is(.tile:fullscreen, .tile.pseudo).has-ptz .presetsel { display: block; }
 .tile.reply-open .replysel { display: block; }
-.fullbar { display: none; position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 2; gap: 6px; max-width: calc(100% - 140px); }
-:is(.tile:fullscreen, .tile.pseudo) .fullbar { display: flex; }
-.fullbar select { max-width: 150px; height: 32px; padding: 0 28px 0 12px; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; border-radius: 16px; border: 1px solid var(--hc-glass-line); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px var(--hc-glass); color: #fff; font: inherit; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }
-.fullbar select:disabled { opacity: 0.45; cursor: default; }
-.fullbar .btn.chime { width: 32px; height: 32px; } .fullbar .btn.chime.off { color: rgba(255,255,255,0.55); } .fullbar .btn.chime:not(.off) ha-icon { color: var(--primary-color, #03a9f4); } .fullbar .btn.chime.busy ha-icon { animation: hc-motion 0.8s ease-in-out infinite; }
+/* The camera's settings: a small panel under its button */
+.fullbar { display: none; flex-direction: column; gap: 4px; position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top)) + 50px); right: max(16px, env(safe-area-inset-right)); box-sizing: border-box; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 90px); overflow-y: auto; padding: 10px 10px 10px 16px; border-radius: 16px; border: 1px solid var(--hc-glass-line); background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 14px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }.fullbar :is(label, .row) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }:is(.tile:fullscreen, .tile.pseudo).set-open .fullbar { display: flex; }.fullbar select { flex: 0 1 auto; min-width: 0; max-width: 170px; height: 34px; padding: 0 28px 0 12px; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; border-radius: 16px; border: 1px solid var(--hc-glass-line); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px var(--hc-glass); color: #fff; font: inherit; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }.fullbar select:disabled { opacity: 0.45; cursor: default; }.fullbar .btn.chime { width: 36px; height: 36px; flex: none; } .fullbar .btn.chime.off { color: rgba(255,255,255,0.55); } .fullbar .btn.chime:not(.off) ha-icon { color: var(--primary-color, #03a9f4); } .fullbar .btn.chime.busy ha-icon { animation: hc-motion 0.8s ease-in-out infinite; }
 .tile:is(.clip, .off, .asking) :is(.presetsel, .replysel, .fullbar) { display: none !important; }
 .frs { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: flex; gap: 6px; }
 .frs .btn:not(.off) { color: #fff; }
@@ -200,8 +198,8 @@ export const HC_WALL_STYLE = `
 :is(.tile:fullscreen, .tile.pseudo) .frs { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }
 :is(.tile:fullscreen, .tile.pseudo).has-ptz .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }
 .tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }
-@container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }
-@container (max-width: 279px) or (max-height: 157px) { .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .btn.talk:not(.held)), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }
+@container (max-width: 399px) or (max-height: 224px) { .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; } .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; } .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; } .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; } .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; } .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; } .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }
+@container (max-width: 279px) or (max-height: 157px) { .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; } .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:fullscreen):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; } .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); } .na { padding-bottom: 18px; } }
 /* Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
    in fullscreen, above the pad on a phone. */
 .lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
@@ -242,6 +240,7 @@ export const HC_WALL_STYLE = `
 }
 .sirenask { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 18px; border: 1px solid var(--hc-glass-line); background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .tile.asking .tools { visibility: hidden; }
+@container (max-width: 599px) { .sirenask.pre { flex-wrap: wrap; justify-content: flex-end; width: max-content; } .sirenask.pre .stext { flex: 1 1 calc(100% - 40px); white-space: normal; } }
 .sirenask ha-icon { --mdc-icon-size: 18px; color: #ff5a52; flex: none; }
 .sirenask .stext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sirenask .sbtn { flex: none; padding: 4px 10px; border-radius: 14px; cursor: pointer; border: 1px solid var(--hc-glass-line); }

@@ -10,7 +10,7 @@
  * English is built in; the other languages are loaded on demand from /security_panel/i18n/<lang>.json.
  */
 
-export const SECURITY_PANEL_VERSION = "2.12.0";
+export const SECURITY_PANEL_VERSION = "2.13.0";
 // What is looked at every day first, what is set up last
 export const SECURITY_TABS = ["overview", "cameras", "sensors", "activity", "alarm", "settings"];
 
@@ -555,6 +555,23 @@ export const SECURITY_PANEL_EN = {
   rec_no_days: "No recording found",
   rec_no_moment: "No recording at this time",
   rec_error: "Recordings unavailable: {e}",
+  rec_prev: "Previous recording",
+  rec_next: "Next recording",
+  rec_storage: "Storage used",
+  cam_settings: "Camera settings",
+  cam_day_night: "Day and night",
+  cam_lamp_mode: "Floodlight",
+  cam_auto_reply: "Automatic reply",
+  cam_chime: "Doorbell chime",
+  cam_reply: "Quick reply",
+  cam_asleep: "Asleep",
+  cam_charging: "Charging",
+  cam_wifi: "Weak Wi-Fi",
+  cam_pre_siren: "Warn first",
+  cam_ptz_guard: "Back to the guard position",
+  cam_ptz_patrol: "Patrol",
+  cam_private: "Private",
+  tl_guarded: "While the alarm was armed or nobody was home",
 };
 
 /** Escapes text for HTML (content and attribute values). */

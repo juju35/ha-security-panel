@@ -469,7 +469,7 @@ export class HcRecordingsAll extends HcRecordingsBase {
     }
   }
 
-  _key(ev) {
+  _onKey(ev) {
     const path = ev.composedPath();
     const step = { ArrowLeft: -10, ArrowRight: 10 }[ev.key];
     if (step && path[0].classList?.contains('lanes')) this._seek(this._at + step);

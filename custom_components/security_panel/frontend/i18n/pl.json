@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Strumień SD",
   "frigate_sd_hint": "Strumień go2rtc Frigate dla SD; {camera} to nazwa kamery",
-  "cam_frigate_down": "Frigate niedostępny"
+  "cam_frigate_down": "Frigate niedostępny",
+  "rec_prev": "Poprzednie nagranie",
+  "rec_next": "Następne nagranie",
+  "rec_storage": "Zajęta pamięć",
+  "cam_settings": "Ustawienia kamery",
+  "cam_day_night": "Dzień i noc",
+  "cam_lamp_mode": "Naświetlacz",
+  "cam_auto_reply": "Automatyczna odpowiedź",
+  "cam_chime": "Dźwięk dzwonka",
+  "cam_reply": "Szybka odpowiedź",
+  "cam_asleep": "Uśpiona",
+  "cam_charging": "Ładowanie",
+  "cam_wifi": "Słabe Wi-Fi",
+  "cam_pre_siren": "Najpierw ostrzeż",
+  "cam_ptz_guard": "Powrót do pozycji strażniczej",
+  "cam_ptz_patrol": "Patrol",
+  "cam_private": "Prywatne",
+  "tl_guarded": "Gdy alarm był uzbrojony lub nikogo nie było w domu"
 }

@@ -1223,7 +1223,8 @@ test("UX polish: guarded activity moments, room sheet camera, sensor pill counts
   const pCam = await panel({ inv: camInv });
   const sheet = pCam.el._placeSheet(pCam.el._model(), { key: "entrance", name: "Entrance", rows: [] }, true, "");
   assert.match(sheet, /Driveway/);
-  assert.match(sheet, /Live/);
+  // Nothing plays there: not said live
+  assert.doesNotMatch(sheet, /Live/);
   assert.match(sheet, /data-act="tab" data-arg="cameras"/);
 
   // Privacy camera whose stream is still reported idle must show calm idle tone, not ok

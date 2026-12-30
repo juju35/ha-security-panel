@@ -526,5 +526,22 @@
   "frigate_home_assistant": "Home Assistant",
   "frigate_sd": "Fluxo SD",
   "frigate_sd_hint": "Fluxo go2rtc do Frigate em SD; {camera} é o nome da câmara",
-  "cam_frigate_down": "Frigate indisponível"
+  "cam_frigate_down": "Frigate indisponível",
+  "rec_prev": "Gravação anterior",
+  "rec_next": "Gravação seguinte",
+  "rec_storage": "Armazenamento usado",
+  "cam_settings": "Definições da câmara",
+  "cam_day_night": "Dia e noite",
+  "cam_lamp_mode": "Projetor",
+  "cam_auto_reply": "Resposta automática",
+  "cam_chime": "Som da campainha",
+  "cam_reply": "Resposta rápida",
+  "cam_asleep": "Em suspensão",
+  "cam_charging": "A carregar",
+  "cam_wifi": "Wi-Fi fraco",
+  "cam_pre_siren": "Avisar primeiro",
+  "cam_ptz_guard": "Voltar à posição de guarda",
+  "cam_ptz_patrol": "Patrulha",
+  "cam_private": "Privado",
+  "tl_guarded": "Com o alarme armado ou sem ninguém em casa"
 }

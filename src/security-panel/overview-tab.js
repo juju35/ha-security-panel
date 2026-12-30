@@ -232,7 +232,7 @@ export const SecOverviewTab = (Base) =>
       const camTiles = cams.map((c) => {
         const cTone = c.private ? "idle" : c.online ? "ok" : "warn";
         const icon = c.private ? "mdi:eye-off-outline" : c.online ? "mdi:cctv" : "mdi:cctv-off";
-        const cText = c.private ? "Private" : c.online ? this._t("view_live") : this._t("unavailable");
+        const cText = c.private ? this._t("cam_private") : this._t(c.online ? "cameras" : "unavailable");
         return this._tile({ tone: cTone, icon, name: c.name, text: cText, act: "tab", arg: "cameras" });
       });
       const back = others ? `<button class="b" data-act="o-room" data-arg="${secEsc(place.key)}">${secEsc(others)}</button>` : `<button class="x-close" data-act="o-room" data-arg="${secEsc(place.key)}" aria-label="${this._e("cancel")}">${secMdi("mdi:close")}</button>`;

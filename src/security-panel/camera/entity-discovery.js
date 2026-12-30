@@ -33,10 +33,34 @@ function hcOwnOrParent(hass, cameraId, find) {
 // button.salon_gauche is the move_left button) only keep the English key in the registry.
 export function hcSibling(hass, cameraId, domain, suffix) {
   const key = suffix.replace(/^_/, '');
-  return hcOwnOrParent(hass, cameraId, (all) => {
-    const ids = all.filter((id) => id.startsWith(`${domain}.`));
-    return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => hass.entities[id]?.translation_key === key);
-  });
+  return hcFound(hass, cameraId, suffix, domain, () =>
+    hcOwnOrParent(hass, cameraId, (all) => {
+      const ids = all.filter((id) => id.startsWith(`${domain}.`));
+      return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => hass.entities[id]?.translation_key === key);
+    }),
+  );
+}
+
+// What the registries alone tell is looked for once: Home Assistant sends every state change of the home, the registries
+// only when they change.
+const hcFoundIn = new WeakMap();
+// Maps in maps, never a key put together: that would cost more than the search in a small home.
+const hcMapIn = (map, key) => map.get(key) || map.set(key, new Map()).get(key);
+export function hcFound(hass, cameraId, what, domain, find) {
+  const reg = hass?.entities;
+  if (!reg) return find();
+  let kept = hcFoundIn.get(reg);
+  if (!kept || kept.devices !== hass.devices) {
+    kept = { devices: hass.devices, map: new Map() };
+    hcFoundIn.set(reg, kept);
+  }
+  const map = hcMapIn(hcMapIn(kept.map, cameraId), what);
+  let found = map.get(domain);
+  if (found === undefined) {
+    found = find() ?? null;
+    map.set(domain, found);
+  }
+  return found ?? undefined;
 }
 
 // An entity of the camera's device by its translation key alone (for keys too common to match on the entity id)
@@ -153,7 +177,7 @@ export function hcLens(hass, cam, cameraId, frigateId) {
   const reg = hass?.entities;
   const device = reg?.[cameraId]?.device_id;
   // Never a digital zoom, which may sit beside the lens' own
-  const own = device ? hcDeviceEntities(reg, device).filter((id) => !/digital_zoom/.test(`${id} ${reg[id]?.translation_key}`)) : [];
+  const own = device ? hcFound(hass, cameraId, 'lens', '', () => hcDeviceEntities(reg, device).filter((id) => !/digital_zoom/.test(`${id} ${reg[id]?.translation_key}`))) : [];
   const find = (domain, ...keys) => own.find((id) => id.startsWith(`${domain}.`) && keys.some((k) => id.endsWith(`_${k}`) || reg[id]?.translation_key === k));
   const level = find('number', 'zoom', 'zoom_level');
   if (level) return { level };
@@ -255,9 +279,10 @@ export function hcDetectKind(hass, id) {
 export function hcDetect(hass, cam, cameraId) {
   if (cam.motion === false) return [];
   const reg = hass?.entities;
-  const sensors = hcDeviceSensors(hass, cameraId);
-  const rank = (id) => HC_DETECT_KEYS.indexOf(hcDetectNorm(reg?.[id]?.translation_key));
-  return sensors.filter((id) => rank(id) >= 0).sort((a, b) => rank(a) - rank(b));
+  return hcFound(hass, cameraId, 'detect', '', () => {
+    const rank = (id) => HC_DETECT_KEYS.indexOf(hcDetectNorm(reg?.[id]?.translation_key));
+    return hcDeviceSensors(hass, cameraId).filter((id) => rank(id) >= 0).sort((a, b) => rank(a) - rank(b));
+  });
 }
 
 // Reolink doorbell quick reply select, battery level/state sensors, sleep state sensor and live controls.

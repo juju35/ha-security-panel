@@ -293,3 +293,11 @@ test("every text of the recordings exists in English, which the other languages 
   assert.ok(used.includes("rec_no_days"));
   assert.deepEqual([...new Set(used)].filter((key) => !new RegExp(`^\\s*${key}: `, "m").test(texts)), []);
 });
+
+test("every button the player updates is in its controls", () => {
+  const src = readFileSync(new URL("../src/security-panel/camera/recordings.js", import.meta.url), "utf8");
+  const asked = [...src.matchAll(/_q\('\.ctl \[data-act="([a-z]+)"\]'\)/g)].map((m) => m[1]);
+  assert.ok(asked.includes("prev") && asked.includes("next"));
+  const drawn = src.split("\n").filter((l) => l.includes('class="ctl"') || l.includes("btn('")).join("\n");
+  assert.deepEqual([...new Set(asked)].filter((act) => !drawn.includes(`btn('${act}'`) && !drawn.includes(`data-act="${act}"`)), []);
+});

@@ -132,7 +132,7 @@ export const SecActivityTab = (Base) =>
       const end = took >= 60000 ? secDuration(this._lang, took) : "";
       const verb = moves ? ` ${this._e(m.kind === "home" ? "e_home" : "e_away")}` : "";
       const isGuarded = guarded && main?.group !== "alarm" && main?.group !== "people";
-      const gbadge = isGuarded ? `<ha-icon class="gbadge" icon="mdi:shield-lock" title="${this._e("tl_armed")}"></ha-icon>` : "";
+      const gbadge = isGuarded ? `<ha-icon class="gbadge" icon="mdi:shield-lock" title="${this._e("tl_guarded")}"></ha-icon>` : "";
       const more = on && m.lines.length > 1 ? `<div class="steps">${m.lines.map((e) => this._eventRow(e)).join("")}</div>` : "";
       return (
         `<div class="mo${on ? " on" : ""}${isGuarded ? " guarded" : ""}" data-moment="${secEsc(m.id)}"><button data-act="a-pick" data-arg="${secEsc(m.id)}" aria-expanded="${on}"><time>${secEsc(secClock(this._hass, m.t))}</time><span class="i ${tone}">${secMdi(icon)}</span>` +
