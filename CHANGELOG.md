@@ -11,6 +11,7 @@
 - **Overview**: a room shows its cameras with its sensors, and has a blue frame while something moves in it.
 - **Activity**: a shield on what was opened while the alarm was armed or nobody was home.
 - **Sensors**: each filter says how many it holds, and a search without result has a button to show them all again.
+- Contributed by @damien51 (#61, #62, #63): thank you!
 
 ### Performance
 - What a camera's device offers is looked for once, no longer at every state change of the home.
