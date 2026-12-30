@@ -525,3 +525,24 @@ test("recordings: F puts the player fullscreen, Ctrl+F is left to the browser", 
   assert.deepEqual(r, { full: 1, taken: [false, true] });
   await page.close();
 });
+
+test("recordings: on a phone the player's buttons stay on one row, zoomed in and with the download", { skip }, async () => {
+  const page = await open();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const rows = await page.evaluate(() => {
+      document.body.replaceChildren();
+      const rec = document.createElement("sp-recordings");
+      rec.setup({ sources: [{ key: "a", title: "A" }], lang: "en", t: (k) => k });
+      document.body.append(rec);
+      rec._build();
+      rec.shadowRoot.querySelector(".dl").hidden = false;
+      for (const b of rec.shadowRoot.querySelectorAll(".ctl ha-icon")) b.style.cssText = "display:block;width:22px;height:22px";
+      const all = [...rec.shadowRoot.querySelectorAll(".ctl :is(button, a):not([hidden])")].map((b) => b.getBoundingClientRect());
+      return [all.length, new Set(all.map((r) => Math.round(r.top))).size, Math.max(...all.map((r) => r.right)) <= innerWidth];
+    });
+    assert.deepEqual(rows, [rows[0], 1, true], `${width}`);
+    assert.ok(rows[0] >= 10);
+  }
+  await page.close();
+});

@@ -67,7 +67,7 @@ export const HC_REC_STYLE = `
   .clip .tx span { color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
   .clip.sel { outline: 2px solid var(--a); outline-offset: -2px; } .clip.sel .tx b { color: var(--a); }
   .none { padding: 14px 4px; font-size: 14px; color: var(--secondary-text-color); }
-  @container (max-width: 420px) { .bar select { max-width: 150px; } .ctl .lbl { display: none; } .ctl { gap: 0; padding: 4px 4px 8px; } .ctl button, .ctl a { min-width: 32px; padding: 0 5px; } }
+  @container (max-width: 420px) { .bar select { max-width: 150px; } .ctl .lbl { display: none; } .ctl { gap: 0; padding: 4px 4px 8px; flex-wrap: nowrap; } .ctl button, .ctl a { flex: 0 1 36px; min-width: auto; padding: 0; } }
   @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 `;
 
